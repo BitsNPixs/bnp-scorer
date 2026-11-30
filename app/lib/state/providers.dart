@@ -16,6 +16,8 @@ import '../data/device_contacts.dart';
 import '../data/device_notifications.dart';
 import '../data/device_files.dart';
 import '../data/error_log.dart';
+import '../data/external_links.dart';
+import '../data/grounds.dart';
 import '../data/match_record.dart';
 import '../data/match_repository.dart';
 import '../data/photo_store.dart';
@@ -144,6 +146,12 @@ final myProfileProvider = FutureProvider.autoDispose<PlayerProfile?>(
 
 /// Shared teams and join requests. Null without the cloud.
 final cloudTeamsProvider = Provider<CloudTeams?>((ref) => null);
+
+/// Opens links in other apps. Override it in tests.
+final externalLinksProvider = Provider<ExternalLinks>((ref) => const PlatformExternalLinks());
+
+/// The Pavilion's grounds. Null without the cloud.
+final cloudGroundsProvider = Provider<CloudGrounds?>((ref) => null);
 
 /// Sharing a saved team's invite. `main()` points it at the same
 /// `SyncingTeamRepository` as [teamRepositoryProvider]; null without the cloud.
@@ -481,6 +489,30 @@ final teamMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, Stri
     published: (cloud) => cloud.byTeam(teamId),
     what: 'team $teamId',
   ),
+  retry: _noRetry,
+);
+
+/// A registered ground's matches, by its id, for its page.
+final groundMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, String>(
+  (ref, groundId) => _findMatches(
+    ref,
+    onPhone: (setup) => setup.groundId == groundId,
+    published: (cloud) => cloud.byGround(groundId),
+    what: 'ground $groundId',
+  ),
+  retry: _noRetry,
+);
+
+/// Grounds whose name or town starts the words typed; the newest when
+/// nothing is typed. Empty without the cloud; an error offline.
+final groundSearchProvider = FutureProvider.autoDispose.family<List<Ground>, String>(
+  (ref, query) async => await ref.watch(cloudGroundsProvider)?.search(query) ?? const [],
+  retry: _noRetry,
+);
+
+/// One ground, read again after its owner changes it. Null when gone.
+final groundProvider = FutureProvider.autoDispose.family<Ground?, String>(
+  (ref, groundId) async => ref.watch(cloudGroundsProvider)?.byId(groundId),
   retry: _noRetry,
 );
 

@@ -17,6 +17,7 @@ import '../widgets/reminders.dart';
 import '../widgets/scoring_sheets.dart';
 import '../widgets/surface_panel.dart';
 import 'backup_screen.dart';
+import 'grounds_screen.dart';
 import 'player_profile_screen.dart';
 
 /// Opens Settings, from the button at the top of Matches.
@@ -48,6 +49,7 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           if (accounts.available) ...[const _YouCard(), const SizedBox(height: 20)],
+          if (ref.watch(cloudGroundsProvider) != null) ...[const _Pavilion(), const SizedBox(height: 20)],
           const SectionLabel('Settings'),
           const SizedBox(height: 8),
           _Group(
@@ -135,6 +137,116 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The Pavilion: cricket places and people near you. Grounds works; the rest
+/// say SOON until they are built (docs/ROADMAP.md "Pavilion").
+class _Pavilion extends StatelessWidget {
+  const _Pavilion();
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = [
+      _PavilionTile(
+        icon: Icons.stadium_rounded,
+        title: 'Grounds',
+        subtitle: 'Find one, or add yours',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GroundsScreen())),
+      ),
+      const _PavilionTile(icon: Icons.scoreboard_outlined, title: 'Scorers', subtitle: 'Hire a scorer'),
+      const _PavilionTile(icon: Icons.sports_rounded, title: 'Umpires', subtitle: 'Hire an umpire'),
+      const _PavilionTile(icon: Icons.school_rounded, title: 'Academies', subtitle: 'Coaching near you'),
+      const _PavilionTile(icon: Icons.grid_on_rounded, title: 'Box cricket & nets', subtitle: 'Book a slot'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Pavilion'),
+        const SizedBox(height: 2),
+        Text(
+          'Grounds, scorers, umpires near you',
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 10),
+        for (var i = 0; i < tiles.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 8),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tiles[i]),
+                const SizedBox(width: 8),
+                Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox()),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One place in the Pavilion; without [onTap] it is not built yet.
+class _PavilionTile extends StatelessWidget {
+  const _PavilionTile({required this.icon, required this.title, required this.subtitle, this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final soon = onTap == null;
+    return Opacity(
+      opacity: soon ? 0.5 : 1,
+      child: Material(
+        color: scheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(10)),
+                      child: Icon(icon, color: scheme.onPrimaryContainer),
+                    ),
+                    const Spacer(),
+                    if (soon)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(6)),
+                        child: Text('SOON', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: scheme.onSurfaceVariant)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

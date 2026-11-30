@@ -885,4 +885,26 @@ void main() {
       expect(Team.fromJson(team().toJson()).city, isNull);
     });
   });
+
+  group('ground on a match', () {
+    MatchSetup setup({String? groundId}) => MatchSetup(
+          id: 'm',
+          teamA: Team(id: 'a', name: 'A', players: const [Player(id: 'a1', name: 'A1'), Player(id: 'a2', name: 'A2')]),
+          teamB: Team(id: 'b', name: 'B', players: const [Player(id: 'b1', name: 'B1'), Player(id: 'b2', name: 'B2')]),
+          rules: MatchRules(oversPerInnings: 5),
+          tossWinnerId: 'a',
+          tossDecision: TossDecision.bat,
+          venue: 'Anna Stadium',
+          groundId: groundId,
+        );
+
+    test('survives a round trip', () {
+      expect(MatchSetup.fromJson(setup(groundId: 'g7').toJson()).groundId, 'g7');
+    });
+
+    test('a match without one is stored exactly as before', () {
+      expect(setup().toJson().containsKey('groundId'), isFalse);
+      expect(MatchSetup.fromJson(setup().toJson()).groundId, isNull);
+    });
+  });
 }

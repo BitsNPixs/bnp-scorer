@@ -88,6 +88,16 @@ Decided with the owner:
 - Each step starts with a real-font mockup the owner approves, in words any
   phone user follows.
 
+Progress:
+1. **Grounds (built 2026-11-30).** Owner's calls: only who added a ground
+   changes it; the same name in the same town is refused (the id is made
+   from both, `groundIdOf`), and the app opens the one there. The WhatsApp
+   number is shown to whoever taps the button (the mockup's "never shown"
+   was wrong: a WhatsApp chat shows the number), so the form says so.
+   Photos go to the photos Worker under the owner's account. Not yet tried
+   on a phone or against the real Firestore; the Worker deploy and the rules
+   paste come first.
+
 ## Teams and cups (planned 2026-11-30)
 
 Asked by the owner after comparing with CricHeroes: a team added by one

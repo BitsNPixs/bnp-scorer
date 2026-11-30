@@ -20,6 +20,17 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Pavilion step 1, Grounds (2026-11-30).** Built to the approved mockup:
+  the Pavilion grid in Settings (Grounds live, the rest SOON), the grounds
+  list, add / change a ground (`screens/ground_edit_screen.dart`), a
+  ground's page, reports, and New match's ground suggestions linking
+  `MatchSetup.groundId`. Owner's calls: only who added a ground changes it;
+  duplicates (same name and town) are refused by the id itself. New
+  dependency `url_launcher`. 615 app, 202 engine, 9 Worker, 41 API tests
+  pass; Android and iOS builds pass; real-font renders checked. **Before a
+  phone gets this build: deploy the photos Worker (`npx wrangler deploy` in
+  `cloud/photos-worker`) and paste `firestore.rules`.** Not tried on a phone
+  or against the real Firestore.
 - **Settings tidied, Matches opens on live (2026-11-30).** Owner's call:
   keep the bottom bar, put new things (the Pavilion, next) in Settings, and
   first organise what is there in words any phone user follows. Settings is
@@ -349,7 +360,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   match (`liveMatchProvider(matchId)`). Notifier actions return
   `String?` (null = OK, else the error message to show).
 - **Stats are derived too:** add a number to `stats.dart`, never store one.
-- **Navigation:** plain `Navigator` (20 screens, with `SettingsScreen`, `AlertsScreen`, `AccountScreen`, `PickTeamScreen`, `PlayingXiScreen`, `WatchMatchScreen`,
+- **Navigation:** plain `Navigator` (23 screens, with `GroundsScreen`, `GroundEditScreen`, `GroundPageScreen`, `SettingsScreen`, `AlertsScreen`, `AccountScreen`, `PickTeamScreen`, `PlayingXiScreen`, `WatchMatchScreen`,
   `WatchTournamentScreen` and `TournamentDetailsScreen`). `HomeScreen` is the shell:
   a bottom bar over four tabs (Matches, Tournaments, Stats, Teams) kept in an
   `IndexedStack`, built on first visit. Every other screen is pushed over it.
@@ -431,6 +442,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Contact picker (one tapped contact, no permission) | `DeviceContacts`, `PickedContact` (`data/device_contacts.dart`), `deviceContactsProvider`, channel in `MainActivity.kt`; `FakeContacts` in tests |
 | Over-by-over data | `InningsState.overs`, `OverSummary`, `overHeadline` (`ui/format.dart`) |
 | Saved squads | `TeamRepository`, `mergeIntoSquad`, `refreshedCopy` (`data/team_repository.dart`) |
+| Pavilion grounds: model, cloud, screens, suggestions, reports | `Ground`, `Pitch`, `Facility`, `groundIdOf`, `DuplicateGround`, `CloudGrounds`, `FirestoreCloudGrounds` (`data/grounds.dart`); `cloudGroundsProvider`, `groundSearchProvider`, `groundProvider`, `groundMatchesProvider`; `GroundsScreen`, `GroundPhoto` (`screens/grounds_screen.dart`), `GroundEditScreen`, `openGround`, `GroundPageScreen`, `groundShareText`, `showReportSheet`, `reportReasons` (`screens/ground_page_screen.dart`); `GroundSuggestions` (`widgets/ground_suggestions.dart`); `CloudMatches.byGround`; search words `searchTokensFor`, `tokensMatch`, `firstSearchWord` (`data/cloud_teams.dart`); `FakeCloudGrounds` in tests |
+| Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
 | Read a pasted list or a CSV of teams, add players to a squad | `parsePlayerList`, `parsePlayerLine`, `parseTeamsCsv`, `parseCsv`, `addToSquad`, `planImport` (`data/squad_import.dart`), `showPastePlayersSheet` (`widgets/paste_players_sheet.dart`), `decodeTextFile` (`data/device_files.dart`); the CSV template is `teamsTemplateCsv` (same text as `site/teams-template.csv`, tested) |

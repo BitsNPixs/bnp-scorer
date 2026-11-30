@@ -19,6 +19,7 @@ import 'data/cloud_teams.dart';
 import 'data/demo_data.dart';
 import 'data/device_notifications.dart';
 import 'data/error_log.dart';
+import 'data/grounds.dart';
 import 'data/local_match_repository.dart';
 import 'data/local_team_repository.dart';
 import 'data/match_repository.dart';
@@ -51,6 +52,7 @@ Future<void> main() async {
   final cups = hasCloud ? FirestoreCloudCups(FirebaseFirestore.instance) : null;
   final players = hasCloud ? FirestorePlayerDirectory(FirebaseFirestore.instance) : null;
   final cloudTeams = hasCloud ? FirestoreCloudTeams(FirebaseFirestore.instance) : null;
+  final grounds = hasCloud ? FirestoreCloudGrounds(FirebaseFirestore.instance) : null;
   final photos = hasCloud && photosBaseUrl.isNotEmpty ? HttpPhotoStore(accounts) : null;
   // Push on Android only for now: iOS needs an APNs key (the paid Apple
   // developer account) before Firebase can reach it.
@@ -93,6 +95,7 @@ Future<void> main() async {
         cloudCupsProvider.overrideWithValue(cups),
         playerDirectoryProvider.overrideWithValue(players),
         cloudTeamsProvider.overrideWithValue(cloudTeams),
+        cloudGroundsProvider.overrideWithValue(grounds),
         photoStoreProvider.overrideWithValue(photos),
         teamSharingProvider.overrideWithValue(syncingTeams),
         matchRepositoryProvider.overrideWithValue(repository),

@@ -281,6 +281,7 @@ class MatchSetup {
     required this.tossWinnerId,
     required this.tossDecision,
     this.venue,
+    this.groundId,
   }) {
     if (teamA.id == teamB.id) throw ArgumentError('Teams must differ.');
     if (tossWinnerId != teamA.id && tossWinnerId != teamB.id) {
@@ -295,6 +296,10 @@ class MatchSetup {
   final String tossWinnerId;
   final TossDecision tossDecision;
   final String? venue;
+
+  /// The registered ground [venue] names, when the scorer picked one from
+  /// the Pavilion; null for a ground typed by hand.
+  final String? groundId;
 
   String get firstBattingTeamId =>
       (tossDecision == TossDecision.bat) == (tossWinnerId == teamA.id)
@@ -324,6 +329,8 @@ class MatchSetup {
         'tossWinnerId': tossWinnerId,
         'tossDecision': tossDecision.name,
         'venue': venue,
+        // Written only when set, so matches without one read as before.
+        if (groundId != null) 'groundId': groundId,
       };
 
   factory MatchSetup.fromJson(Json json) => MatchSetup(
@@ -334,5 +341,6 @@ class MatchSetup {
         tossWinnerId: json['tossWinnerId']! as String,
         tossDecision: TossDecision.values.byName(json['tossDecision']! as String),
         venue: json['venue'] as String?,
+        groundId: json['groundId'] as String?,
       );
 }

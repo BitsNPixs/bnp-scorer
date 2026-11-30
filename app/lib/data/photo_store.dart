@@ -49,6 +49,12 @@ abstract interface class PhotoStore {
   Future<String> uploadTeamLogo(String teamId, Uint8List image);
 
   Future<void> removeTeamLogo(String teamId);
+
+  /// Replaces photo [slot] (0 to 2) of the ground [groundId]; returns its
+  /// new address.
+  Future<String> uploadGroundPhoto(String groundId, int slot, Uint8List image);
+
+  Future<void> removeGroundPhoto(String groundId, int slot);
 }
 
 class HttpPhotoStore implements PhotoStore {
@@ -83,6 +89,18 @@ class HttpPhotoStore implements PhotoStore {
 
   @override
   Future<void> removeTeamLogo(String teamId) async => _send('DELETE', '/v1/team-logo/$teamId', null);
+
+  @override
+  Future<String> uploadGroundPhoto(String groundId, int slot, Uint8List image) async {
+    final body = await _send('PUT', '/v1/ground-photo/$groundId/$slot', image);
+    final url = body['url'];
+    if (url is! String) throw const PhotoException('The photo did not save. Try again.');
+    return url;
+  }
+
+  @override
+  Future<void> removeGroundPhoto(String groundId, int slot) async =>
+      _send('DELETE', '/v1/ground-photo/$groundId/$slot', null);
 
   Future<Map<String, Object?>> _send(String method, String path, Uint8List? image) async {
     final token = await _accounts.idToken();

@@ -58,6 +58,9 @@ abstract interface class CloudMatches {
   /// Published matches team [teamId] played, up to [limit], in no order.
   /// Matches published before `teamIds` existed are not found.
   Future<List<PublishedMatch>> byTeam(String teamId, {int limit = 100});
+
+  /// Published matches played at the registered ground [groundId].
+  Future<List<PublishedMatch>> byGround(String groundId, {int limit = 100});
 }
 
 /// Everyone picked in the match, both sides: the `playerIds` field of a
@@ -83,6 +86,7 @@ class FirestoreCloudMatches implements CloudMatches {
         ...record.toJson(),
         'playerIds': matchPlayerIds(record.setup),
         'teamIds': [record.setup.teamA.id, record.setup.teamB.id],
+        'groundId': ?record.setup.groundId,
         'highlight': ?highlight?.toJson(),
         'ownerUid': owner.uid,
         'ownerName': owner.name,
@@ -118,6 +122,12 @@ class FirestoreCloudMatches implements CloudMatches {
   @override
   Future<List<PublishedMatch>> byTeam(String teamId, {int limit = 100}) async {
     final query = await _matches.where('teamIds', arrayContains: teamId).limit(limit).get();
+    return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
+  }
+
+  @override
+  Future<List<PublishedMatch>> byGround(String groundId, {int limit = 100}) async {
+    final query = await _matches.where('groundId', isEqualTo: groundId).limit(limit).get();
     return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
   }
 

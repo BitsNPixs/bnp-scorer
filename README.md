@@ -287,7 +287,9 @@ matches"; registered players: docs/PLAYER_PROFILES.md.
   collected"); App activity > Other
   user-generated content (published matches, tournaments, scheduled matches
   and the signed-in scorer's teams unless hidden from search, including
-  player names and a team's town; app functionality). Entry fee payments are
+  player names and a team's town; grounds added to the Pavilion with their
+  photos, and a booking WhatsApp number only when the owner ticks to show
+  it; reports about listings; app functionality). Entry fee payments are
   not collected: they stay on the phone. Not collected: location, contacts, photos, files, crash logs
   or diagnostics (problem reports are sent by the user through the share sheet),
   device ids. Not shared with third parties; Firebase is a processor. No ads.

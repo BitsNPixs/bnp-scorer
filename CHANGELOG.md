@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+- The Pavilion, in Settings: cricket places and people near you, under a
+  name of our own (the owner did not want the competitor's "Community").
+  **Grounds** works now; Scorers, Umpires, Academies and Box cricket & nets
+  say SOON. Grounds are listed with a photo, pitch, flood lights, who added
+  them and how many matches were really played there; search by name or
+  town and narrow by pitch. A signed-in player adds a ground (only name and
+  town needed; address, pitch, what's there, fee, up to three photos, and
+  a WhatsApp button for bookings only when they tick it, with the number
+  shown to whoever taps it). The same name in the same town cannot be added
+  twice: the app opens the one there. A ground's page has WhatsApp to book,
+  Share, the matches played there and "Something wrong? Report it"; its
+  owner changes the details (not the name or town) or removes it. New match
+  suggests registered grounds as you type the ground; picking one links the
+  match (`MatchSetup.groundId`, published as `groundId`) so it shows on the
+  ground's page. New dependency: `url_launcher` (opening WhatsApp). The
+  photos Worker keeps ground photos (`/v1/ground-photo/{id}/{0-2}`);
+  **deploy it and paste the new `firestore.rules` (grounds, reports)
+  before this build reaches a phone.** Privacy policy, website and Data
+  safety answers cover grounds, WhatsApp numbers and reports.
+
 ### Changed
 - Settings is a full screen, tidied and in plain words, after the owner
   asked for it to suit any phone user. A card at the top says what signing

@@ -231,6 +231,55 @@ service cloud.firestore {
       }
     }
 
+    // Grounds in the Pavilion. Anyone may read them; a signed-in player adds
+    // one as its owner, and only the owner changes or removes it. The id
+    // comes from the name and town, so the same ground cannot be added twice,
+    // and an update keeps both. Photos are the owner's own uploads; a
+    // WhatsApp number is there only because the owner chose to show it.
+    function groundOk(data, groundId) {
+      return data.id == groundId
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+        && data.town is string && data.town.size() > 0 && data.town.size() <= 60
+        && (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 120))
+        && data.pitches is list && data.pitches.size() <= 5
+        && data.facilities is list && data.facilities.size() <= 10
+        && (!('fee' in data) || data.fee == null || (data.fee is int && data.fee >= 0 && data.fee <= 1000000))
+        && data.photoUrls is list && data.photoUrls.size() <= 3
+        && data.photoUrls.toSet().size() == data.photoUrls.size()
+        && (data.photoUrls.size() < 1 || groundPhotoOk(data.photoUrls[0], groundId))
+        && (data.photoUrls.size() < 2 || groundPhotoOk(data.photoUrls[1], groundId))
+        && (data.photoUrls.size() < 3 || groundPhotoOk(data.photoUrls[2], groundId))
+        && (!('whatsApp' in data) || data.whatsApp == null
+            || (data.whatsApp is string && data.whatsApp.matches('[+][0-9]{8,15}')))
+        && data.search is list && data.search.size() <= 160;
+    }
+
+    function groundPhotoOk(url, groundId) {
+      return url is string && url.size() <= 300
+        && url.matches('https://[^/]+/img/grounds/' + request.auth.uid + '/' + groundId + '-[0-2][.]img([?]v=[0-9]+)?');
+    }
+
+    match /grounds/{groundId} {
+      allow read: if true;
+      allow create: if createsOwn() && groundOk(request.resource.data, groundId);
+      allow update: if changesOwn() && groundOk(request.resource.data, groundId)
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.town == resource.data.town;
+      allow delete: if deletesOwn();
+    }
+
+    // "Something wrong? Report it" on a listing. Signed-in players may send
+    // one; nobody reads them in the app (the owner reads them in the console).
+    match /reports/{reportId} {
+      allow read, update, delete: if false;
+      allow create: if request.auth != null
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.kind in ['ground']
+        && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 64
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 500
+        && request.resource.data.keys().hasOnly(['kind', 'targetId', 'reason', 'reporterUid', 'createdAt']);
+    }
+
     // A phone registered for push: its token and the kinds of update it
     // wants. Private to its owner; the Functions read it with admin rights.
     // The app sets testRequestedAt to ask for a test notification.

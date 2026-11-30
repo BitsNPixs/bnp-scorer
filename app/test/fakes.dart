@@ -7,6 +7,8 @@ import 'package:bnp_scorer/data/app_links.dart';
 import 'package:bnp_scorer/data/cloud_cups.dart';
 import 'package:bnp_scorer/data/cloud_matches.dart';
 import 'package:bnp_scorer/data/cloud_teams.dart';
+import 'package:bnp_scorer/data/external_links.dart';
+import 'package:bnp_scorer/data/grounds.dart';
 import 'package:bnp_scorer/data/device_contacts.dart';
 import 'package:bnp_scorer/data/device_files.dart';
 import 'package:bnp_scorer/data/device_notifications.dart';
@@ -310,6 +312,15 @@ class FakeCloudMatches implements CloudMatches {
     return [
       for (final record in published.values)
         if (matchPlayerIds(record.setup).contains(playerId)) _published(record.id),
+    ].take(limit).toList();
+  }
+
+  @override
+  Future<List<PublishedMatch>> byGround(String groundId, {int limit = 100}) async {
+    if (failReads) throw StateError('No connection');
+    return [
+      for (final record in published.values)
+        if (record.setup.groundId == groundId) _published(record.id),
     ].take(limit).toList();
   }
 
@@ -661,6 +672,22 @@ class FakePhotoStore implements PhotoStore {
     avatar = null;
   }
 
+  final groundPhotos = <String, Uint8List>{};
+
+  @override
+  Future<String> uploadGroundPhoto(String groundId, int slot, Uint8List image) async {
+    _check();
+    groundPhotos['$groundId-$slot'] = image;
+    uploads++;
+    return 'https://photos.example/img/grounds/me/$groundId-$slot.img?v=$uploads';
+  }
+
+  @override
+  Future<void> removeGroundPhoto(String groundId, int slot) async {
+    _check();
+    groundPhotos.remove('$groundId-$slot');
+  }
+
   final logos = <String, Uint8List>{};
 
   @override
@@ -805,4 +832,68 @@ class FakePushDevices implements PushDevices {
 
   @override
   Future<void> requestTest(String id) async => tests.add(id);
+}
+
+/// Grounds in memory, with the same duplicate and search rules as Firestore.
+class FakeCloudGrounds implements CloudGrounds {
+  final grounds = <String, Ground>{};
+  final reports = <({String kind, String targetId, String reason, String uid})>[];
+  bool offline = false;
+
+  void _checkSignal() {
+    if (offline) throw StateError('No connection');
+  }
+
+  @override
+  Future<void> add(Ground ground) async {
+    _checkSignal();
+    final existing = grounds[ground.id];
+    if (existing != null) throw DuplicateGround(existing);
+    grounds[ground.id] = ground;
+  }
+
+  @override
+  Future<void> update(Ground ground) async {
+    _checkSignal();
+    grounds[ground.id] = ground;
+  }
+
+  @override
+  Future<void> delete(String groundId) async {
+    _checkSignal();
+    grounds.remove(groundId);
+  }
+
+  @override
+  Future<Ground?> byId(String groundId) async {
+    _checkSignal();
+    return grounds[groundId];
+  }
+
+  @override
+  Future<List<Ground>> search(String query, {int limit = 30}) async {
+    _checkSignal();
+    return [
+      for (final g in grounds.values.toList().reversed)
+        if (searchWords(query).isEmpty || tokensMatch(searchTokensFor([g.name, g.town]), query)) g,
+    ].take(limit).toList();
+  }
+
+  @override
+  Future<void> report({required String kind, required String targetId, required String reason, required Scorer from}) async {
+    _checkSignal();
+    reports.add((kind: kind, targetId: targetId, reason: reason, uid: from.uid));
+  }
+}
+
+/// Links the app asked to open, instead of opening them.
+class FakeLinks implements ExternalLinks {
+  final opened = <Uri>[];
+  bool works = true;
+
+  @override
+  Future<bool> open(Uri link) async {
+    opened.add(link);
+    return works;
+  }
 }

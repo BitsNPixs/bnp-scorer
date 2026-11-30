@@ -47,17 +47,31 @@ String _clipWord(String word) => word.length > maxSearchPrefix ? word.substring(
 /// The `search` field of a listed team: every start of every word of its
 /// name and city ("Nagercoil Strikers" holds "n", "na", ... "s", "st", ...),
 /// so typing the start of any word finds it with one array query.
-List<String> searchTokensOf(Team team) => {
-      for (final word in [...searchWords(team.name), ...searchWords(team.city ?? '')].take(maxSearchWords))
+List<String> searchTokensOf(Team team) => searchTokensFor([team.name, team.city ?? '']);
+
+/// Every start of every word of [texts], at most [maxSearchWords] words, for
+/// a `search` field; shared by teams and Pavilion listings.
+List<String> searchTokensFor(List<String> texts) => {
+      for (final word in [for (final t in texts) ...searchWords(t)].take(maxSearchWords))
         for (var i = 1; i <= word.length && i <= maxSearchPrefix; i++) word.substring(0, i),
     }.toList();
 
+/// Whether [tokens] (a `search` field) hold every word typed in [query], each
+/// as the start of a word.
+bool tokensMatch(Iterable<String> tokens, String query) {
+  final all = tokens.toSet();
+  return searchWords(query).every((w) => all.contains(_clipWord(w)));
+}
+
+/// The first word of [query] as the one array query looks for, or null.
+String? firstSearchWord(String query) {
+  final words = searchWords(query);
+  return words.isEmpty ? null : _clipWord(words.first);
+}
+
 /// Whether [team] matches every word typed in [query], each as the start of
 /// one of its words.
-bool teamMatches(Team team, String query) {
-  final tokens = searchTokensOf(team).toSet();
-  return searchWords(query).every((w) => tokens.contains(_clipWord(w)));
-}
+bool teamMatches(Team team, String query) => tokensMatch(searchTokensOf(team), query);
 
 /// A team its captain shared, and who that is.
 class PublishedTeam {

@@ -4,6 +4,7 @@ import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/grounds.dart';
 import '../data/ids.dart';
 import '../data/match_record.dart';
 import '../data/scheduled_match.dart';
@@ -17,6 +18,7 @@ import '../ui/format.dart';
 import '../ui/inputs.dart';
 import '../ui/pickers.dart';
 import '../widgets/avatars.dart';
+import '../widgets/ground_suggestions.dart';
 import '../widgets/overs_picker.dart';
 import '../widgets/surface_panel.dart';
 import 'pick_team_screen.dart';
@@ -99,6 +101,10 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
   final _teamA = TeamDraft();
   final _teamB = TeamDraft();
   final _venue = TextEditingController();
+
+  /// The registered ground picked from the suggestions, while the ground
+  /// field still says its name.
+  Ground? _ground;
   int _overs = 10;
   int _tossWinner = 0;
   TossDecision _decision = TossDecision.bat;
@@ -209,6 +215,7 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
       tossWinnerId: _tossWinner == 0 ? teamA.id : teamB.id,
       tossDecision: _decision,
       venue: venue.isEmpty ? null : venue,
+      groundId: _ground?.name == venue ? _ground?.id : null,
     );
     try {
       await ref.read(matchRepositoryProvider).save(
@@ -476,8 +483,25 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
           TextField(
             controller: _venue,
             textCapitalization: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
             decoration: fieldDecoration(context, 'Ground / venue (optional)', icon: Icons.place_outlined),
           ),
+          if (_ground != null && _ground!.name == _venue.text.trim())
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Text(
+                '${_ground!.name}, ${_ground!.town}: this match will show on the ground\'s page.',
+                style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
+              ),
+            )
+          else
+            GroundSuggestions(
+              query: _venue.text,
+              onPick: (ground) => setState(() {
+                _ground = ground;
+                _venue.text = ground.name;
+              }),
+            ),
         ],
       ),
       bottomNavigationBar: SafeArea(

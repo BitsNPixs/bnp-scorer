@@ -33,8 +33,10 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   naming a listed umpire counts; the umpire hides wrong ones
   (`hiddenMatchIds`). 653 app, 205 engine, 16 match view, 41 API, 23
   Functions, 23 site tests pass; rules checked in the emulator (23 cases);
-  real-font renders at 360 dp. **Owner: paste `firestore.rules`, run
-  `firebase deploy --only functions` and `sh cloud/api/deploy.sh`.** Not
+  real-font renders at 360 dp. Deployed by the owner on 2026-11-30 and
+  checked live (rules allow reading `umpires` and refuse signed-out
+  writes; `deleteMyAccount` and both API services on new revisions). A
+  match's stored copy gains `umpires` the next time it is saved. Not
   tried on a phone.
 - **Pavilion step 2, Scorers (2026-11-30).** Built to the approved mockup:
   `ScorersScreen` (now `PeopleScreen`; search, All / Free / Paid, "List me" offer, cards with

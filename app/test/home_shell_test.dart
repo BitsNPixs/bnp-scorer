@@ -6,6 +6,7 @@ import 'package:bnp_scorer/data/app_settings.dart';
 import 'package:bnp_scorer/data/error_log.dart';
 import 'package:bnp_scorer/screens/backup_screen.dart';
 import 'package:bnp_scorer/screens/new_match_screen.dart';
+import 'package:bnp_scorer/screens/new_tournament_screen.dart';
 import 'package:bnp_scorer/screens/stats_screen.dart';
 import 'package:bnp_scorer/screens/teams_screen.dart';
 import 'package:bnp_scorer/screens/tournaments_screen.dart';
@@ -72,7 +73,7 @@ void main() {
       expect(bar.width, 360 - 24, reason: 'a 12 dp gutter each side');
       expect(bar.height, AppBottomBar.barHeight);
 
-      final create = find.byTooltip('New match');
+      final create = find.byTooltip('Create');
       final createBox = tester.getSize(find.descendant(of: create, matching: find.byType(Container)).first);
       expect(createBox, const Size.square(AppBottomBar.createSize));
       expect(tester.getCenter(create).dx, closeTo(180, 0.5), reason: 'centred');
@@ -144,12 +145,16 @@ void main() {
       expect(find.text('New team'), findsNothing);
     });
 
-    testWidgets('+ opens a new match from any tab and comes back to Matches', (tester) async {
+    testWidgets('+ asks what to create: a new match from any tab comes back to Matches', (tester) async {
       await pumpApp(tester);
       await tester.tap(find.byTooltip('Stats'));
       await settle(tester);
 
-      await tester.tap(find.byTooltip('New match'));
+      await tester.tap(find.byTooltip('Create'));
+      await settle(tester);
+      expect(find.text('New tournament'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('New match'));
       await settle(tester);
       expect(find.byType(NewMatchScreen), findsOneWidget);
 
@@ -157,6 +162,30 @@ void main() {
       await settle(tester);
       expect(find.byType(NewMatchScreen), findsNothing);
       expect(find.text('Ammapet Kings'), findsOneWidget, reason: 'back on Matches');
+    });
+
+    testWidgets('+ then New tournament opens its setup and comes back to Tournaments', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Create'));
+      await settle(tester);
+      await tester.tap(find.text('New tournament'));
+      await settle(tester);
+      expect(find.byType(NewTournamentScreen), findsOneWidget);
+
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.text('Tournaments'), findsWidgets);
+      expect(find.byType(TournamentsScreen), findsOneWidget, reason: 'on the Tournaments tab');
+    });
+
+    testWidgets('dismissing the + sheet opens nothing', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Create'));
+      await settle(tester);
+      await tester.tapAt(const Offset(180, 40));
+      await settle(tester);
+      expect(find.byType(NewMatchScreen), findsNothing);
+      expect(find.text('New tournament'), findsNothing);
     });
 
     testWidgets("the hero's New match button opens setup too", (tester) async {

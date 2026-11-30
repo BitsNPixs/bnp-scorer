@@ -9,10 +9,12 @@ import '../state/reminders.dart';
 import '../ui/feedback.dart';
 import '../ui/motion.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/create_sheet.dart';
 import '../widgets/join_team_sheet.dart';
 import '../widgets/upcoming.dart';
 import 'matches_tab.dart';
 import 'new_match_screen.dart';
+import 'new_tournament_screen.dart';
 import 'stats_screen.dart';
 import 'teams_screen.dart';
 import 'tournaments_screen.dart';
@@ -136,6 +138,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _select(0);
   }
 
+  /// The bottom bar's +: a match or a tournament, then back to its tab.
+  Future<void> _create() async {
+    final choice = await showCreateSheet(context);
+    if (!mounted) return;
+    switch (choice) {
+      case CreateChoice.match:
+        await _newMatch();
+      case CreateChoice.tournament:
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NewTournamentScreen()));
+        if (mounted) _select(1);
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Keeps the phone's reminders in line with what is coming up.
@@ -162,7 +179,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               _TabPage(active: i == _tab, child: _visited.contains(i) ? pages[i] : const SizedBox.shrink()),
           ],
         ),
-        bottomNavigationBar: AppBottomBar(items: _tabs, selected: _tab, onSelected: _select, onCreate: _newMatch),
+        bottomNavigationBar: AppBottomBar(items: _tabs, selected: _tab, onSelected: _select, onCreate: _create),
       ),
     );
   }

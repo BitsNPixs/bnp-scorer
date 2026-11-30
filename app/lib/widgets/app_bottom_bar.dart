@@ -15,7 +15,7 @@ class AppBottomBar extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     required this.onCreate,
-    this.createTooltip = 'New match',
+    this.createTooltip = 'Create',
   }) : assert(items.length == 4, 'Two tabs either side of the button');
 
   final List<BottomBarItem> items;

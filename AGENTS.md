@@ -172,7 +172,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   data, shared over WhatsApp or Drive (README "Beta builds"). The remaining beta
   steps are in docs/ROADMAP.md "Beta readiness".
 - **UI redesign (2026-11-10):** night-pitch and neon-green look, a bottom bar
-  (Matches, Tournaments, a raised "+" for a new match, Stats, Teams), and a
+  (Matches, Tournaments, a raised "+" that asks New match or New tournament (`showCreateSheet`), Stats, Teams), and a
   System / Light / Dark switch in Settings, saved on the device. Animations follow
   the content: cards slide in, the overs ring fills, FOUR! / SIX! / WICKET! burst
   on the score card, confetti on a win. All are skipped when the phone asks for

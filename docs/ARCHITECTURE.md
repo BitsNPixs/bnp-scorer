@@ -491,8 +491,8 @@ from `state.phase` / `state.current` → record saved → home list invalidated.
 
 ### Screens
 - **Home (the shell):** a floating bottom bar with four tabs (Matches,
-  Tournaments, Stats, Teams) and a raised neon "+" that opens New match from any
-  tab. Tabs live in an `IndexedStack`, are built on first visit and fade in when
+  Tournaments, Stats, Teams) and a raised neon "+" that asks, from any tab,
+  whether to start a New match or a New tournament (`showCreateSheet`). Tabs live in an `IndexedStack`, are built on first visit and fade in when
   chosen. Back on another tab returns to Matches.
 - **Matches tab:** brand header with a Settings button (System / Light / Dark,
   Account with Google sign-in in cloud builds, Backup, then About: version and privacy note inline (in cloud builds: public only once signed in, and the policy address), Report a problem and the

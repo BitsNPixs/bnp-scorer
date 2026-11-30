@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+- The bottom bar's + asks what to create: New match or New tournament (a
+  sheet with both, each with a line on what it does). A match comes back to
+  Matches as before; a tournament comes back to the Tournaments tab. The
+  Matches hero's New match button still opens setup straight away.
+
 ### Added
 - Find any team. While signed in, every team a scorer saves is published
   and can be found by anyone searching the start of any word of its name

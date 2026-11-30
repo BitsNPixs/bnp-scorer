@@ -27,7 +27,7 @@ Offline-first: scoring works with no network and every match is stored on the de
   free hit, last man stands, max overs per bowler, shot direction).
 - **Look:** a night pitch in the BitsNPixs green, with light and dark themes. Pick
   System, Light or Dark in Settings (top of Home). A bottom bar holds Matches,
-  Tournaments, Stats and Teams, with a big "+" to start a match from anywhere.
+  Tournaments, Stats and Teams, with a big "+" that starts a match or a tournament from anywhere.
 - **Teams:** edit a squad from the Teams tab: rename players, set roles, and
   mark the captain, vice-captain and wicket-keeper. Scorecards show (c) and (wk).
 - **Paste a list:** on New match and on a team's page, "Paste a list" takes a

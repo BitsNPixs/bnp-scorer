@@ -136,11 +136,11 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('Settings shows the Pavilion: Grounds works, the rest say SOON', (tester) async {
+    testWidgets('Settings shows the Pavilion: Grounds and Scorers work, the rest say SOON', (tester) async {
       await pump(tester, const SettingsScreen());
       expect(find.text('PAVILION'), findsOneWidget);
       expect(find.text('Grounds, scorers, umpires near you'), findsOneWidget);
-      expect(find.text('SOON'), findsNWidgets(4));
+      expect(find.text('SOON'), findsNWidgets(3));
       expect(tester.takeException(), isNull);
       await tap(tester, find.text('Grounds'));
       expect(find.byType(GroundsScreen), findsOneWidget);

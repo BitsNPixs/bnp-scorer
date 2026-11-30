@@ -32,7 +32,7 @@ export async function deleteAccount(store: AccountStore, uid: string): Promise<R
     ownerName: "An organiser",
   });
   done.joinRequests = await store.deleteJoinRequests(await store.playersOf(uid));
-  for (const collection of ["schedules", "teams", "grounds", "pushDevices", "players"]) {
+  for (const collection of ["schedules", "teams", "grounds", "scorers", "pushDevices", "players"]) {
     done[collection] = await store.deleteWhere(collection, "ownerUid", uid);
   }
   done.phones = await store.deleteWhere("phones", "claimedBy", uid);

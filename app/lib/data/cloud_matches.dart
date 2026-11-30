@@ -61,6 +61,13 @@ abstract interface class CloudMatches {
 
   /// Published matches played at the registered ground [groundId].
   Future<List<PublishedMatch>> byGround(String groundId, {int limit = 100});
+
+  /// Published matches the account [uid] scored, up to [limit], in no order.
+  Future<List<PublishedMatch>> byOwner(String uid, {int limit = 100});
+
+  /// How many matches the account [uid] has published, counted by the cloud
+  /// without reading them.
+  Future<int> countByOwner(String uid);
 }
 
 /// Everyone picked in the match, both sides: the `playerIds` field of a
@@ -129,6 +136,18 @@ class FirestoreCloudMatches implements CloudMatches {
   Future<List<PublishedMatch>> byGround(String groundId, {int limit = 100}) async {
     final query = await _matches.where('groundId', isEqualTo: groundId).limit(limit).get();
     return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
+  }
+
+  @override
+  Future<List<PublishedMatch>> byOwner(String uid, {int limit = 100}) async {
+    final query = await _matches.where('ownerUid', isEqualTo: uid).limit(limit).get();
+    return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
+  }
+
+  @override
+  Future<int> countByOwner(String uid) async {
+    final counted = await _matches.where('ownerUid', isEqualTo: uid).count().get();
+    return counted.count ?? 0;
   }
 
   static PublishedMatch? _tryParse(String id, Map<String, Object?> data) {

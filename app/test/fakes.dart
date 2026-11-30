@@ -19,6 +19,7 @@ import 'package:bnp_scorer/data/push_messages.dart';
 import 'package:bnp_scorer/data/match_repository.dart';
 import 'package:bnp_scorer/data/photo_store.dart';
 import 'package:bnp_scorer/data/scheduled_match.dart';
+import 'package:bnp_scorer/data/scorers.dart';
 import 'package:bnp_scorer/data/team_repository.dart';
 import 'package:bnp_scorer/data/tournament_repository.dart';
 import 'package:bnp_scorer/state/reminders.dart';
@@ -323,6 +324,21 @@ class FakeCloudMatches implements CloudMatches {
       for (final record in published.values)
         if (record.setup.groundId == groundId) _published(record.id),
     ].take(limit).toList();
+  }
+
+  @override
+  Future<List<PublishedMatch>> byOwner(String uid, {int limit = 100}) async {
+    if (failReads) throw StateError('No connection');
+    return [
+      for (final id in published.keys)
+        if (owners[id]?.uid == uid) _published(id),
+    ].take(limit).toList();
+  }
+
+  @override
+  Future<int> countByOwner(String uid) async {
+    if (failReads) throw StateError('No connection');
+    return owners.entries.where((e) => published.containsKey(e.key) && e.value.uid == uid).length;
   }
 
   @override
@@ -895,6 +911,42 @@ class FakeCloudGrounds implements CloudGrounds {
   Future<void> report({required String kind, required String targetId, required String reason, required Scorer from}) async {
     _checkSignal();
     reports.add((kind: kind, targetId: targetId, reason: reason, uid: from.uid));
+  }
+}
+
+class FakeCloudScorers implements CloudScorers {
+  final scorers = <String, ScorerListing>{};
+  bool offline = false;
+
+  void _checkSignal() {
+    if (offline) throw StateError('No connection');
+  }
+
+  @override
+  Future<void> save(ScorerListing listing) async {
+    _checkSignal();
+    scorers[listing.uid] = listing;
+  }
+
+  @override
+  Future<void> delete(String uid) async {
+    _checkSignal();
+    scorers.remove(uid);
+  }
+
+  @override
+  Future<ScorerListing?> byUid(String uid) async {
+    _checkSignal();
+    return scorers[uid];
+  }
+
+  @override
+  Future<List<ScorerListing>> search(String query, {int limit = 30}) async {
+    _checkSignal();
+    return [
+      for (final s in scorers.values.toList().reversed)
+        if (searchWords(query).isEmpty || tokensMatch(s.searchTokens, query)) s,
+    ].take(limit).toList();
   }
 }
 

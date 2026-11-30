@@ -268,13 +268,35 @@ service cloud.firestore {
       allow delete: if deletesOwn();
     }
 
+    // A scorer in the Pavilion: one listing per account, under its id. Their
+    // numbers are never stored: the app counts their published matches.
+    function scorerOk(data, uid) {
+      return data.uid == uid && data.ownerUid == uid
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+        && data.town is string && data.town.size() > 0 && data.town.size() <= 60
+        && (!('places' in data) || data.places == null || (data.places is string && data.places.size() <= 60))
+        && (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 120))
+        && (!('fee' in data) || data.fee == null || (data.fee is int && data.fee >= 0 && data.fee <= 100000))
+        && (!('whatsApp' in data) || data.whatsApp == null
+            || (data.whatsApp is string && data.whatsApp.matches('[+][0-9]{8,15}')))
+        && photoOk(data)
+        && data.search is list && data.search.size() <= 160;
+    }
+
+    match /scorers/{uid} {
+      allow read: if true;
+      allow create: if createsOwn() && scorerOk(request.resource.data, uid);
+      allow update: if changesOwn() && scorerOk(request.resource.data, uid);
+      allow delete: if deletesOwn();
+    }
+
     // "Something wrong? Report it" on a listing. Signed-in players may send
     // one; nobody reads them in the app (the owner reads them in the console).
     match /reports/{reportId} {
       allow read, update, delete: if false;
       allow create: if request.auth != null
         && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.kind in ['ground']
+        && request.resource.data.kind in ['ground', 'scorer']
         && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 64
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 500
         && request.resource.data.keys().hasOnly(['kind', 'targetId', 'reason', 'reporterUid', 'createdAt']);

@@ -54,7 +54,7 @@ owner's push.
 3. **Two-phone tries still owed:** team search and linked copies across two
    accounts, team and tournament alerts, cups and schedules on the real
    Firestore, number sign-in, add by number, invites and joins.
-4. **Features, the owner picks the order:** Pavilion step 2 Scorers, step 3
+4. **Features, the owner picks the order:** Pavilion step 3
    Umpires (needs an umpire field on New match), step 4 Academies and Box
    cricket & nets; cup details after CricHeroes' form (logo, town, ball
    type; "Teams and cups" step 2); website stage 5 (the app reads the stored
@@ -101,6 +101,14 @@ Progress:
    Photos go to the photos Worker under the owner's account. Not yet tried
    on a phone or against the real Firestore; the Worker deploy and the rules
    paste come first.
+2. **Scorers (built 2026-11-30).** Approved from a mockup: list (search,
+   All / Free / Paid, matches scored), a scorer's page and "List me". One
+   listing per account (`scorers/{uid}`); matches scored are counted from
+   published matches by `ownerUid`, never stored, so offline matches from
+   before signing in do not count. The page's third number is Overs scored
+   instead of the mockup's Tournaments (a match does not record its cup).
+   Anyone signed in may list themselves, even with 0 matches. Rules paste
+   and a Functions deploy (deletion removes the listing) come first.
 
 ## Teams and cups (planned 2026-11-30)
 

@@ -19,6 +19,7 @@ import '../data/device_files.dart';
 import '../data/error_log.dart';
 import '../data/external_links.dart';
 import '../data/grounds.dart';
+import '../data/scorers.dart';
 import '../data/match_record.dart';
 import '../data/match_repository.dart';
 import '../data/photo_store.dart';
@@ -156,6 +157,9 @@ final externalLinksProvider = Provider<ExternalLinks>((ref) => const PlatformExt
 
 /// The Pavilion's grounds. Null without the cloud.
 final cloudGroundsProvider = Provider<CloudGrounds?>((ref) => null);
+
+/// The Pavilion's scorers. Null without the cloud.
+final cloudScorersProvider = Provider<CloudScorers?>((ref) => null);
 
 /// Sharing a saved team's invite. `main()` points it at the same
 /// `SyncingTeamRepository` as [teamRepositoryProvider]; null without the cloud.
@@ -511,6 +515,39 @@ final groundMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, St
 /// nothing is typed. Empty without the cloud; an error offline.
 final groundSearchProvider = FutureProvider.autoDispose.family<List<Ground>, String>(
   (ref, query) async => await ref.watch(cloudGroundsProvider)?.search(query) ?? const [],
+  retry: _noRetry,
+);
+
+/// A listed scorer's published matches, by their account id, for their page.
+final scorerMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, String>(
+  (ref, uid) => _findMatches(
+    ref,
+    // Matches on this phone are found through the cloud like everyone's, so
+    // the page shows only what anyone can check.
+    onPhone: (_) => false,
+    published: (cloud) => cloud.byOwner(uid),
+    what: 'scorer $uid',
+  ),
+  retry: _noRetry,
+);
+
+/// How many matches a scorer has published; null without the cloud.
+final matchesScoredProvider = FutureProvider.autoDispose.family<int?, String>(
+  (ref, uid) async => ref.watch(cloudMatchesProvider)?.countByOwner(uid),
+  retry: _noRetry,
+);
+
+/// Scorers whose name, town or places start the words typed; the newest when
+/// nothing is typed. Empty without the cloud; an error offline.
+final scorerSearchProvider = FutureProvider.autoDispose.family<List<ScorerListing>, String>(
+  (ref, query) async => await ref.watch(cloudScorersProvider)?.search(query) ?? const [],
+  retry: _noRetry,
+);
+
+/// One scorer's listing, read again after they change it. Null when there
+/// is none.
+final scorerListingProvider = FutureProvider.autoDispose.family<ScorerListing?, String>(
+  (ref, uid) async => ref.watch(cloudScorersProvider)?.byUid(uid),
   retry: _noRetry,
 );
 

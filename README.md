@@ -290,7 +290,9 @@ matches"; registered players: docs/PLAYER_PROFILES.md.
   and the signed-in scorer's teams unless hidden from search, including
   player names and a team's town; grounds added to the Pavilion with their
   photos, and a booking WhatsApp number only when the owner ticks to show
-  it; reports about listings; app functionality). Entry fee payments are
+  it; scorer listings in the Pavilion (name, profile photo, town, places,
+  charge, note, and a WhatsApp number only when the scorer ticks to show
+  it); reports about listings; app functionality). Entry fee payments are
   not collected: they stay on the phone. Not collected: location, contacts, photos, files, crash logs
   or diagnostics (problem reports are sent by the user through the share sheet),
   device ids. Not shared with third parties; Firebase is a processor. No ads.

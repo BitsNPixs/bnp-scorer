@@ -1,0 +1,241 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/phone_numbers.dart';
+import '../data/scorers.dart';
+import '../state/providers.dart';
+import '../theme/app_theme.dart';
+import '../ui/feedback.dart';
+import '../ui/inputs.dart';
+import '../widgets/surface_panel.dart';
+
+/// Lists the signed-in scorer in the Pavilion, or changes or takes down
+/// their listing. Their name and photo come from their account; only the
+/// town is needed.
+class ScorerEditScreen extends ConsumerStatefulWidget {
+  const ScorerEditScreen({super.key, this.listing});
+
+  /// Null to list yourself for the first time.
+  final ScorerListing? listing;
+
+  @override
+  ConsumerState<ScorerEditScreen> createState() => _ScorerEditScreenState();
+}
+
+class _ScorerEditScreenState extends ConsumerState<ScorerEditScreen> {
+  late final _town = TextEditingController(text: widget.listing?.town);
+  late final _places = TextEditingController(text: widget.listing?.places);
+  late final _fee = TextEditingController(text: widget.listing?.fee?.toString());
+  late final _note = TextEditingController(text: widget.listing?.note);
+  late final _whatsApp = TextEditingController(text: widget.listing?.whatsApp);
+  late bool _showWhatsApp = widget.listing?.whatsApp != null;
+  bool _busy = false;
+
+  bool get _adding => widget.listing == null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_whatsApp.text.isEmpty) _whatsApp.text = ref.read(accountsProvider).current?.phone ?? '';
+    for (final c in [_town, _whatsApp]) {
+      c.addListener(() => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_town, _places, _fee, _note, _whatsApp]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String? get _blocker {
+    if (_town.text.trim().isEmpty) return 'Say which town or city you are in';
+    if (_showWhatsApp && normalizePhone(_whatsApp.text) == null) return 'Type a WhatsApp number, or untick it';
+    return null;
+  }
+
+  static String? _optional(TextEditingController c) {
+    final text = c.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  Future<void> _save() async {
+    final scorer = ref.read(accountsProvider).current;
+    final cloud = ref.read(cloudScorersProvider);
+    if (_blocker != null || scorer == null || cloud == null) return;
+    final listing = ScorerListing(
+      uid: scorer.uid,
+      name: scorer.name,
+      town: _town.text.trim(),
+      places: _optional(_places),
+      fee: int.tryParse(_fee.text.trim()),
+      note: _optional(_note),
+      whatsApp: _showWhatsApp ? normalizePhone(_whatsApp.text) : null,
+      photoUrl: ref.read(myProfileProvider).value?.photoUrl,
+    );
+    setState(() => _busy = true);
+    try {
+      await cloud.save(listing);
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showMessage(context, 'Could not save your listing: $e', isError: true);
+      return;
+    }
+    if (!mounted) return;
+    ref
+      ..invalidate(scorerSearchProvider)
+      ..invalidate(scorerListingProvider(listing.uid));
+    showMessage(context, _adding ? 'You are listed. Teams can find you now.' : 'Saved.');
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _takeDown() async {
+    final listing = widget.listing;
+    final cloud = ref.read(cloudScorersProvider);
+    if (listing == null || cloud == null) return;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Take your listing down?'),
+        content: const Text('Teams will no longer find you under Scorers. The matches you scored stay as they are.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.wicket, minimumSize: const Size(0, 44)),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Take it down'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await cloud.delete(listing.uid);
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      showMessage(context, 'Could not take it down: $e', isError: true);
+      return;
+    }
+    if (!mounted) return;
+    ref
+      ..invalidate(scorerSearchProvider)
+      ..invalidate(scorerListingProvider(listing.uid));
+    showMessage(context, 'Your listing is down.');
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final blocker = _blocker;
+    final scheme = Theme.of(context).colorScheme;
+    final muted = TextStyle(color: scheme.onSurfaceVariant);
+    final me = ref.watch(accountsProvider).current;
+    final scored = me == null ? null : ref.watch(matchesScoredProvider(me.uid)).value;
+    return Scaffold(
+      appBar: AppBar(title: Text(_adding ? 'List me as a scorer' : 'My scorer listing')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          TextField(
+            key: const ValueKey('scorer-town'),
+            controller: _town,
+            textCapitalization: TextCapitalization.words,
+            inputFormatters: [LengthLimitingTextInputFormatter(maxScorerText)],
+            decoration: fieldDecoration(context, 'Town or city', icon: Icons.location_city_rounded),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('scorer-places'),
+            controller: _places,
+            textCapitalization: TextCapitalization.words,
+            inputFormatters: [LengthLimitingTextInputFormatter(maxScorerText)],
+            decoration: fieldDecoration(context, 'Other places you go (optional)', icon: Icons.near_me_outlined),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('scorer-fee'),
+            controller: _fee,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
+            decoration: fieldDecoration(context, 'Charge a match, ₹ (optional)', icon: Icons.currency_rupee_rounded),
+          ),
+          const SizedBox(height: 4),
+          Text('Leave it empty if you score for free.', style: muted.copyWith(fontSize: 12)),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('scorer-note'),
+            controller: _note,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: [LengthLimitingTextInputFormatter(maxScorerNote)],
+            decoration: fieldDecoration(context, 'A note for teams (optional)', icon: Icons.notes_rounded),
+          ),
+          const SizedBox(height: 12),
+          SurfacePanel(
+            padding: const EdgeInsets.fromLTRB(4, 4, 12, 12),
+            child: Column(
+              children: [
+                CheckboxListTile(
+                  value: _showWhatsApp,
+                  onChanged: (v) => setState(() => _showWhatsApp = v ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Teams can WhatsApp me'),
+                  subtitle: const Text('Anyone who taps it will see this number.'),
+                ),
+                if (_showWhatsApp)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12),
+                    child: TextField(
+                      key: const ValueKey('scorer-whatsapp'),
+                      controller: _whatsApp,
+                      keyboardType: TextInputType.phone,
+                      decoration: fieldDecoration(context, 'WhatsApp number', icon: Icons.chat_rounded),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            scored == null
+                ? 'Your matches scored are counted from the matches you score while signed in.'
+                : 'Your $scored ${scored == 1 ? 'match' : 'matches'} scored are counted from the matches you '
+                    'score while signed in. Scoring more raises the number.',
+            style: muted.copyWith(fontSize: 12.5),
+          ),
+          if (!_adding) ...[
+            const SizedBox(height: 16),
+            Center(
+              child: TextButton(
+                onPressed: _busy ? null : _takeDown,
+                style: TextButton.styleFrom(foregroundColor: AppColors.wicket),
+                child: const Text('Take my listing down'),
+              ),
+            ),
+          ],
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (blocker != null)
+                Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(blocker, style: muted)),
+              FilledButton(
+                onPressed: blocker == null && !_busy ? _save : null,
+                child: Text(_adding ? 'Save and show me' : 'Save'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

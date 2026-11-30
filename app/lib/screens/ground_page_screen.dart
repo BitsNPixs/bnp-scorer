@@ -276,12 +276,18 @@ String groundShareText(Ground ground) => [
       'Found on BNP Scorer',
     ].join('\n');
 
-/// Why a listing is wrong, in a player's words.
+/// Why a ground's listing is wrong, in a player's words.
 const reportReasons = ['Wrong details', 'Not a real place', 'Bad or rude photo', 'Something else'];
 
 /// Asks what is wrong with a listing and sends it to us. Signed out, it asks
 /// to sign in first.
-Future<void> showReportSheet(BuildContext context, WidgetRef ref, {required String kind, required String targetId}) async {
+Future<void> showReportSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  required String kind,
+  required String targetId,
+  List<String> reasons = reportReasons,
+}) async {
   final scorer = ref.read(accountsProvider).current;
   final cloud = ref.read(cloudGroundsProvider);
   if (scorer == null || cloud == null) {
@@ -293,14 +299,18 @@ Future<void> showReportSheet(BuildContext context, WidgetRef ref, {required Stri
     showDragHandle: true,
     useSafeArea: true,
     isScrollControlled: true,
-    builder: (_) => _ReportSheet(onSend: (reason) => cloud.report(kind: kind, targetId: targetId, reason: reason, from: scorer)),
+    builder: (_) => _ReportSheet(
+      reasons: reasons,
+      onSend: (reason) => cloud.report(kind: kind, targetId: targetId, reason: reason, from: scorer),
+    ),
   );
   if (sent == true && context.mounted) showMessage(context, 'Thanks. We will look at it.');
 }
 
 class _ReportSheet extends StatefulWidget {
-  const _ReportSheet({required this.onSend});
+  const _ReportSheet({required this.reasons, required this.onSend});
 
+  final List<String> reasons;
   final Future<void> Function(String reason) onSend;
 
   @override
@@ -308,7 +318,7 @@ class _ReportSheet extends StatefulWidget {
 }
 
 class _ReportSheetState extends State<_ReportSheet> {
-  String _reason = reportReasons.first;
+  late String _reason = widget.reasons.first;
   final _more = TextEditingController();
   bool _sending = false;
 
@@ -339,7 +349,7 @@ class _ReportSheetState extends State<_ReportSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             OptionChips<String>(
-              options: reportReasons,
+              options: widget.reasons,
               labelOf: (r) => r,
               selected: _reason,
               color: Theme.of(context).colorScheme.primary,

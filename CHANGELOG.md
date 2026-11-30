@@ -3,6 +3,19 @@
 ## Unreleased
 
 ### Added
+- **Scorers** in the Pavilion (Settings › Pavilion › Scorers), step 2,
+  built to the mockup the owner approved. Search by name or town, All /
+  Free / Paid, and each scorer's matches scored, counted by the cloud from
+  the matches they published (`countByOwner`), so the number cannot be
+  made up. A scorer's page: Matches scored, Overs scored and Last scored
+  from their published matches (the mockup's "Tournaments" became Overs
+  scored, which the matches can prove), what they charge, where they go, a
+  note, WhatsApp to ask when they show a number, their matches, Share and
+  Report. "List me" (signed in) needs only a town; name and photo come from
+  the account; the scorer changes or takes down their listing. Stored in
+  `scorers/{uid}`: **paste the new `firestore.rules`** (scorers, and
+  `scorer` reports) and **deploy the Functions** (account deletion now
+  removes the listing). Privacy policy and Data safety notes updated.
 - Delete my account, in Settings › My account (Google Play requires it).
   The screen says plainly what goes (sign-in, player profile and photo,
   mobile number, shared teams and grounds with their photos, schedules,

@@ -6,7 +6,6 @@ import 'package:bnp_scorer/screens/home_screen.dart';
 import 'package:bnp_scorer/state/providers.dart';
 import 'package:bnp_scorer/theme/app_theme.dart';
 import 'package:bnp_scorer/widgets/push_settings.dart';
-import 'package:bnp_scorer/widgets/settings_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -229,7 +228,7 @@ void main() {
 
     testWidgets('signed out, Settings says what signing in gets you', (tester) async {
       await pump(tester, panel, signedIn: null);
-      expect(find.text('Live updates'), findsOneWidget);
+      expect(find.text('Alerts during matches'), findsOneWidget);
       expect(find.byType(SwitchListTile), findsNothing);
     });
 
@@ -239,9 +238,9 @@ void main() {
         expect(find.widgetWithText(SwitchListTile, kind.title), findsOneWidget);
       }
       expect(find.text('Send me a test notification'), findsNothing);
-      await tester.tap(find.text('Team activity'));
+      await tester.tap(find.text('My teams'));
       await settle(tester);
-      expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'Team activity')).value, isTrue);
+      expect(tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, 'My teams')).value, isTrue);
       await tester.tap(find.text('Send me a test notification'));
       await settle(tester);
       expect(devices.tests, hasLength(1));
@@ -258,11 +257,13 @@ void main() {
         await container.read(pushSyncProvider.future);
       });
       expect(devices.saved, hasLength(1));
-      showSettingsSheet(tester.element(find.byType(HomeScreen)));
+      await tester.tap(find.byTooltip('Settings'));
       await settle(tester);
-      final signOut = find.text('Sign out');
-      await tester.ensureVisible(signOut);
-      await tester.tap(signOut);
+      await tester.tap(find.text('My account'));
+      await settle(tester);
+      await tester.tap(find.text('Sign out'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
       await settle(tester);
       expect(devices.saved, isEmpty);
       expect(accounts.current, isNull);

@@ -58,9 +58,9 @@ class PushSettingsPanel extends ConsumerWidget {
               )
             : ListTile(
                 leading: const Icon(Icons.notifications_none_rounded),
-                title: const Text('Live updates'),
+                title: const Text('Alerts during matches'),
                 subtitle: Text(
-                  'Sign in to hear about matches you follow, your teams and your cups.',
+                  'Sign in to hear about matches you follow, your teams and your tournaments.',
                   style: TextStyle(color: muted),
                 ),
               ),

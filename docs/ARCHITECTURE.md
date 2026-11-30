@@ -459,7 +459,7 @@ scheduled, `outdated` offers that game with the teams the results now call for.
   of adding an entry. `installErrorHandlers` (in `main()`) feeds it from
   `FlutterError.onError` and `PlatformDispatcher.onError`, still printing to the
   console, and replaces Flutter's error box with `FriendlyErrorPanel`. Nothing
-  leaves the phone: Settings > Report a problem puts `problemReport` text (version,
+  leaves the phone: Settings > Something's not working? puts `problemReport` text (version,
   platform, a space to write, the errors) on the share sheet.
 
 ### State (Riverpod 3)
@@ -596,7 +596,15 @@ from `state.phase` / `state.current` → record saved → home list invalidated.
   latest scorecard; a match on the phone opens for scoring, any other read-only,
   and a failed cloud read shows a notice and the phone's matches. Matches
   published without `playerIds` (before beta.7) are not found.
-- **Settings › Account** (signed in, cloud builds): "Add your mobile number"
+- **Settings** (`screens/settings_screen.dart`, a full screen from the gear on
+  Matches): a card at the top (signed out: what signing in gives, with Use
+  mobile number and Use Google; signed in: name, "Friends can follow your
+  matches live" and My profile), then Settings (Light or dark screen as a
+  sheet, Reminders and alerts `AlertsScreen`, My account `AccountScreen`),
+  Your data (Save a copy of my matches) and Help (Something's not working?,
+  Privacy as a sheet), with the version and Credits at the foot. Every row
+  is in plain words for any phone user (owner's rule, 2026-11-30).
+- **Settings › My account** (signed in, cloud builds): "Add your mobile number"
   opens `showPhoneLinkSheet` (`widgets/phone_link_sheet.dart`): the number
   (`normalizePhone`), Send code, the 6-digit code, Send again, Change number;
   errors show inside the sheet, and the sheet closes by itself when Android
@@ -667,7 +675,7 @@ from `state.phase` / `state.current` → record saved → home list invalidated.
   headings and for numbers with tabular figures, through `scoreStyle()` and
   `AppFonts.display`. Both ship in `app/assets/google_fonts/` and are never
   downloaded (`AppFonts.useBundledFonts()`); their OFL licences show in
-  Settings > Open-source licences.
+  Settings > Credits.
 - **Motion** (`ui/motion.dart`), skipped when the phone asks for reduced motion:
   - list cards fade and lift in, staggered for the first eight (`EntranceFade`);
   - trophies spring in (`PopIn`);

@@ -3,6 +3,19 @@
 ## Unreleased
 
 ### Changed
+- Settings is a full screen, tidied and in plain words, after the owner
+  asked for it to suit any phone user. A card at the top says what signing
+  in gives (Use mobile number, Use Google; "Free. Scoring works without
+  it.") or shows your name and My profile. Then **Settings**: Light or dark
+  screen (Same as phone, Light, Dark, in a small sheet), Reminders and
+  alerts (its own page: Before a match, How early?, During matches with
+  Matches I follow, My teams, My tournaments) and My account (mobile number,
+  Google, and Sign out, which now asks first); **Your data**: Save a copy of
+  my matches; **Help**: Something's not working? and Privacy; the version and
+  Credits (the licences) at the foot. The gear icon replaces the slider icon.
+- Matches opens on Everyone, with live matches first, unless a match on this
+  phone is live, so a scorer coming back finds their match at once. A
+  choice made with the switch stays while the app is open.
 - The bottom bar's + asks what to create: New match or New tournament (a
   sheet with both, each with a line on what it does). A match comes back to
   Matches as before; a tournament comes back to the Tournaments tab. The

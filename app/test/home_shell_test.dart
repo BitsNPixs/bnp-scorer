@@ -63,7 +63,7 @@ void main() {
   }
 
   Brightness brightnessOnScreen(WidgetTester tester) =>
-      Theme.of(tester.element(find.text('BNP SCORER'))).brightness;
+      Theme.of(tester.element(find.text('BNP SCORER', skipOffstage: false))).brightness;
 
   group('bottom bar', () {
     testWidgets('fits at 360 dp with four tabs and a round create button', (tester) async {
@@ -211,7 +211,9 @@ void main() {
 
       await tester.tap(find.byTooltip('Settings'));
       await settle(tester);
-      expect(find.text('Appearance'.toUpperCase()), findsOneWidget);
+      expect(find.text('Same as phone'), findsOneWidget, reason: 'the row says the current choice');
+      await tester.tap(find.text('Light or dark screen'));
+      await settle(tester);
 
       await tester.tap(find.text('Dark'));
       await settle(tester);
@@ -239,9 +241,11 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.byTooltip('Settings'));
       await settle(tester);
+      await tester.tap(find.text('Light or dark screen'));
+      await settle(tester);
 
       final widths = [
-        for (final label in ['System', 'Light', 'Dark'])
+        for (final label in ['Same as phone', 'Light', 'Dark'])
           tester.getSize(find.ancestor(of: find.text(label), matching: find.byType(AnimatedContainer)).first).width,
       ];
       expect(widths.toSet(), hasLength(1), reason: 'equal widths: $widths');
@@ -253,7 +257,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.byTooltip('Settings'));
       await settle(tester);
-      await tester.tap(find.text('Backup and restore'));
+      await tester.tap(find.text('Save a copy of my matches'));
       await settle(tester);
       expect(find.byType(BackupScreen), findsOneWidget);
     });
@@ -263,8 +267,8 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.byTooltip('Settings'));
     await settle(tester);
-    await tester.ensureVisible(find.text('Open-source licences'));
-    await tester.tap(find.text('Open-source licences'));
+    await tester.ensureVisible(find.text('Credits'));
+    await tester.tap(find.text('Credits'));
     await settle(tester);
     expect(find.byType(LicensePage), findsOneWidget);
     expect(find.text('BNP Scorer'), findsWidgets);
@@ -277,13 +281,15 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('shows the version and the privacy promise without another tap', (tester) async {
+    testWidgets('shows the version, and the privacy promise one tap away', (tester) async {
       await pumpApp(tester);
       await openSettings(tester);
 
-      final version = find.text('Version $appVersionLabel · By BitsNPixs');
+      final version = find.text('Version $appVersionLabel · BitsNPixs ·');
       await tester.ensureVisible(version);
       expect(version, findsOneWidget);
+      await tester.tap(find.text('Privacy'));
+      await settle(tester);
       final privacy = find.textContaining('Your matches stay on this phone');
       expect(privacy, findsOneWidget);
       final rect = tester.getRect(privacy);
@@ -297,29 +303,27 @@ void main() {
       ErrorLog(prefs).record(StateError('scorecard failed'), StackTrace.fromString('#0 build'));
       await openSettings(tester);
 
-      await tester.ensureVisible(find.text('Report a problem'));
-      await tester.tap(find.text('Report a problem'));
+      await tester.ensureVisible(find.text("Something's not working?"));
+      await tester.tap(find.text("Something's not working?"));
       await settle(tester);
 
       expect(shares.subject, 'BNP Scorer problem report');
       expect(shares.text, contains('Version $appVersionLabel on '));
       expect(shares.text, contains('Bad state: scorecard failed\n#0 build'));
-      expect(find.text('Appearance'.toUpperCase()), findsNothing, reason: 'the sheet closes');
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('a report with no errors still goes, and a failed share is explained', (tester) async {
       await pumpApp(tester);
       await openSettings(tester);
-      await tester.ensureVisible(find.text('Report a problem'));
-      await tester.tap(find.text('Report a problem'));
+      await tester.ensureVisible(find.text("Something's not working?"));
+      await tester.tap(find.text("Something's not working?"));
       await settle(tester);
       expect(shares.text, contains('No errors were recorded on this phone.'));
 
       shares.fail = true;
-      await openSettings(tester);
-      await tester.ensureVisible(find.text('Report a problem'));
-      await tester.tap(find.text('Report a problem'));
+      await tester.ensureVisible(find.text("Something's not working?"));
+      await tester.tap(find.text("Something's not working?"));
       await settle(tester);
       expect(find.textContaining('Could not open sharing'), findsOneWidget);
     });
@@ -332,14 +336,25 @@ void main() {
     }
 
     Future<void> tapSignIn(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Sign in with Google'));
-      await tester.tap(find.text('Sign in with Google'));
+      await tester.ensureVisible(find.text('Use Google'));
+      await tester.tap(find.text('Use Google'));
       await settle(tester);
     }
+
+    testWidgets('signed out, the top card says what signing in gives', (tester) async {
+      await pumpApp(tester, accounts: FakeAccounts());
+      await openSettings(tester);
+      expect(find.text('SHARE YOUR SCORES LIVE'), findsOneWidget);
+      expect(find.text('Free. Scoring works without it.'), findsOneWidget);
+      expect(find.text('My account'), findsNothing, reason: 'nothing to manage before signing in');
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('a cloud build says when matches become public, with a link to the policy', (tester) async {
       await pumpApp(tester, accounts: FakeAccounts());
       await openSettings(tester);
+      await tester.tap(find.text('Privacy'));
+      await settle(tester);
       final promise = find.textContaining('unless you sign in');
       await tester.ensureVisible(promise);
       expect(promise, findsOneWidget);
@@ -352,8 +367,9 @@ void main() {
     testWidgets('a build without the cloud offers no sign-in', (tester) async {
       await pumpApp(tester);
       await openSettings(tester);
-      expect(find.text('ACCOUNT'), findsNothing);
-      expect(find.text('Sign in with Google'), findsNothing);
+      expect(find.text('SHARE YOUR SCORES LIVE'), findsNothing);
+      expect(find.text('Use Google'), findsNothing);
+      expect(find.text('My account'), findsNothing);
     });
 
     testWidgets('signing in first says matches become public, then shows the scorer', (tester) async {
@@ -372,8 +388,9 @@ void main() {
       await settle(tester);
       expect(accounts.signInCalls, 1);
       expect(find.text('Signed in as Asha Scorer'), findsOneWidget);
-      expect(find.text('Asha Scorer'), findsOneWidget);
-      expect(find.text('New matches and tournaments you create are public'), findsOneWidget);
+      expect(find.text('ASHA SCORER'), findsOneWidget);
+      expect(find.text('Friends can follow your matches live'), findsOneWidget);
+      expect(find.text('My account'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -391,7 +408,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await settle(tester);
       expect(accounts.signInCalls, 1);
-      expect(find.text('Sign in with Google'), findsOneWidget);
+      expect(find.text('Use Google'), findsOneWidget);
       expect(find.textContaining('Signed in as'), findsNothing);
     });
 
@@ -403,19 +420,33 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await settle(tester);
       expect(find.text('Could not sign in with Google (network).'), findsOneWidget);
-      expect(find.text('Sign in with Google'), findsOneWidget);
+      expect(find.text('Use Google'), findsOneWidget);
     });
 
-    testWidgets('signing out goes back to private matches', (tester) async {
+    testWidgets('signing out asks first, then goes back to private matches', (tester) async {
       final accounts = FakeAccounts(signedIn: const Scorer(uid: 'u1', name: 'Asha Scorer'));
       await pumpApp(tester, accounts: accounts);
       await openSettings(tester);
-      await tester.ensureVisible(find.text('Sign out'));
+      await tester.tap(find.text('My account'));
+      await settle(tester);
+      expect(find.text('Google'), findsOneWidget);
+      expect(find.text('Connected: sign in on any phone with it'), findsOneWidget);
+
       await tester.tap(find.text('Sign out'));
+      await settle(tester);
+      expect(find.text('Sign out?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(accounts.current, isNotNull);
+
+      await tester.tap(find.text('Sign out'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
       await settle(tester);
       expect(accounts.current, isNull);
       expect(find.text('Signed out. New matches stay on this phone.'), findsOneWidget);
-      expect(find.text('Sign in with Google'), findsOneWidget);
+      expect(find.text('Use Google'), findsOneWidget, reason: 'back on Settings, signed out');
+      expect(tester.takeException(), isNull);
     });
   });
 

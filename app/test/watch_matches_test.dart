@@ -2,7 +2,9 @@ import 'package:bnp_scorer/app.dart';
 import 'package:bnp_scorer/data/accounts.dart';
 import 'package:bnp_scorer/data/app_settings.dart';
 import 'package:bnp_scorer/data/cloud_matches.dart';
+import 'package:bnp_scorer/data/demo_data.dart';
 import 'package:bnp_scorer/data/match_record.dart';
+import 'package:bnp_scorer/screens/matches_tab.dart';
 import 'package:bnp_scorer/screens/watch_match_screen.dart';
 import 'package:bnp_scorer/state/providers.dart';
 import 'package:bnp_scorer/theme/app_theme.dart';
@@ -54,7 +56,7 @@ void main() {
   }
 
   /// The whole app at 360 dp, with or without the cloud.
-  Future<void> pumpApp(WidgetTester tester, {CloudMatches? cloud}) async {
+  Future<void> pumpApp(WidgetTester tester, {CloudMatches? cloud, InMemoryMatchRepository? local}) async {
     tester.view
       ..physicalSize = const Size(1080, 2400)
       ..devicePixelRatio = 3;
@@ -64,7 +66,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         appSettingsProvider.overrideWithValue(AppSettings(prefs)),
-        matchRepositoryProvider.overrideWithValue(InMemoryMatchRepository()),
+        matchRepositoryProvider.overrideWithValue(local ?? InMemoryMatchRepository()),
         teamRepositoryProvider.overrideWithValue(InMemoryTeamRepository()),
         tournamentRepositoryProvider.overrideWithValue(InMemoryTournamentRepository()),
         if (cloud != null) ...[
@@ -82,6 +84,56 @@ void main() {
     await settle(tester);
   }
 
+  bool everyoneChosen(WidgetTester tester) =>
+      tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Everyone')).selected;
+
+  group('opening Matches', () {
+    testWidgets('with no live match of your own, it opens on everyone\'s matches', (tester) async {
+      final local = InMemoryMatchRepository();
+      await local.save(_match([1, 2, 3], id: 'old', savedAgo: const Duration(days: 3)));
+      await pumpApp(tester, cloud: FakeCloudMatches(), local: local);
+      expect(everyoneChosen(tester), isTrue);
+      expect(find.textContaining('No public matches yet.'), findsOneWidget);
+    });
+
+    testWidgets('while you are scoring a live match, it opens on your matches', (tester) async {
+      final local = InMemoryMatchRepository();
+      await local.save(_match([1, 2, 3], id: 'mine'));
+      await pumpApp(tester, cloud: FakeCloudMatches(), local: local);
+      expect(everyoneChosen(tester), isFalse);
+      expect(find.byType(MatchCard), findsOneWidget);
+    });
+
+    testWidgets('a choice the scorer makes stays', (tester) async {
+      await pumpApp(tester, cloud: FakeCloudMatches());
+      await tester.tap(find.text('My matches'));
+      await settle(tester);
+      expect(everyoneChosen(tester), isFalse);
+    });
+  });
+
+  test("everyone's live matches come first, newest first within each group", () {
+    final now = DateTime.now();
+    final demo = demoMatches(now).first; // a finished match
+    final finished = MatchRecord(setup: demo.setup, events: demo.events, createdAt: now, updatedAt: now);
+    final stopped = _match([2], id: 'stopped', savedAgo: const Duration(hours: 7));
+    final live = _match([4], id: 'live', savedAgo: const Duration(minutes: 5));
+    PublishedSummary summary(MatchRecord r) => (
+          match: PublishedMatch(record: r, ownerUid: 'u1', ownerName: 'Asha'),
+          state: ScoringEngine.replay(r.setup, r.events),
+        );
+    final ordered = liveFirst([summary(finished), summary(stopped), summary(live)], now);
+    expect(ordered.map((m) => m.match.record.id), ['live', finished.id, 'stopped']);
+  });
+
+  test('openOnEveryone looks only for a live match on this phone', () {
+    final now = DateTime.now();
+    MatchSummary mine(MatchRecord r) => (record: r, state: ScoringEngine.replay(r.setup, r.events));
+    expect(openOnEveryone(const [], now), isTrue);
+    expect(openOnEveryone([mine(_match([1], savedAgo: const Duration(hours: 7)))], now), isTrue, reason: 'stopped');
+    expect(openOnEveryone([mine(_match([1]))], now), isFalse);
+  });
+
   testWidgets('a build without the cloud has no Everyone switch', (tester) async {
     await pumpApp(tester);
     expect(find.text('Everyone'), findsNothing);
@@ -91,8 +143,7 @@ void main() {
   testWidgets('with no matches of your own, Everyone is still there and says what to do', (tester) async {
     await pumpApp(tester, cloud: FakeCloudMatches());
     expect(find.text('My matches'), findsOneWidget);
-    await showEveryone(tester);
-    expect(find.textContaining('No public matches yet.'), findsOneWidget);
+    expect(find.textContaining('No public matches yet.'), findsOneWidget, reason: 'it opens on Everyone');
     expect(tester.takeException(), isNull);
   });
 

@@ -2,6 +2,7 @@ import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:match_view/match_view.dart' show MatchNow, matchNow;
 
 import '../data/cloud_cups.dart';
 import '../state/providers.dart';
@@ -11,7 +12,7 @@ import '../widgets/logo_mark.dart';
 import '../widgets/match_card.dart';
 import '../widgets/reminders.dart';
 import '../widgets/scoring_sheets.dart';
-import '../widgets/settings_sheet.dart';
+import 'settings_screen.dart';
 import '../widgets/stadium_effects.dart';
 import '../widgets/stumps_art.dart';
 import '../widgets/summary_tiles.dart';
@@ -22,6 +23,17 @@ import 'watch_tournament_screen.dart';
 
 const _allMatches = 'all';
 const _friendlies = 'friendlies';
+
+/// Whether Matches opens on everyone's matches: yes, unless a match on this
+/// phone is live, so a scorer who comes back to the app finds it at once.
+bool openOnEveryone(List<MatchSummary> mine, DateTime now) => !mine.any((m) => nowOf(m, now) == MatchNow.live);
+
+/// Live matches first, keeping the newest-first order within each group.
+List<PublishedSummary> liveFirst(List<PublishedSummary> matches, DateTime now) {
+  bool live(PublishedSummary m) =>
+      matchNow(finished: m.state.isCompleted, lastSaved: m.match.record.updatedAt, now: now) == MatchNow.live;
+  return [...matches.where(live), ...matches.where((m) => !live(m))];
+}
 
 /// Every match on the device, newest first, with a filter per tournament. In a
 /// cloud build, a switch at the top also shows everyone's published matches.
@@ -38,8 +50,9 @@ class _MatchesTabState extends ConsumerState<MatchesTab> {
   /// [_allMatches], [_friendlies] or a tournament id.
   String _filter = _allMatches;
 
-  /// Showing everyone's published matches instead of this phone's.
-  bool _everyone = false;
+  /// Showing everyone's published matches instead of this phone's; null
+  /// until the scorer picks, when [openOnEveryone] decides.
+  bool? _everyone;
 
   /// Which tournament each of its matches belongs to, for the delete warning.
   Map<String, String> _tournamentNames(List<TournamentProgress> tournaments) => {
@@ -70,7 +83,7 @@ class _MatchesTabState extends ConsumerState<MatchesTab> {
     final list = matches.value ?? const <MatchSummary>[];
     final isLight = Theme.of(context).brightness == Brightness.light;
     final hasCloud = ref.watch(cloudMatchesProvider) != null;
-    final everyone = hasCloud && _everyone;
+    final everyone = hasCloud && (_everyone ?? openOnEveryone(list, ref.watch(clockProvider)()));
     final upcoming = ref.watch(upcomingProvider).value ?? const [];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -309,7 +322,8 @@ class _EveryoneList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final matches = ref.watch(publicMatchesProvider);
+    final now = ref.watch(clockProvider)();
+    final matches = ref.watch(publicMatchesProvider).whenData((list) => liveFirst(list, now));
     Widget message(String text) => SliverFillRemaining(
       hasScrollBody: false,
       child: Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(text, textAlign: TextAlign.center))),
@@ -423,8 +437,8 @@ class _HomeHeader extends StatelessWidget {
           ),
           IconButton.filledTonal(
             tooltip: 'Settings',
-            onPressed: () => showSettingsSheet(context),
-            icon: const Icon(Icons.tune_rounded),
+            onPressed: () => openSettings(context),
+            icon: const Icon(Icons.settings_rounded),
           ),
         ],
       ),

@@ -162,7 +162,7 @@ class _ReminderSettingsPanelState extends ConsumerState<ReminderSettingsPanel> {
             children: [
               SwitchListTile(
                 secondary: const Icon(Icons.notifications_active_rounded),
-                title: const Text('Match reminders'),
+                title: const Text('Remind me before my matches'),
                 subtitle: Text(followed == 0
                     ? 'Before your fixtures and friendlies'
                     : 'Before your fixtures and friendlies, and $followed '
@@ -179,7 +179,7 @@ class _ReminderSettingsPanelState extends ConsumerState<ReminderSettingsPanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('How long before', style: Theme.of(context).textTheme.labelLarge),
+                      Text('How early?', style: Theme.of(context).textTheme.labelLarge),
                       const SizedBox(height: 8),
                       OptionChips<ReminderLead>(
                         options: ReminderLead.values,

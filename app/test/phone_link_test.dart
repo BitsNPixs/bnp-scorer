@@ -62,6 +62,9 @@ void main() {
     await settle(tester);
   }
 
+  /// From Settings to My account, where the number and Google live.
+  Future<void> openAccount(WidgetTester tester) => tapTile(tester, 'My account');
+
   Future<void> sendCode(WidgetTester tester, String number) async {
     await tester.enterText(find.byKey(const ValueKey('phone-number')), number);
     await tester.tap(find.widgetWithText(FilledButton, 'Send code'));
@@ -75,6 +78,7 @@ void main() {
 
   testWidgets('a scorer adds their number with the SMS code and gets a profile', (tester) async {
     await pumpApp(tester);
+    await openAccount(tester);
     await tapTile(tester, 'Add your mobile number');
     expect(find.text('Your mobile number'), findsOneWidget);
     expect(find.textContaining('It is never shown to anyone'), findsOneWidget);
@@ -89,9 +93,11 @@ void main() {
 
     expect(accounts.current!.phone, _number);
     expect(find.text('Type the code'), findsNothing);
-    expect(find.text('My profile'), findsOneWidget);
-    expect(find.text('Verified · +91 •••• 3210'), findsOneWidget);
+    expect(find.text('+91 •••• 3210 · only you see it'), findsOneWidget);
     expect(directory.players.values.single.ownerUid, 'u1');
+    await tester.pageBack();
+    await settle(tester);
+    expect(find.text('My profile'), findsOneWidget, reason: 'the card at the top of Settings opens it');
     expect(directory.players.values.single.name, 'Asha Scorer');
     expect(tester.takeException(), isNull);
   });
@@ -100,7 +106,7 @@ void main() {
     final invited = directory.seed('Asha R', _number);
     accounts = FakeAccounts(signedIn: const Scorer(uid: 'u1', name: 'Asha Scorer', phone: _number));
     await pumpApp(tester);
-    expect(find.text('Verified · +91 •••• 3210'), findsOneWidget);
+    expect(find.text('My profile'), findsOneWidget);
     expect(directory.players[invited.id]!.ownerUid, 'u1');
 
     await tapTile(tester, 'My profile');
@@ -110,7 +116,7 @@ void main() {
 
   testWidgets('a wrong or short code is explained in the sheet', (tester) async {
     await pumpApp(tester);
-    await tapTile(tester, 'Add your mobile number');
+    await tapTile(tester, 'Add number');
     await sendCode(tester, '9876543210');
 
     await tester.enterText(find.byKey(const ValueKey('sms-code')), '12');
@@ -131,7 +137,7 @@ void main() {
 
   testWidgets('a number that cannot be one is refused before any SMS', (tester) async {
     await pumpApp(tester);
-    await tapTile(tester, 'Add your mobile number');
+    await tapTile(tester, 'Add number');
     await sendCode(tester, '12345');
     expect(find.text('Type a 10-digit mobile number, or one with its + code.'), findsOneWidget);
     expect(accounts.codesSentTo, isEmpty);
@@ -140,7 +146,7 @@ void main() {
   testWidgets('a failed send is explained, and Change number goes back', (tester) async {
     accounts.phoneFailWith = 'Too many tries. Wait a while before trying again.';
     await pumpApp(tester);
-    await tapTile(tester, 'Add your mobile number');
+    await tapTile(tester, 'Add number');
     await sendCode(tester, '9876543210');
     expect(find.text('Too many tries. Wait a while before trying again.'), findsOneWidget);
 
@@ -155,7 +161,7 @@ void main() {
   testWidgets('a phone that reads the SMS itself needs no code', (tester) async {
     accounts.autoVerify = true;
     await pumpApp(tester);
-    await tapTile(tester, 'Add your mobile number');
+    await tapTile(tester, 'Add number');
     await sendCode(tester, '9876543210');
     expect(find.byKey(const ValueKey('sms-code')), findsNothing);
     expect(find.text('My profile'), findsOneWidget);
@@ -165,16 +171,16 @@ void main() {
     directory.offline = true;
     accounts = FakeAccounts(signedIn: const Scorer(uid: 'u1', name: 'Asha Scorer', phone: _number));
     await pumpApp(tester);
-    expect(find.text('Could not reach the cloud. Tap to try again.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
 
     directory.offline = false;
-    await tapTile(tester, 'My profile');
-    expect(find.text('Verified · +91 •••• 3210'), findsOneWidget);
+    await tapTile(tester, 'Try again');
+    expect(find.text('My profile'), findsOneWidget);
   });
 
   group('signed out', () {
     Future<void> agreeAndSend(WidgetTester tester) async {
-      await tapTile(tester, 'Sign in with mobile number');
+      await tapTile(tester, 'Use mobile number');
       expect(find.text('Publish your matches?'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await settle(tester);
@@ -188,6 +194,10 @@ void main() {
     testWidgets('a new number signs in, asks for a name once, and claims the profile', (tester) async {
       accounts = FakeAccounts();
       await pumpApp(tester);
+      for (final label in ['Use mobile number', 'Use Google']) {
+        final button = find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton));
+        expect(tester.getSize(button.first).width, greaterThan(280), reason: '$label gets the full width');
+      }
       await agreeAndSend(tester);
 
       expect(find.text('Your name'), findsWidgets);
@@ -200,8 +210,10 @@ void main() {
 
       expect(accounts.current!.name, 'Ravi Kumar');
       expect(accounts.current!.phone, _number);
-      expect(find.text('Ravi Kumar'), findsOneWidget);
-      expect(find.text('Verified · +91 •••• 3210'), findsOneWidget);
+      expect(find.text('RAVI KUMAR'), findsOneWidget);
+      expect(find.text('My profile'), findsOneWidget);
+      await openAccount(tester);
+      expect(find.text('+91 •••• 3210 · only you see it'), findsOneWidget);
       expect(find.text('Link a Google account'), findsOneWidget);
       expect(directory.players.values.single.name, 'Ravi Kumar');
       expect(tester.takeException(), isNull);
@@ -216,7 +228,7 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('scorer-name')), 'Ravi');
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await settle(tester);
-      expect(find.text('Verified · +91 •••• 3210'), findsOneWidget);
+      expect(find.text('My profile'), findsOneWidget);
       expect(directory.players.values.single.name, 'Ravi');
     });
 
@@ -228,13 +240,16 @@ void main() {
       expect(find.byKey(const ValueKey('scorer-name')), findsNothing);
       expect(accounts.current!.uid, 'u1');
       expect(find.text('Signed in with your number.'), findsOneWidget);
+      await openAccount(tester);
       expect(find.text('Link a Google account'), findsNothing, reason: 'that account has Google already');
+      expect(find.text('Google'), findsOneWidget);
     });
 
     testWidgets('linking Google is offered to a number account, and failures are explained', (tester) async {
       accounts = FakeAccounts(signedIn: const Scorer(uid: 'p', name: 'Ravi', phone: _number, hasGoogle: false))
         ..linkGoogleFailsWith = 'That Google account already has its own BNP Scorer account.';
       await pumpApp(tester);
+      await openAccount(tester);
       await tapTile(tester, 'Link a Google account');
       expect(find.text('That Google account already has its own BNP Scorer account.'), findsOneWidget);
 
@@ -247,11 +262,15 @@ void main() {
 
   testWidgets('without the player directory nothing about numbers shows', (tester) async {
     await pumpApp(tester, withDirectory: false);
-    expect(find.text('Asha Scorer'), findsOneWidget);
+    expect(find.text('ASHA SCORER'), findsOneWidget);
+    expect(find.text('Add number'), findsNothing);
+    await openAccount(tester);
     expect(find.text('Add your mobile number'), findsNothing);
+    await tester.pageBack();
+    await settle(tester);
     await accounts.signOut();
     await settle(tester);
-    expect(find.text('Sign in with Google'), findsOneWidget);
-    expect(find.text('Sign in with mobile number'), findsNothing);
+    expect(find.text('Use Google'), findsOneWidget);
+    expect(find.text('Use mobile number'), findsNothing);
   });
 }

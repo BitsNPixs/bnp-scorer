@@ -28,7 +28,7 @@ class FriendlyErrorPanel extends StatelessWidget {
   const FriendlyErrorPanel({super.key});
 
   static const message = 'Something went wrong here';
-  static const hint = 'Go back and try again. Settings › Report a problem tells us what happened.';
+  static const hint = "Go back and try again. Settings › Something's not working? tells us what happened.";
 
   @override
   Widget build(BuildContext context) => Directionality(

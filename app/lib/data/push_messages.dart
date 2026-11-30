@@ -7,9 +7,9 @@ import 'package:flutter/foundation.dart';
 /// The kinds of push a phone can choose, stored by name on its device
 /// document, so the Functions send each only to phones that want it.
 enum PushKind {
-  follow('Matches you follow', 'Start, wickets, milestones and the result'),
-  team('Team activity', 'Join requests, being accepted or added to a team'),
-  cup('Cup updates', "Your team's next fixture, who goes through, the champion");
+  follow('Matches I follow', 'When it starts, a wicket falls, a fifty, and who won'),
+  team('My teams', 'When a player asks to join, or you are added to a team'),
+  cup('My tournaments', "Your team's next fixture, who goes through, the champion");
 
   const PushKind(this.title, this.detail);
 

@@ -391,16 +391,29 @@ void main() {
       expect([for (final w in saved) w.id], ['theirs']);
     });
 
-    testWidgets('Settings turns reminders on and picks how long before', (tester) async {
+    testWidgets('Settings turns reminders on and picks how early', (tester) async {
       await schedules.save(_friendly(tomorrowAt(18)));
       await pump(tester, allowed: true, home: const Scaffold(body: SingleChildScrollView(child: ReminderSettingsPanel())));
-      expect(find.text('How long before'), findsNothing, reason: 'only once something will be reminded');
-      await tester.tap(find.text('Match reminders'));
+      expect(find.text('How early?'), findsNothing, reason: 'only once something will be reminded');
+      await tester.tap(find.text('Remind me before my matches'));
       await settle(tester);
-      expect(find.text('How long before'), findsOneWidget);
+      expect(find.text('How early?'), findsOneWidget);
       await tester.tap(find.text('2 hours'));
       await settle(tester);
       expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '2 hours')).selected, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Settings has a Reminders and alerts page with both groups in plain words', (tester) async {
+      await pump(tester, allowed: true);
+      await tester.tap(find.byTooltip('Settings'));
+      await settle(tester);
+      await tester.tap(find.text('Reminders and alerts'));
+      await settle(tester);
+      expect(find.text('BEFORE A MATCH'), findsOneWidget);
+      expect(find.text('DURING MATCHES'), findsOneWidget);
+      expect(find.text('Remind me before my matches'), findsOneWidget);
+      expect(find.text('Tap the bell on any live match to follow it.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

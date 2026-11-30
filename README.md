@@ -26,7 +26,7 @@ Offline-first: scoring works with no network and every match is stored on the de
   overs (presets or stepper), toss, venue, and house rules (wide/no-ball run,
   free hit, last man stands, max overs per bowler, shot direction).
 - **Look:** a night pitch in the BitsNPixs green, with light and dark themes. Pick
-  System, Light or Dark in Settings (top of Home). A bottom bar holds Matches,
+  Same as phone, Light or Dark in Settings (the gear at the top of Matches). A bottom bar holds Matches,
   Tournaments, Stats and Teams, with a big "+" that starts a match or a tournament from anywhere.
 - **Teams:** edit a squad from the Teams tab: rename players, set roles, and
   mark the captain, vice-captain and wicket-keeper. Scorecards show (c) and (wk).
@@ -297,7 +297,7 @@ matches"; registered players: docs/PLAYER_PROFILES.md.
 Live updates (docs/ROADMAP.md "Notifications") are sent by Cloud Functions in
 `cloud/functions` (TypeScript, Node 22, region `asia-south1`) when Firestore
 changes. The app registers a signed-in phone in `pushDevices/{installId}`
-(token, owner, platform, the kinds chosen in Settings > Notifications); no
+(token, owner, platform, the kinds chosen in Settings > Reminders and alerts); no
 token is made until a kind is turned on, and signing out deletes it first.
 Android only until iOS has an APNs key (the paid Apple developer account,
 uploaded under Firebase > Project settings > Cloud Messaging).
@@ -315,7 +315,7 @@ once and pass on a retry. Old build images are deleted after a day
 never build up a storage bill. `firebase login` stores the sign-in for the
 Mac user; run it in Terminal, not through an agent.
 
-- `pushTest` answers Settings > Send me a test notification: the app sets
+- `pushTest` answers Settings > Reminders and alerts > Send me a test notification: the app sets
   `testRequestedAt` on its device document and the Function pushes back.
 - `matchHighlight` sends a match's `highlight` (written by the scorer's app
   with the ball that made it: `momentOf` in the engine, worded by
@@ -419,7 +419,7 @@ upload key ("Release signing").
    ```
 
    No `BNP_DEMO`, so testers start empty. No `--obfuscate` either, so the stack
-   traces in Settings > Report a problem stay readable. `dist/` is gitignored.
+   traces in Settings > Something's not working? stay readable. `dist/` is gitignored.
 3. Check it is signed with the upload key, not the debug key:
    `apksigner verify --print-certs ..\dist\bnp-scorer-0.9.0-beta.7.apk`
    (in the Android SDK's `build-tools`) should not say `CN=Android Debug`.
@@ -446,7 +446,7 @@ Tester message (edit the version):
 > (template under Teams > import). To install: tap the file, allow
 > "install unknown apps" for WhatsApp (or Files) when asked, then Install. Updates
 > come the same way and keep your matches. Please back up from Settings now and
-> then. If anything goes wrong, use Settings > Report a problem and send it to me.
+> then. If anything goes wrong, use Settings > Something's not working? and send it to me.
 > Privacy: https://bitsnpixs.github.io/bnp-scorer/privacy.html
 
 Someone who has a debug-signed build (the owner's phone, or an early demo
@@ -507,7 +507,7 @@ contract with links already sent, so keep `match.html?id=` working.
 ## Fonts and offline first launch
 
 Inter and Barlow Condensed ship inside the app (`app/assets/google_fonts/`, with
-their OFL licences, shown in Settings > Open-source licences). `AppFonts.useBundledFonts()`
+their OFL licences, shown in Settings > Credits). `AppFonts.useBundledFonts()`
 in `main()` turns off downloading, so the app never needs the internet, even on
 first launch. The files are the ones `google_fonts` would download, checked
 against its SHA-256 hashes. A new weight or style needs its file added there

@@ -20,6 +20,16 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Settings tidied, Matches opens on live (2026-11-30).** Owner's call:
+  keep the bottom bar, put new things (Community, next) in Settings, and
+  first organise what is there in words any phone user follows. Settings is
+  now a full screen (`screens/settings_screen.dart`): a card that sells
+  signing in or shows you, then Settings / Your data / Help rows opening
+  their own pages, approved from a mockup. Matches opens on Everyone, live
+  matches first, unless a match on this phone is live. 595 app tests pass;
+  seen in real-font renders, not on a phone. Next: Community in Settings,
+  starting with Grounds (docs/ROADMAP.md "Teams and cups" and the owner's
+  CricHeroes references).
 - **Find any team (2026-11-30), step 1 of 3 of "Teams and cups"
   (docs/ROADMAP.md).** Owner's decisions: every signed-in scorer's team is
   published with a "Show in search" switch; using someone's team makes a
@@ -339,7 +349,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   match (`liveMatchProvider(matchId)`). Notifier actions return
   `String?` (null = OK, else the error message to show).
 - **Stats are derived too:** add a number to `stats.dart`, never store one.
-- **Navigation:** plain `Navigator` (17 screens, with `PickTeamScreen`, `PlayingXiScreen`, `WatchMatchScreen`,
+- **Navigation:** plain `Navigator` (20 screens, with `SettingsScreen`, `AlertsScreen`, `AccountScreen`, `PickTeamScreen`, `PlayingXiScreen`, `WatchMatchScreen`,
   `WatchTournamentScreen` and `TournamentDetailsScreen`). `HomeScreen` is the shell:
   a bottom bar over four tabs (Matches, Tournaments, Stats, Teams) kept in an
   `IndexedStack`, built on first visit. Every other screen is pushed over it.
@@ -387,10 +397,11 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Screen glow, confetti | `Floodlight`, `ConfettiBurst` (`widgets/stadium_effects.dart`) |
 | Bottom bar | `AppBottomBar` (`widgets/app_bottom_bar.dart`) |
 | Match card, number tiles, stumps art | `MatchCard`, `SummaryTiles`, `StumpsArt` (`widgets/`) |
+| Which list Matches opens on, live matches first | `openOnEveryone`, `liveFirst` (`screens/matches_tab.dart`) |
 | The logo (ball), in a header or drawn to a canvas | `LogoMark`, `paintLogo` (`widgets/logo_mark.dart`) |
 | A match screen's frame (title, Live/Result, innings, Overs, Charts, confetti) | `MatchTabsView` (`widgets/match_tabs_view.dart`), used by scoring and watching |
 | Match summary card, one innings' scorecard, finished-match tab | `ResultHero` (`widgets/result_hero.dart`), `InningsScorecard` (`widgets/innings_scorecard.dart`), `MatchResultTab` (`widgets/match_result_tab.dart`) |
-| Light / dark choice | `themeModeProvider`, `AppSettings` (`data/app_settings.dart`), `showSettingsSheet` |
+| Settings: the screen, its pages, light / dark choice | `openSettings`, `SettingsScreen`, `AlertsScreen`, `AccountScreen`, `showThemeSheet`, `publicNotice`, `privacyPolicyAddress` (`screens/settings_screen.dart`); `themeModeProvider`, `AppSettings` (`data/app_settings.dart`). Words for any phone user, no jargon |
 | New ids | `newId()` (`data/ids.dart`) |
 | Error log, problem report text | `ErrorLog`, `problemReport` (`data/error_log.dart`), `errorLogProvider` |
 | Error hooks, error box | `installErrorHandlers`, `FriendlyErrorPanel` (`ui/error_handling.dart`) |

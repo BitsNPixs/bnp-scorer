@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import 'new_match_helpers.dart';
 
 const _settle = Duration(milliseconds: 400);
 
@@ -231,16 +232,9 @@ void main() {
       Player(id: 'q2', name: 'Esha'),
     ]));
     await pump(tester, const NewMatchScreen());
-    await tester.tap(find.text('Saved teams').first);
-    await settle(tester);
-    await tester.tap(find.widgetWithText(ListTile, 'Alpha'));
-    await settle(tester);
-    await tester.tap(find.text('Saved teams').last);
-    await settle(tester);
-    await tester.tap(find.widgetWithText(ListTile, 'Bravo'));
-    await settle(tester);
-    await tester.tap(find.text('Start match'));
-    await settle(tester);
+    await pickSavedTeam(tester, 'Home', 'Alpha');
+    await pickSavedTeam(tester, 'Away', 'Bravo');
+    await tapStart(tester);
 
     final played = matches.records.values.single.setup.teamA;
     expect(played.captainId, 'p1');

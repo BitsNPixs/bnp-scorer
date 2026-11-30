@@ -20,6 +20,14 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **New match picks teams (2026-11-30).** After the owner found the
+  "Saved teams" link easy to miss and showed CricHeroes' flow, New match
+  opens on two big Home / Away slots; each opens a team picker (My teams,
+  Opponents, New, search, Join a team) and then the playing eleven as a
+  checklist with the last match's players ticked and C / WK on the rows.
+  Approved from an HTML mockup; 566 app tests, analyze (three deprecation
+  notes in `push_messages.dart`, untouched) and the debug build pass; seen
+  in real-font renders in both themes, **not yet on a phone**.
 - **Website and API, stage 3 of 6: the public API (2026-11-27), deployed.**
   Planned with the owner (docs/ROADMAP.md "Website and API"): a Dart
   service on Cloud Run replays each saved match with `cricket_engine` and
@@ -321,7 +329,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   match (`liveMatchProvider(matchId)`). Notifier actions return
   `String?` (null = OK, else the error message to show).
 - **Stats are derived too:** add a number to `stats.dart`, never store one.
-- **Navigation:** plain `Navigator` (15 screens, with `WatchMatchScreen`,
+- **Navigation:** plain `Navigator` (17 screens, with `PickTeamScreen`, `PlayingXiScreen`, `WatchMatchScreen`,
   `WatchTournamentScreen` and `TournamentDetailsScreen`). `HomeScreen` is the shell:
   a bottom bar over four tabs (Matches, Tournaments, Stats, Teams) kept in an
   `IndexedStack`, built on first visit. Every other screen is pushed over it.
@@ -401,7 +409,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Photos and team logos: upload, pick, show | `PhotoStore`, `HttpPhotoStore`, `DevicePhotos`, `photosBaseUrl`, `trustedPhoto` (`data/photo_store.dart`), `photoStoreProvider`, `devicePhotosProvider`, `PlayerAvatar(photoUrl:)`, `TeamBadge(logoUrl:)`; the Worker is `cloud/photos-worker`; `FakePhotoStore`, `FakeDevicePhotos` in tests |
 | Contact picker (one tapped contact, no permission) | `DeviceContacts`, `PickedContact` (`data/device_contacts.dart`), `deviceContactsProvider`, channel in `MainActivity.kt`; `FakeContacts` in tests |
 | Over-by-over data | `InningsState.overs`, `OverSummary`, `overHeadline` (`ui/format.dart`) |
-| Saved squads | `TeamRepository`, `mergeIntoSquad` (`data/team_repository.dart`), `showSavedTeamsSheet` (`widgets/saved_teams_sheet.dart`) |
+| Saved squads | `TeamRepository`, `mergeIntoSquad` (`data/team_repository.dart`) |
+| Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
 | Read a pasted list or a CSV of teams, add players to a squad | `parsePlayerList`, `parsePlayerLine`, `parseTeamsCsv`, `parseCsv`, `addToSquad`, `planImport` (`data/squad_import.dart`), `showPastePlayersSheet` (`widgets/paste_players_sheet.dart`), `decodeTextFile` (`data/device_files.dart`); the CSV template is `teamsTemplateCsv` (same text as `site/teams-template.csv`, tested) |
 
 ## Gotchas

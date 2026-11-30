@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import 'new_match_helpers.dart';
 
 const _settle = Duration(milliseconds: 400);
 
@@ -246,35 +247,20 @@ void main() {
   });
 
   group('New match', () {
-    Future<void> start(WidgetTester tester) async {
-      await tester.ensureVisible(find.text('Start match'));
-      await tester.tap(find.text('Start match'));
-      await settle(tester);
-    }
-
-    Future<void> addName(WidgetTester tester, String name, {int side = 0}) async {
-      final field = find.widgetWithText(TextField, 'Add player name').at(side);
-      await tester.ensureVisible(field);
-      await tester.enterText(field, name);
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump(_settle);
-    }
-
     testWidgets('a player added by number plays with their shared id, and the squad keeps it', (tester) async {
       final ravi = directory.seed('Ravi Kumar', _ravi, ownerUid: 'u9');
       await pump(tester, const NewMatchScreen());
-      await tester.enterText(find.widgetWithText(TextField, 'Home team name'), 'Alpha');
-      await tester.enterText(find.widgetWithText(TextField, 'Away team name'), 'Beta');
-      await addName(tester, 'Asha');
+      await startNewTeam(tester, 'Home', 'Alpha');
+      await typePlayer(tester, 'Asha');
       await openSheet(tester);
       await find_(tester, _ravi);
       await tester.tap(find.text('Add to team'));
       await settle(tester);
       expect(find.text('Ravi Kumar'), findsOneWidget);
+      await tapDone(tester);
 
-      await addName(tester, 'Bilal', side: 1);
-      await addName(tester, 'Bose', side: 1);
-      await start(tester);
+      await typeTeam(tester, 'Away', 'Beta', ['Bilal', 'Bose']);
+      await tapStart(tester);
 
       final setup = (await matches.loadAll()).single.setup;
       expect(setup.teamA.players.map((p) => p.id), contains(ravi.id));
@@ -292,13 +278,9 @@ void main() {
       await teams.save(beta);
       final ravi = directory.seed('Ravi', _ravi, ownerUid: 'u9');
       await pump(tester, const NewMatchScreen());
-      await tester.tap(find.text('Saved teams').at(0));
-      await settle(tester);
-      await tester.tap(find.widgetWithText(ListTile, 'Alpha'));
-      await settle(tester);
-      await tester.tap(find.text('Saved teams', skipOffstage: false).at(1));
-      await settle(tester);
-      await tester.tap(find.widgetWithText(ListTile, 'Beta'));
+      await pickSavedTeam(tester, 'Away', 'Beta');
+      await openSlot(tester, 'Home');
+      await tester.tap(find.text('Alpha'));
       await settle(tester);
 
       await openSheet(tester);
@@ -307,7 +289,8 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Same person'));
       await settle(tester);
-      await start(tester);
+      await tapDone(tester);
+      await tapStart(tester);
 
       final setup = (await matches.loadAll()).single.setup;
       expect(setup.teamA.players.map((p) => p.id), ['p1', 'p2', ravi.id]);

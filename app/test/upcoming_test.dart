@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';
+import 'new_match_helpers.dart';
 
 const _settle = Duration(milliseconds: 400);
 
@@ -198,14 +199,8 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await settle(tester);
-      for (final (side, team) in [(0, 'Alpha'), (1, 'Bravo')]) {
-        final button = find.text('Saved teams', skipOffstage: false).at(side);
-        await tester.ensureVisible(button);
-        await tester.tap(button);
-        await settle(tester);
-        await tester.tap(find.widgetWithText(ListTile, team));
-        await settle(tester);
-      }
+      await pickSavedTeam(tester, 'Home', 'Alpha');
+      await pickSavedTeam(tester, 'Away', 'Bravo');
       await tester.enterText(find.byType(TextField).last, 'Maidan');
       await tester.tap(find.text('Schedule for later'));
       await settle(tester);

@@ -9,20 +9,18 @@ import '../data/match_record.dart';
 import '../data/scheduled_match.dart';
 import '../data/team_repository.dart';
 import '../state/providers.dart';
+import '../state/team_draft.dart';
+import '../state/team_history.dart';
 import '../theme/app_theme.dart';
 import '../ui/feedback.dart';
 import '../ui/format.dart';
 import '../ui/inputs.dart';
 import '../ui/pickers.dart';
-import '../widgets/add_by_number_sheet.dart';
 import '../widgets/avatars.dart';
 import '../widgets/overs_picker.dart';
-import '../widgets/paste_players_sheet.dart';
-import '../widgets/saved_teams_sheet.dart';
 import '../widgets/surface_panel.dart';
+import 'pick_team_screen.dart';
 import 'scoring_screen.dart';
-
-const _quickFillSize = 11;
 
 /// A tournament fixture to start, with the squads to fill in.
 class FixtureMatch {
@@ -98,8 +96,8 @@ class NewMatchScreen extends ConsumerStatefulWidget {
 }
 
 class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
-  final _teamA = _TeamDraft('Team A');
-  final _teamB = _TeamDraft('Team B');
+  final _teamA = TeamDraft();
+  final _teamB = TeamDraft();
   final _venue = TextEditingController();
   int _overs = 10;
   int _tossWinner = 0;
@@ -115,9 +113,6 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
   @override
   void initState() {
     super.initState();
-    for (final draft in [_teamA, _teamB]) {
-      draft.name.addListener(_refresh);
-    }
     final fixture = widget.fixture;
     if (fixture != null) {
       _teamA.load(fixture.home);
@@ -132,23 +127,42 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
       _overs = scheduled.schedule.oversPerInnings;
       _venue.text = scheduled.schedule.venue ?? '';
     }
+    final preset = fixture == null ? scheduled == null ? null : (scheduled.home, scheduled.away) : (fixture.home, fixture.away);
+    if (preset != null) _playLastElevens(preset.$1, preset.$2);
+  }
+
+  /// A fixture or scheduled match opens with each team's eleven from its
+  /// latest match, once the history has loaded, unless the scorer has
+  /// already changed a side.
+  Future<void> _playLastElevens(Team home, Team away) async {
+    final Map<String, TeamHistory> histories;
+    try {
+      histories = teamHistories(await ref.read(matchRepositoryProvider).loadAll());
+    } on Object catch (e) {
+      debugPrint('Loading team history failed: $e');
+      return;
+    }
+    if (!mounted || _sidesChanged) return;
+    setState(() {
+      _teamA.load(home, lastXi: histories[home.id]?.lastXi ?? const {});
+      _teamB.load(away, lastXi: histories[away.id]?.lastXi ?? const {});
+    });
   }
 
   @override
   void dispose() {
-    _teamA.dispose();
-    _teamB.dispose();
     _venue.dispose();
     super.dispose();
   }
 
-  void _refresh() => setState(() {});
+  /// Set once the scorer picks a team or edits an eleven.
+  bool _sidesChanged = false;
 
   /// Why the match cannot start yet, or null when it can.
   String? get _blocker {
-    final a = _teamA.name.text.trim();
-    final b = _teamB.name.text.trim();
-    if (a.isEmpty || b.isEmpty) return 'Give both teams a name';
+    final a = _teamA.name.trim();
+    final b = _teamB.name.trim();
+    if (a.isEmpty || b.isEmpty) return 'Pick both teams';
     if (a.toLowerCase() == b.toLowerCase()) return 'Team names must be different';
     if (_teamA.players.length < 2 || _teamB.players.length < 2) {
       return 'Add at least 2 players per team';
@@ -293,8 +307,8 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
       debugPrint('Loading saved teams failed: $e');
       return;
     }
-    _teamA.linkByName(saved, _teamB);
-    _teamB.linkByName(saved, _teamA);
+    _teamA.linkByName(saved, _teamB.savedTeamId);
+    _teamB.linkByName(saved, _teamA.savedTeamId);
   }
 
   /// The match is already saved, so a failure here must not stop it starting.
@@ -311,23 +325,33 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
     }
   }
 
-  Future<void> _useSavedTeam(_TeamDraft draft, _TeamDraft other) async {
-    final team = await showSavedTeamsSheet(context, excludeTeamId: other.savedTeamId);
-    if (team == null || !mounted) return;
-    draft.load(team);
-    _refresh();
+  /// Picks the team for a side, or with [change] false and a team there,
+  /// opens its eleven. A fixture's teams are fixed, so only the eleven opens.
+  Future<void> _openSide(TeamDraft draft, TeamDraft other, String side, {bool change = false}) async {
+    final bool done;
+    if (draft.isPicked && (!change || widget.fixture != null)) {
+      done = await editPlayingXi(context, ref, draft);
+    } else {
+      done = await pickTeam(
+        context,
+        draft: draft,
+        side: side,
+        otherTeamId: other.savedTeamId,
+        otherName: other.isPicked ? other.name : null,
+      );
+    }
+    if (done && mounted) setState(() => _sidesChanged = true);
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final blocker = _blocker;
-    final saved = ref.watch(savedTeamsProvider).value ?? const <Team>[];
-    VoidCallback? pickFor(_TeamDraft draft, _TeamDraft other) =>
-        widget.fixture == null && saved.any((t) => t.id != other.savedTeamId)
-            ? () => _useSavedTeam(draft, other)
-            : null;
-    final teamNames = [_teamA.displayName, _teamB.displayName];
+    final teamNames = [
+      _teamA.isPicked ? _teamA.name : 'Home',
+      _teamB.isPicked ? _teamB.name : 'Away',
+    ];
+    final canChange = widget.fixture == null;
 
     return Scaffold(
       appBar: AppBar(
@@ -338,22 +362,20 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          _TeamEditor(
+          _TeamSlot(
             draft: _teamA,
-            label: 'Home',
-            onChanged: _refresh,
-            onUseSaved: pickFor(_teamA, _teamB),
-            locked: widget.fixture != null,
+            side: 'Home',
+            onOpen: () => _openSide(_teamA, _teamB, 'Home'),
+            onChange: canChange ? () => _openSide(_teamA, _teamB, 'Home', change: true) : null,
           ),
-          const SizedBox(height: 12),
-          _TeamEditor(
+          const _VsMark(),
+          _TeamSlot(
             draft: _teamB,
-            label: 'Away',
-            onChanged: _refresh,
-            onUseSaved: pickFor(_teamB, _teamA),
-            locked: widget.fixture != null,
+            side: 'Away',
+            onOpen: () => _openSide(_teamB, _teamA, 'Away'),
+            onChange: canChange ? () => _openSide(_teamB, _teamA, 'Away', change: true) : null,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           if (!_isSuperOver) ...[
           OversPicker(overs: _overs, onChanged: (o) => setState(() => _overs = o)),
           const SizedBox(height: 12),
@@ -505,335 +527,112 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
   }
 }
 
-/// Editable team: name plus players. Kept outside the widget so the parent
-/// can build the [Team] when the match starts.
-class _TeamDraft {
-  _TeamDraft(String hint) : name = TextEditingController(), _hint = hint;
+/// One side of the match: a big card with the picked team and its eleven,
+/// or an invitation to pick one.
+class _TeamSlot extends StatelessWidget {
+  const _TeamSlot({required this.draft, required this.side, required this.onOpen, this.onChange});
 
-  final TextEditingController name;
-  final String _hint;
-  final players = <String>[];
+  final TeamDraft draft;
+  final String side;
 
-  /// Saved squad members left out of this match.
-  final sittingOut = <String>[];
-  final playerInput = TextEditingController();
+  /// Picks a team when none is there, or opens the eleven.
+  final VoidCallback onOpen;
 
-  /// Set when the team came from the saved list. Reusing its ids keeps a team
-  /// and its players the same across matches.
-  Team? _saved;
-  var _savedPlayers = <String, Player>{};
-
-  /// Players added by mobile number: their shared id, by the name shown here.
-  final _byNumber = <String, String>{};
-
-  /// Saved squad ids the captain linked to a player added by number, so the
-  /// squad takes the shared id ([mergeIntoSquad]'s `sameAs`).
-  final replacedIds = <String, String>{};
-
-  /// The ids of everyone picked so far, by number or from the saved squad.
-  Set<String> get pickedIds => {
-        for (final p in players) ?(_byNumber[p] ?? _savedPlayers[p]?.id),
-      };
-
-  /// Puts a player found by number in the team under [name]: their own name,
-  /// or the name of the squad member the captain said they are.
-  void addByNumber(String name, String id) {
-    final old = _savedPlayers[name];
-    if (old != null && old.id != id) replacedIds[old.id] = id;
-    _byNumber[name] = id;
-    sittingOut.remove(name);
-    if (!players.contains(name)) players.add(name);
-  }
-
-  String? get savedTeamId => _saved?.id;
-
-  /// The saved team's logo, shown while picking.
-  String? get logoUrl => _saved?.logoUrl;
-
-  String get displayName => name.text.trim().isEmpty ? _hint : name.text.trim();
-
-  bool isSaved(String player) => _savedPlayers.containsKey(player);
-
-  void _useIdsOf(Team team) {
-    _saved = team;
-    _savedPlayers = {for (final p in team.players) p.name: p};
-  }
-
-  /// Treats a typed name as the saved team of that name. [other] may already
-  /// be playing as that team, and a team cannot play itself.
-  void linkByName(List<Team> saved, _TeamDraft other) {
-    if (savedTeamId != null) return;
-    final typed = name.text.trim().toLowerCase();
-    final match = saved.where((t) => t.name.toLowerCase() == typed && t.id != other.savedTeamId);
-    if (match.isNotEmpty) _useIdsOf(match.first);
-  }
-
-  void load(Team team) {
-    final names = [for (final p in team.players) p.name];
-    _useIdsOf(team);
-    players
-      ..clear()
-      ..addAll(names.take(_quickFillSize));
-    sittingOut
-      ..clear()
-      ..addAll(names.skip(_quickFillSize));
-    name.text = team.name;
-  }
-
-  Team build() {
-    // Taken out as used, so a repeated name still gets its own id.
-    final known = {..._savedPlayers};
-    Player playerFor(String name) {
-      final saved = known.remove(name);
-      final shared = _byNumber[name];
-      if (shared == null) return saved ?? Player(id: newId(), name: name);
-      return Player(id: shared, name: name, role: saved?.role);
-    }
-
-    String? linked(String? id) => replacedIds[id] ?? id;
-    return Team(
-      id: savedTeamId ?? newId(),
-      name: name.text.trim(),
-      players: [for (final p in players) playerFor(p)],
-      captainId: linked(_saved?.captainId),
-      viceCaptainId: linked(_saved?.viceCaptainId),
-      keeperId: linked(_saved?.keeperId),
-      logoUrl: _saved?.logoUrl,
-    );
-  }
-
-  void dispose() {
-    name.dispose();
-    playerInput.dispose();
-  }
-}
-
-class _TeamEditor extends ConsumerStatefulWidget {
-  const _TeamEditor({
-    required this.draft,
-    required this.label,
-    required this.onChanged,
-    this.onUseSaved,
-    this.locked = false,
-  });
-
-  final _TeamDraft draft;
-  final String label;
-  final VoidCallback onChanged;
-
-  /// Null when there is no saved team to choose.
-  final VoidCallback? onUseSaved;
-
-  /// A tournament fixture fixes the team, so its name cannot change here.
-  final bool locked;
-
-  @override
-  ConsumerState<_TeamEditor> createState() => _TeamEditorState();
-}
-
-class _TeamEditorState extends ConsumerState<_TeamEditor> {
-  final _playerFocus = FocusNode();
-
-  @override
-  void dispose() {
-    _playerFocus.dispose();
-    super.dispose();
-  }
-
-  _TeamDraft get _draft => widget.draft;
-
-  void _addPlayer() {
-    final name = _draft.playerInput.text.trim();
-    if (name.isEmpty) return;
-    setState(() {
-      _draft.sittingOut.remove(name);
-      _draft.players.add(name);
-    });
-    _draft.playerInput.clear();
-    _playerFocus.requestFocus(); // keep typing the next name
-    widget.onChanged();
-  }
-
-  /// Adds a list pasted from WhatsApp. A saved player sitting out comes back in.
-  Future<void> _pasteList() async {
-    final incoming = await showPastePlayersSheet(context, existing: _draft.players, showMarks: false);
-    if (incoming == null || !mounted) return;
-    setState(() {
-      for (final p in incoming) {
-        _draft.sittingOut.removeWhere((s) => s.toLowerCase() == p.name.toLowerCase());
-        _draft.players.add(p.name);
-      }
-    });
-    widget.onChanged();
-  }
-
-  /// Finds a player by number. One whose name is already in the team may be
-  /// the same person, and then takes that place.
-  Future<void> _addByNumber() async {
-    if (ref.read(accountsProvider).current == null) {
-      showMessage(context, signInToAddByNumber);
-      return;
-    }
-    final player = await showAddByNumberSheet(context, inTeam: _draft.pickedIds);
-    if (player == null || !mounted) return;
-    var name = player.name;
-    final lower = name.toLowerCase();
-    final clash = [..._draft.players, ..._draft.sittingOut].where((n) => n.toLowerCase() == lower).firstOrNull;
-    if (clash != null) {
-      final same = await confirmSamePlayer(context, clash);
-      if (same == null || !mounted) return;
-      if (!same) {
-        showMessage(context, 'There is already a $clash in the team. Rename one of them first.');
-        return;
-      }
-      name = clash;
-    }
-    setState(() => _draft.addByNumber(name, player.id));
-    widget.onChanged();
-  }
-
-  /// A saved player only sits out: they stay in the squad for next time.
-  void _removePlayer(int index) {
-    setState(() {
-      final player = _draft.players.removeAt(index);
-      if (_draft.isSaved(player)) _draft.sittingOut.add(player);
-    });
-    widget.onChanged();
-  }
-
-  void _bringIn(String player) {
-    setState(() {
-      _draft.sittingOut.remove(player);
-      _draft.players.add(player);
-    });
-    widget.onChanged();
-  }
-
-  void _quickFill() {
-    setState(() {
-      var n = 1;
-      while (_draft.players.length < _quickFillSize) {
-        final candidate = placeholderPlayerName(n);
-        if (!_draft.players.contains(candidate)) _draft.players.add(candidate);
-        n++;
-      }
-    });
-    widget.onChanged();
-  }
+  /// Picks a different team; null when the team is fixed (a fixture).
+  final VoidCallback? onChange;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return SurfacePanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              TeamBadge(name: _draft.displayName, size: 36, logoUrl: _draft.logoUrl),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: _draft.name,
-                  readOnly: widget.locked,
-                  textCapitalization: TextCapitalization.words,
-                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                  decoration: fieldDecoration(context, '${widget.label} team name'),
-                ),
-              ),
-            ],
-          ),
-          if (widget.onUseSaved != null) ...[
-            const SizedBox(height: 6),
-            TextButton.icon(
-              onPressed: widget.onUseSaved,
-              icon: const Icon(Icons.groups_rounded, size: 18),
-              label: const Text('Saved teams'),
-            ),
-          ],
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: SectionLabel('Players · ${_draft.players.length}')),
-              if (_draft.players.length < _quickFillSize && _draft.sittingOut.isEmpty)
-                TextButton.icon(
-                  onPressed: _quickFill,
-                  icon: const Icon(Icons.bolt_rounded, size: 18),
-                  label: Text('Fill to $_quickFillSize'),
-                ),
-            ],
-          ),
-          if (_draft.players.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
+    final picked = draft.isPicked;
+    final scheme = Theme.of(context).colorScheme;
+    final leaders = [
+      if (draft.captain case final c?) 'C $c',
+      if (draft.keeper case final k?) 'WK $k',
+    ].join(' · ');
+    final detailStyle = TextStyle(
+      fontSize: 12.5,
+      color: picked ? Colors.white.withValues(alpha: 0.78) : scheme.onSurfaceVariant,
+    );
+    final radius = BorderRadius.circular(20);
+    return Container(
+      key: ValueKey('slot:$side'),
+      decoration: BoxDecoration(
+        gradient: picked ? AppColors.heroGradient : null,
+        borderRadius: radius,
+        border: Border.all(
+          color: picked ? AppColors.neon.withValues(alpha: 0.35) : scheme.outline,
+          width: picked ? 1 : 1.5,
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
               children: [
-                for (var i = 0; i < _draft.players.length; i++)
-                  InputChip(
-                    avatar: PlayerAvatar(name: _draft.players[i], radius: 12),
-                    label: Text(_draft.players[i]),
-                    onDeleted: () => _removePlayer(i),
+                if (picked)
+                  TeamBadge(name: draft.name, size: 56, logoUrl: draft.logoUrl)
+                else
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(color: AppColors.neon, borderRadius: BorderRadius.circular(16)),
+                    child: const Icon(Icons.add_rounded, size: 32, color: AppColors.night),
+                  ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        picked ? draft.name.toUpperCase() : 'PICK ${side.toUpperCase()} TEAM',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: scoreStyle(24, color: picked ? Colors.white : scheme.onSurface, weight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        picked ? '${draft.players.length} playing' : 'Your teams, past opponents or a new one',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: detailStyle,
+                      ),
+                      if (picked && leaders.isNotEmpty)
+                        Text(leaders, maxLines: 1, overflow: TextOverflow.ellipsis, style: detailStyle),
+                    ],
+                  ),
+                ),
+                if (picked && onChange != null)
+                  TextButton(
+                    onPressed: onChange,
+                    style: TextButton.styleFrom(foregroundColor: AppColors.neon),
+                    child: const Text('Change'),
                   ),
               ],
             ),
-          ],
-          if (_draft.sittingOut.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            SectionLabel('Sitting out · ${_draft.sittingOut.length}'),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final player in _draft.sittingOut)
-                  ActionChip(
-                    avatar: const Icon(Icons.add_rounded, size: 18),
-                    label: Text(player),
-                    onPressed: () => _bringIn(player),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 10),
-          TextField(
-            controller: _draft.playerInput,
-            focusNode: _playerFocus,
-            textCapitalization: TextCapitalization.words,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _addPlayer(),
-            decoration: fieldDecoration(
-              context,
-              'Add player name',
-              icon: Icons.person_add_alt_1_rounded,
-              suffix: IconButton(
-                tooltip: 'Add player',
-                onPressed: _addPlayer,
-                icon: const Icon(Icons.add_circle_rounded),
-              ),
-            ),
           ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 4,
-            children: [
-              TextButton.icon(
-                onPressed: _pasteList,
-                icon: const Icon(Icons.content_paste_rounded, size: 18),
-                label: const Text('Paste a list'),
-              ),
-              if (ref.watch(playerDirectoryProvider) != null)
-                TextButton.icon(
-                  onPressed: _addByNumber,
-                  icon: const Icon(Icons.phone_rounded, size: 18),
-                  label: const Text('Add by number'),
-                ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _VsMark extends StatelessWidget {
+  const _VsMark();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Center(
+          child: Text(
+            'VS',
+            style: scoreStyle(22, color: Theme.of(context).colorScheme.primary, weight: FontWeight.w800),
+          ),
+        ),
+      );
 }
 
 class _TossCard extends StatelessWidget {

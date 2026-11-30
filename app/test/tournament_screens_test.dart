@@ -372,7 +372,7 @@ void main() {
       await settle(tester);
 
       expect(find.text('New match'), findsOneWidget);
-      expect(find.text('Saved teams'), findsNothing, reason: 'the fixture fixes the teams');
+      expect(find.text('Change'), findsNothing, reason: 'the fixture fixes the teams');
       expect(find.text('Cup Match 1 · Oval'), findsOneWidget);
 
       await tester.tap(find.text('Start match'));

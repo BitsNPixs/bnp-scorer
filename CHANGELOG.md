@@ -3,6 +3,23 @@
 ## Unreleased
 
 ### Changed
+- New match is picked, not typed. It opens on two big slots, Home and
+  Away; tapping one opens a full-screen team picker with search and three
+  tabs: My teams (newest played first, with players, captain, the day it
+  last played and a SHARED tag), Opponents (the teams the other side has
+  played on this phone, newest first, including a deleted team's copy from
+  its match) and New (a name; a saved name picks that team). Join a team
+  is in its top bar. Picking a team opens its playing eleven as a
+  checklist: the players from its last match come ticked ("Same as last
+  match", or "All"), with "Played last match" / "Sat out last match", and
+  C and WK on each row mark this match's captain and keeper (only those
+  playing; the saved team's leaders stay as they were). Add by name, paste
+  a list, add by number and Fill to 11 are on the same screen. A picked
+  slot opens its eleven again; Change picks another team; a fixture's
+  teams stay fixed. The old "Saved teams" link, hidden when there were no
+  teams, and its sheet are gone (a team is still deleted from its page).
+  Reported by the owner, who found the old link easy to miss; tests and
+  real-font renders only, not yet tried on a phone.
 - A match that is not finished and has not been saved for six hours is no
   longer called live. Its card says STOPPED where it said LIVE (My matches,
   Everyone and a player's matches), the Live tile on Matches leaves it out,

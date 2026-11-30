@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+import 'new_match_helpers.dart';
 
 const _settle = Duration(milliseconds: 400);
 
@@ -126,14 +127,8 @@ void main() {
     ));
     await settle(tester);
 
-    await tester.tap(find.text('Saved teams').first);
-    await settle(tester);
-    await tester.tap(find.widgetWithText(ListTile, 'Team A'));
-    await settle(tester);
-    await tester.tap(find.text('Saved teams').last);
-    await settle(tester);
-    await tester.tap(find.widgetWithText(ListTile, 'Team B'));
-    await settle(tester);
+    await pickSavedTeam(tester, 'Home', 'Team A');
+    await pickSavedTeam(tester, 'Away', 'Team B');
 
     await tester.tap(find.text('House rules'));
     await settle(tester);

@@ -27,6 +27,7 @@ import '../data/syncing_teams.dart';
 import '../data/team_repository.dart';
 import '../data/tournament_repository.dart';
 import 'reminders.dart';
+import 'team_history.dart';
 import 'upcoming.dart';
 
 /// Overridden in `main()` with the real implementation.
@@ -366,6 +367,12 @@ final teamRepositoryProvider = Provider<TeamRepository>(
 
 final savedTeamsProvider = FutureProvider.autoDispose<List<Team>>(
   (ref) => ref.watch(teamRepositoryProvider).loadAll(),
+);
+
+/// Each team's latest match and opponents on this phone, by team id, for
+/// picking a team and its eleven on New match.
+final teamHistoryProvider = FutureProvider.autoDispose<Map<String, TeamHistory>>(
+  (ref) async => teamHistories(await ref.watch(matchRepositoryProvider).loadAll()),
 );
 
 /// Overridden in `main()` with the real implementation.

@@ -26,30 +26,31 @@
 | Photos | — | Cloudflare R2 behind a Worker (`cloud/photos-worker`), image_picker | Owner's choice; free downloads, and the app holds no keys |
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
-## Next, in order (as of 2026-11-30, end of day)
-Done since 2026-11-21: notifications stages 1-5 (Functions deployed), the
-public API and website match pages, New match's team picker, team search,
-the + Create sheet, Settings in plain words, Matches opening on live,
-Pavilion Grounds, and in-app account deletion (deployed, tried from an
-iPhone on 2026-11-30). The owner's Android phone (3b42d24c) and iPhone run
-the latest debug / Personal Team build. Commits after ace43e7 wait for the
-owner's push.
+## Next, in order (as of 2026-11-30, late)
+Done on 2026-11-30 besides the earlier list: the whole Pavilion (Grounds,
+Scorers, Umpires with umpires on New match, Academies, Box cricket & nets),
+all deployed and tried on the owner's Android phone; Delete my account
+tried from the iPhone. Version bumped to **0.9.0-beta.8 (build 9)** with
+notes in `docs/releases/0.9.0-beta.8.md` (commit bd0858d). The owner's
+phone runs a Mac-debug build; the iPhone an older Personal Team build.
 
-0. **Owner:** push main (the privacy policy's deletion section goes live
-   with it).
+0. **Release beta.8 (owner, in progress):** push main from the Mac, wait
+   for the privacy policy to go live, then on the Windows PC pull (maybe
+   `git pull --rebase`: an old unpushed "beta.7 released" note), build the
+   release APK with the upload key (may need Android SDK platform 37),
+   check `apksigner` does not say `CN=Android Debug`, and `gh release
+   create v0.9.0-beta.8 ... --target bd0858d343bcc6fb7f54b8958ad2c57168cff43d
+   --notes-file ..\docs\releases\0.9.0-beta.8.md --latest` (README "Beta
+   builds"). Then check the website's download serves it, and move the
+   owner's phone to it (backup, uninstall, install, restore).
 1. **Before the Play Store:**
    - a private contact for privacy requests (a role address such as
      privacy@, the owner's call) in `site/privacy.html` "Contact"; Play also
      wants a web address for deletion requests: the policy's deletion
      section plus that contact can serve, or add a small page;
    - the Data safety form (answers in README "Data safety");
-   - version bump (`app/pubspec.yaml` and `data/app_info.dart` together)
-     and an upload-signed release build on the Windows machine (the key is
-     there); the $25 account and a closed test with about 12 testers for
-     14 days;
-   - moving the owner's phone back to an upload-signed build (backup,
-     uninstall, restore), since it now takes only Mac-debug-signed builds.
-2. **A way to review reports** (grounds reported from the app go to
+   - the $25 account and a closed test with about 12 testers for 14 days.
+2. **A way to review reports** (listings reported from the app go to
    `reports`, create-only): an admin page, website stage 6.
 3. **Two-phone tries still owed:** team search and linked copies across two
    accounts, team and tournament alerts, cups and schedules on the real
@@ -57,7 +58,8 @@ owner's push.
 4. **Features, the owner picks the order:** Pavilion Organisers (from
    published cups); cup details after CricHeroes' form (logo, town, ball
    type; "Teams and cups" step 2); website stage 5 (the app reads the stored
-   copies); handing a match to another scorer; reviews and ratings later.
+   copies); handing a match to another scorer; reviews and ratings later;
+   YouTube / Facebook links on places once someone reviews links.
 5. **iOS:** the paid Apple account (APNs push, TestFlight), the iOS app
    icon, Swift sides of the contact picker and join link.
 6. **Check on a phone what is only tested in renders:** AGENTS.md "Current

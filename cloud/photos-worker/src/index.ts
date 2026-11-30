@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-import { MAX_BYTES, avatarKey, imageType, json, route, safeUid, teamLogoKey } from "./photos";
+import { MAX_BYTES, avatarKey, groundPhotoKey, imageType, json, route, safeUid, teamLogoKey } from "./photos";
 
 /** Google's public keys for Firebase ID tokens. Cached by jose per isolate. */
 const firebaseKeys = createRemoteJWKSet(
@@ -47,7 +47,12 @@ export async function handle(request: Request, env: Env, verify: Verify): Promis
   const uid = token ? await verify(token, env.FIREBASE_PROJECT_ID) : null;
   if (uid === null || !safeUid(uid)) return json(401, { error: "Sign in again." });
 
-  const key = target.kind === "avatar" ? avatarKey(uid) : teamLogoKey(uid, target.teamId);
+  const key =
+    target.kind === "avatar"
+      ? avatarKey(uid)
+      : target.kind === "teamLogo"
+        ? teamLogoKey(uid, target.teamId)
+        : groundPhotoKey(uid, target.groundId, target.slot);
 
   if (target.method === "DELETE") {
     await env.PHOTOS.delete(key);

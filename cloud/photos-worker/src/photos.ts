@@ -7,10 +7,14 @@ export const MAX_BYTES = 512 * 1024;
 /** A team id as the app makes them (`newId()`: base 36). */
 const TEAM_ID = /^[a-z0-9]{1,40}$/;
 
+/** A ground's photos: up to three, numbered 0 to 2. */
+export const GROUND_PHOTOS = 3;
+
 /** What a request asks for. */
 export type Route =
   | { kind: "avatar"; method: "PUT" | "DELETE" }
   | { kind: "teamLogo"; method: "PUT" | "DELETE"; teamId: string }
+  | { kind: "groundPhoto"; method: "PUT" | "DELETE"; groundId: string; slot: number }
   | { kind: "image"; key: string }
   | { kind: "notFound" };
 
@@ -23,7 +27,12 @@ export function route(method: string, pathname: string): Route {
   if (logo && (method === "PUT" || method === "DELETE") && TEAM_ID.test(logo[1])) {
     return { kind: "teamLogo", method, teamId: logo[1] };
   }
-  const image = /^\/img\/((?:avatars\/[A-Za-z0-9]{1,128}|teams\/[A-Za-z0-9]{1,128}\/[a-z0-9]{1,40})\.img)$/.exec(pathname);
+  const ground = /^\/v1\/ground-photo\/([^/]+)\/([0-9])$/.exec(pathname);
+  if (ground && (method === "PUT" || method === "DELETE") && TEAM_ID.test(ground[1]) && Number(ground[2]) < GROUND_PHOTOS) {
+    return { kind: "groundPhoto", method, groundId: ground[1], slot: Number(ground[2]) };
+  }
+  const image =
+    /^\/img\/((?:avatars\/[A-Za-z0-9]{1,128}|teams\/[A-Za-z0-9]{1,128}\/[a-z0-9]{1,40}|grounds\/[A-Za-z0-9]{1,128}\/[a-z0-9]{1,40}-[0-2])\.img)$/.exec(pathname);
   if (image && (method === "GET" || method === "HEAD")) return { kind: "image", key: image[1] };
   return { kind: "notFound" };
 }
@@ -33,6 +42,9 @@ export const avatarKey = (uid: string) => `avatars/${uid}.img`;
 
 /** Where a team's logo lives: under the account that set it. */
 export const teamLogoKey = (uid: string, teamId: string) => `teams/${uid}/${teamId}.img`;
+
+/** Where a ground's photo lives: under the account that added it, by slot. */
+export const groundPhotoKey = (uid: string, groundId: string, slot: number) => `grounds/${uid}/${groundId}-${slot}.img`;
 
 /** A Firebase uid as used in keys; anything else is refused. */
 export const safeUid = (uid: string) => /^[A-Za-z0-9]{1,128}$/.test(uid);

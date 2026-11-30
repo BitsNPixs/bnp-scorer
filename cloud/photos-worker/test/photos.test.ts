@@ -65,6 +65,10 @@ describe("routes", () => {
     expect(route("PUT", "/v1/team-logo/../x").kind).toBe("notFound");
     expect(route("GET", "/img/../secrets").kind).toBe("notFound");
     expect(route("GET", "/img/avatars/u1.png").kind).toBe("notFound");
+    expect(route("PUT", "/v1/ground-photo/g7/2")).toEqual({ kind: "groundPhoto", method: "PUT", groundId: "g7", slot: 2 });
+    expect(route("GET", "/img/grounds/u1/g7-1.img")).toEqual({ kind: "image", key: "grounds/u1/g7-1.img" });
+    expect(route("PUT", "/v1/ground-photo/g7/3").kind).toBe("notFound");
+    expect(route("GET", "/img/grounds/u1/g7-5.img").kind).toBe("notFound");
   });
 
   it("keys a photo by the account, and a logo by account and team", () => {
@@ -112,6 +116,17 @@ describe("uploads", () => {
     await send("PUT", "/v1/team-logo/t9", { token: "token-u2", body: WEBP });
     expect(bucket.objects.get("teams/u1/t9.img")?.type).toBe("image/png");
     expect(bucket.objects.get("teams/u2/t9.img")?.type).toBe("image/webp");
+  });
+
+  it("put a ground's photos under the account that added it, one per slot", async () => {
+    const { send, bucket } = setup();
+    const res = await send("PUT", "/v1/ground-photo/g7/0", { token: "token-u1", body: JPEG });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { url: string }).url).toMatch(/\/img\/grounds\/u1\/g7-0\.img\?v=\d+$/);
+    await send("PUT", "/v1/ground-photo/g7/1", { token: "token-u1", body: PNG });
+    expect([...bucket.objects.keys()].sort()).toEqual(["grounds/u1/g7-0.img", "grounds/u1/g7-1.img"]);
+    await send("DELETE", "/v1/ground-photo/g7/0", { token: "token-u1" });
+    expect([...bucket.objects.keys()]).toEqual(["grounds/u1/g7-1.img"]);
   });
 
   it("refuse what is not a photo, too large, or of unknown size", async () => {

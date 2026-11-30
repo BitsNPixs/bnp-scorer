@@ -28,10 +28,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   down). Listings in `scorers/{uid}`; numbers never stored, counted from
   `matches` by `ownerUid` (`CloudMatches.byOwner`, `countByOwner`).
   Account deletion removes the listing. 640 app, 23 Functions tests pass;
-  real-font renders checked at 360 dp in both themes. **Owner: paste
-  `firestore.rules` and run `firebase deploy --only functions`** before a
-  phone gets this build. Not tried on a phone or against the real
-  Firestore.
+  real-font renders checked at 360 dp in both themes. The owner pasted the
+  rules and deployed the Functions on 2026-11-30; installed on the owner's
+  Android phone the same day, not yet tried there.
 - **Delete my account (2026-11-30), a release blocker cleared in code:**
   Settings › My account › Delete my account (`DeleteAccountScreen`), the
   photos Worker's `DELETE /v1/account`, and the callable Function

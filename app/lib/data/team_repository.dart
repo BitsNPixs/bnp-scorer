@@ -44,5 +44,26 @@ Team? mergeIntoSquad(List<Team> saved, Team played, {Map<String, String> sameAs 
     viceCaptainId: linked(existing?.viceCaptainId) ?? played.viceCaptainId,
     keeperId: linked(existing?.keeperId) ?? played.keeperId,
     logoUrl: existing?.logoUrl ?? played.logoUrl,
+    city: existing?.city ?? played.city,
+  );
+}
+
+/// A linked copy brought up to date with [original]: its squad, leaders,
+/// name, city and logo, plus the players added on this phone. [fromOwner]
+/// holds the ids the copy last took from the owner, so a player the owner
+/// has since removed goes too; anyone else not in [original] (matched by id,
+/// then name) was added here and stays.
+Team refreshedCopy(Team copy, Team original, {Set<String> fromOwner = const {}}) {
+  bool inOriginal(Player p) =>
+      fromOwner.contains(p.id) || original.players.any((o) => o.id == p.id || o.name == p.name);
+  return Team(
+    id: original.id,
+    name: original.name,
+    players: [...original.players, ...copy.players.where((p) => !inOriginal(p))],
+    captainId: original.captainId,
+    viceCaptainId: original.viceCaptainId,
+    keeperId: original.keeperId,
+    logoUrl: original.logoUrl,
+    city: original.city,
   );
 }

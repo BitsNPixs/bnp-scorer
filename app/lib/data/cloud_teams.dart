@@ -29,6 +29,36 @@ String? normalizeJoinCode(String raw) {
   return code.split('').every(joinCodeAlphabet.contains) ? code : null;
 }
 
+/// The most words of a team's name and city that search looks at, and the
+/// longest start of a word it matches. The rules allow [maxSearchWords] x
+/// [maxSearchPrefix] entries.
+const maxSearchWords = 8;
+const maxSearchPrefix = 20;
+
+/// The longest town or city a team keeps (the rules agree).
+const maxCityLength = 60;
+
+/// The lowercase words of [text], letters and digits only.
+List<String> searchWords(String text) =>
+    text.toLowerCase().split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.isNotEmpty).toList();
+
+String _clipWord(String word) => word.length > maxSearchPrefix ? word.substring(0, maxSearchPrefix) : word;
+
+/// The `search` field of a listed team: every start of every word of its
+/// name and city ("Nagercoil Strikers" holds "n", "na", ... "s", "st", ...),
+/// so typing the start of any word finds it with one array query.
+List<String> searchTokensOf(Team team) => {
+      for (final word in [...searchWords(team.name), ...searchWords(team.city ?? '')].take(maxSearchWords))
+        for (var i = 1; i <= word.length && i <= maxSearchPrefix; i++) word.substring(0, i),
+    }.toList();
+
+/// Whether [team] matches every word typed in [query], each as the start of
+/// one of its words.
+bool teamMatches(Team team, String query) {
+  final tokens = searchTokensOf(team).toSet();
+  return searchWords(query).every((w) => tokens.contains(_clipWord(w)));
+}
+
 /// A team its captain shared, and who that is.
 class PublishedTeam {
   const PublishedTeam({required this.team, required this.ownerUid, required this.ownerName});
@@ -48,9 +78,18 @@ class JoinRequest {
 
 /// Shared teams (`teams/{id}`) and the requests to join them
 /// (`teams/{id}/joins/{playerId}`), in `firestore.rules`. A team is public
-/// once its captain shares its invite; only the captain changes it.
+/// once a signed-in scorer saves it (unless hidden from search) or shares
+/// its invite; only its owner changes it.
 abstract interface class CloudTeams {
-  Future<void> publishTeam(Team team, Scorer owner);
+  /// Publishes [team] under [owner]. A [listed] team can be found by search;
+  /// one hidden from search is still readable by its id and join code.
+  Future<void> publishTeam(Team team, Scorer owner, {bool listed = true});
+
+  /// The published team with this id, or null.
+  Future<PublishedTeam?> teamById(String teamId);
+
+  /// Listed teams matching every word of [query], up to [limit].
+  Future<List<PublishedTeam>> search(String query, {int limit = 30});
 
   Future<void> unpublishTeam(String teamId);
 
@@ -83,9 +122,11 @@ class FirestoreCloudTeams implements CloudTeams {
   CollectionReference<Map<String, Object?>> _joins(String teamId) => _teams.doc(teamId).collection('joins');
 
   @override
-  Future<void> publishTeam(Team team, Scorer owner) => _teams.doc(team.id).set({
+  Future<void> publishTeam(Team team, Scorer owner, {bool listed = true}) => _teams.doc(team.id).set({
         ...team.toJson(),
         'playerIds': [for (final p in team.players) p.id],
+        // Empty for a team hidden from search, so no query finds it.
+        'search': listed ? searchTokensOf(team) : const <String>[],
         'joinCode': joinCodeOf(team.id),
         'ownerUid': owner.uid,
         'ownerName': owner.name,
@@ -95,6 +136,25 @@ class FirestoreCloudTeams implements CloudTeams {
 
   @override
   Future<void> unpublishTeam(String teamId) => _teams.doc(teamId).delete();
+
+  @override
+  Future<PublishedTeam?> teamById(String teamId) async {
+    final doc = await _teams.doc(teamId).get();
+    final data = doc.data();
+    return data == null ? null : _tryParse(doc.id, data);
+  }
+
+  @override
+  Future<List<PublishedTeam>> search(String query, {int limit = 30}) async {
+    final words = searchWords(query);
+    if (words.isEmpty) return const [];
+    // One array query on the first word; the rest are checked here.
+    final found = await _teams.where('search', arrayContains: _clipWord(words.first)).limit(limit).get();
+    return [
+      for (final doc in found.docs)
+        if (_tryParse(doc.id, doc.data()) case final team? when teamMatches(team.team, query)) team,
+    ];
+  }
 
   @override
   Future<PublishedTeam?> teamByCode(String code) async {

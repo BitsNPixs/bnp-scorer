@@ -425,36 +425,80 @@ final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 /// was published by someone else and opens read-only.
 typedef CareerMatch = ({MatchRecord record, MatchState state, bool onPhone});
 
-/// A player's matches, oldest first: those on this phone and, in cloud builds,
-/// everyone's published matches carrying their id. [cloudMissed] is true when
-/// the cloud could not be read, so only this phone's matches are shown.
-typedef PlayerCareer = ({List<CareerMatch> matches, bool cloudMissed});
+/// Matches found for a player or a team, oldest first: those on this phone
+/// and, in cloud builds, everyone's published matches. [cloudMissed] is
+/// true when the cloud could not be read, so only this phone's are shown.
+typedef FoundMatches = ({List<CareerMatch> matches, bool cloudMissed});
+
+/// A player's matches, by their id.
+typedef PlayerCareer = FoundMatches;
+
+Future<FoundMatches> _findMatches(
+  Ref ref, {
+  required bool Function(MatchSetup setup) onPhone,
+  required Future<List<PublishedMatch>> Function(CloudMatches cloud) published,
+  required String what,
+}) async {
+  final byId = <String, CareerMatch>{};
+  for (final m in await ref.watch(matchListProvider.future)) {
+    if (onPhone(m.record.setup)) {
+      byId[m.record.id] = (record: m.record, state: m.state, onPhone: true);
+    }
+  }
+  var cloudMissed = false;
+  final cloud = ref.watch(cloudMatchesProvider);
+  if (cloud != null) {
+    try {
+      for (final match in await published(cloud)) {
+        if (byId.containsKey(match.record.id)) continue;
+        final summary = _summaryOf(match);
+        if (summary != null) byId[match.record.id] = (record: match.record, state: summary.state, onPhone: false);
+      }
+    } on Object catch (e) {
+      debugPrint('Could not read the published matches of $what: $e');
+      cloudMissed = true;
+    }
+  }
+  final matches = byId.values.toList()..sort((a, b) => a.record.createdAt.compareTo(b.record.createdAt));
+  return (matches: matches, cloudMissed: cloudMissed);
+}
 
 final playerCareerProvider = FutureProvider.autoDispose.family<PlayerCareer, String>(
-  (ref, playerId) async {
-    final byId = <String, CareerMatch>{};
-    for (final m in await ref.watch(matchListProvider.future)) {
-      if (matchPlayerIds(m.record.setup).contains(playerId)) {
-        byId[m.record.id] = (record: m.record, state: m.state, onPhone: true);
-      }
-    }
-    var cloudMissed = false;
-    final cloud = ref.watch(cloudMatchesProvider);
-    if (cloud != null) {
-      try {
-        for (final published in await cloud.byPlayer(playerId)) {
-          if (byId.containsKey(published.record.id)) continue;
-          final summary = _summaryOf(published);
-          if (summary != null) byId[published.record.id] = (record: published.record, state: summary.state, onPhone: false);
-        }
-      } on Object catch (e) {
-        debugPrint('Could not read the published matches of $playerId: $e');
-        cloudMissed = true;
-      }
-    }
-    final matches = byId.values.toList()..sort((a, b) => a.record.createdAt.compareTo(b.record.createdAt));
-    return (matches: matches, cloudMissed: cloudMissed);
+  (ref, playerId) => _findMatches(
+    ref,
+    onPhone: (setup) => matchPlayerIds(setup).contains(playerId),
+    published: (cloud) => cloud.byPlayer(playerId),
+    what: playerId,
+  ),
+  retry: _noRetry,
+);
+
+/// A team's matches, by its id, for its page.
+final teamMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, String>(
+  (ref, teamId) => _findMatches(
+    ref,
+    onPhone: (setup) => setup.teamA.id == teamId || setup.teamB.id == teamId,
+    published: (cloud) => cloud.byTeam(teamId),
+    what: 'team $teamId',
+  ),
+  retry: _noRetry,
+);
+
+/// Teams anyone can find whose name or city starts the words typed. Empty
+/// without the cloud or with nothing typed; an error offline.
+final teamSearchProvider = FutureProvider.autoDispose.family<List<PublishedTeam>, String>(
+  (ref, query) async {
+    final cloud = ref.watch(cloudTeamsProvider);
+    if (cloud == null || query.trim().isEmpty) return const [];
+    return cloud.search(query);
   },
+  retry: _noRetry,
+);
+
+/// A published team by its id: the original of a linked copy, or a team
+/// found by search. Null when it is not (or no longer) published.
+final publishedTeamProvider = FutureProvider.autoDispose.family<PublishedTeam?, String>(
+  (ref, teamId) async => ref.watch(cloudTeamsProvider)?.teamById(teamId),
   retry: _noRetry,
 );
 

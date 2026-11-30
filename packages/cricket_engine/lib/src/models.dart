@@ -135,6 +135,7 @@ class Team {
     this.viceCaptainId,
     this.keeperId,
     this.logoUrl,
+    this.city,
   }) : players = List.unmodifiable(players) {
     if (players.length < 2) {
       throw ArgumentError('A team needs at least 2 players.');
@@ -155,6 +156,10 @@ class Team {
   /// The team's logo on the app's photos service, or null for initials.
   final String? logoUrl;
 
+  /// The town or city the team plays in, for telling same-named teams
+  /// apart when searching. Null when not given.
+  final String? city;
+
   bool hasPlayer(String playerId) => players.any((p) => p.id == playerId);
 
   Player? playerById(String playerId) {
@@ -173,6 +178,7 @@ class Team {
         'keeperId': keeperId,
         // Written only when set, so teams without a logo read as before.
         if (logoUrl != null) 'logoUrl': logoUrl,
+        if (city != null) 'city': city,
       };
 
   factory Team.fromJson(Json json) => Team(
@@ -186,6 +192,7 @@ class Team {
         viceCaptainId: json['viceCaptainId'] as String?,
         keeperId: json['keeperId'] as String?,
         logoUrl: json['logoUrl'] as String?,
+        city: json['city'] as String?,
       );
 }
 

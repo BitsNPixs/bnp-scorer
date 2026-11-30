@@ -1,15 +1,17 @@
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/providers.dart';
 import '../state/team_draft.dart';
 import '../state/team_history.dart';
 import '../ui/feedback.dart';
-import '../ui/format.dart';
 import '../ui/inputs.dart';
-import '../widgets/avatars.dart';
+import '../data/cloud_teams.dart';
+import '../widgets/everyone_teams.dart';
 import '../widgets/join_team_sheet.dart';
+import '../widgets/team_tile.dart';
 import 'playing_xi_screen.dart';
 
 /// Picks the team for one side of New match, then its eleven, and fills
@@ -59,6 +61,7 @@ class PickTeamScreen extends ConsumerStatefulWidget {
 class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
   final _search = TextEditingController();
   final _newName = TextEditingController();
+  final _newCity = TextEditingController();
 
   @override
   void initState() {
@@ -71,6 +74,7 @@ class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
   void dispose() {
     _search.dispose();
     _newName.dispose();
+    _newCity.dispose();
     super.dispose();
   }
 
@@ -103,7 +107,7 @@ class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
       await _choose(same.first, histories);
       return;
     }
-    await _openEleven(TeamDraft()..startNew(name), null);
+    await _openEleven(TeamDraft()..startNew(name, teamCity: _newCity.text), null);
   }
 
   Future<void> _join() async {
@@ -142,7 +146,7 @@ class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
         if (t.id != widget.otherTeamId) byId[t.id] ?? t,
     ];
 
-    Widget tile(Team team) => _TeamTile(
+    Widget tile(Team team) => TeamTile(
           team: team,
           lastPlayed: played(team),
           shared: sharing?.isShared(team.id) ?? false,
@@ -150,7 +154,22 @@ class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
           onTap: () => _choose(team, histories),
         );
 
-    Widget list(List<Team> teams, String empty) {
+    /// Adds a team found by search to this phone, then opens its eleven.
+    Future<void> useFound(PublishedTeam found) async {
+      final sharing = ref.read(teamSharingProvider);
+      if (sharing == null) return;
+      final Team team;
+      try {
+        team = await sharing.addTeam(found);
+      } on Object catch (e) {
+        if (context.mounted) showMessage(context, 'Could not add the team: $e', isError: true);
+        return;
+      }
+      ref.invalidate(savedTeamsProvider);
+      if (mounted) await _choose(team, histories);
+    }
+
+    Widget list(List<Team> teams, String empty, {bool everyone = false}) {
       final shown = teams.where(_matches).toList();
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -171,6 +190,12 @@ class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
               ),
             ),
           for (final team in shown) tile(team),
+          if (everyone)
+            EveryoneTeams(
+              query: _search.text,
+              skipIds: {for (final t in saved) t.id},
+              onTap: useFound,
+            ),
         ],
       );
     }
@@ -199,7 +224,11 @@ class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
         ),
         body: TabBarView(
           children: [
-            list(mine, 'No saved teams yet. Teams are saved when they play: start one on the New tab.'),
+            list(
+              mine,
+              'No saved teams yet. Teams are saved when they play: start one on the New tab.',
+              everyone: true,
+            ),
             list(
               opponents,
               otherName.isEmpty
@@ -218,6 +247,15 @@ class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
                   onSubmitted: (_) => _startNew(saved, histories),
                   decoration: fieldDecoration(context, 'Team name', icon: Icons.shield_outlined),
                 ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _newCity,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  inputFormatters: [LengthLimitingTextInputFormatter(maxCityLength)],
+                  onSubmitted: (_) => _startNew(saved, histories),
+                  decoration: fieldDecoration(context, 'Town or city (optional)', icon: Icons.location_city_rounded),
+                ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _newName.text.trim().isEmpty ? null : () => _startNew(saved, histories),
@@ -231,109 +269,6 @@ class _PickTeamScreenState extends ConsumerState<PickTeamScreen> {
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TeamTile extends StatelessWidget {
-  const _TeamTile({
-    required this.team,
-    required this.lastPlayed,
-    required this.shared,
-    required this.takenBy,
-    required this.onTap,
-  });
-
-  final Team team;
-  final DateTime? lastPlayed;
-  final bool shared;
-
-  /// Why the team cannot be picked, or null when it can.
-  final String? takenBy;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final captain = team.playerById(team.captainId ?? '')?.name;
-    final lastPlayed = this.lastPlayed;
-    final details = takenBy ??
-        [
-          plural(team.players.length, 'player'),
-          if (captain != null) 'C $captain',
-        ].join(' · ');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Opacity(
-        opacity: takenBy == null ? 1 : 0.45,
-        child: Material(
-          color: scheme.surfaceContainerLow,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
-          child: InkWell(
-            key: ValueKey('team:${team.id}'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: takenBy == null ? onTap : null,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  TeamBadge(name: team.name, size: 46, logoUrl: team.logoUrl),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          team.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          details,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                        if (lastPlayed != null && takenBy == null)
-                          Text(
-                            'Played ${shortDate(lastPlayed)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (shared) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(7),
-                      ),
-                      child: Text(
-                        'SHARED',
-                        style: text.labelSmall?.copyWith(
-                          color: scheme.onPrimaryContainer,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (takenBy == null) Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

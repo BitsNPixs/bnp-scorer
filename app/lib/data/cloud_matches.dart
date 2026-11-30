@@ -54,6 +54,10 @@ abstract interface class CloudMatches {
   /// Published matches [playerId] was picked in, up to [limit], in no order.
   /// Matches published before `playerIds` existed are not found.
   Future<List<PublishedMatch>> byPlayer(String playerId, {int limit = 100});
+
+  /// Published matches team [teamId] played, up to [limit], in no order.
+  /// Matches published before `teamIds` existed are not found.
+  Future<List<PublishedMatch>> byTeam(String teamId, {int limit = 100});
 }
 
 /// Everyone picked in the match, both sides: the `playerIds` field of a
@@ -78,6 +82,7 @@ class FirestoreCloudMatches implements CloudMatches {
       _matches.doc(record.id).set({
         ...record.toJson(),
         'playerIds': matchPlayerIds(record.setup),
+        'teamIds': [record.setup.teamA.id, record.setup.teamB.id],
         'highlight': ?highlight?.toJson(),
         'ownerUid': owner.uid,
         'ownerName': owner.name,
@@ -107,6 +112,12 @@ class FirestoreCloudMatches implements CloudMatches {
   Future<List<PublishedMatch>> byPlayer(String playerId, {int limit = 100}) async {
     // No orderBy, so the query needs no composite index; callers sort.
     final query = await _matches.where('playerIds', arrayContains: playerId).limit(limit).get();
+    return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
+  }
+
+  @override
+  Future<List<PublishedMatch>> byTeam(String teamId, {int limit = 100}) async {
+    final query = await _matches.where('teamIds', arrayContains: teamId).limit(limit).get();
     return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
   }
 

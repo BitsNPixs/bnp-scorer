@@ -83,6 +83,30 @@ void main() {
     });
   });
 
+  group('search', () {
+    Team team(String name, {String? city}) => Team(id: name, name: name, players: _alpha().players, city: city);
+
+    test('every start of every word of the name and city is a search word', () {
+      final tokens = searchTokensOf(team('Nagercoil Strikers', city: 'Kottar'));
+      expect(tokens, containsAll(['n', 'nag', 'nagercoil', 's', 'str', 'strikers', 'k', 'kottar']));
+      expect(tokens.toSet(), hasLength(tokens.length));
+    });
+
+    test('long names stay within what the rules allow', () {
+      final tokens = searchTokensOf(team(List.filled(12, 'abcdefghijklmnopqrstuvwxyz').join(' ')));
+      expect(tokens.length, lessThanOrEqualTo(maxSearchWords * maxSearchPrefix));
+    });
+
+    test('a query matches when each word starts a word of the team, in any case', () {
+      final t = team('Nagercoil Strikers', city: 'Kottar');
+      expect(teamMatches(t, 'strik'), isTrue);
+      expect(teamMatches(t, 'STR nag'), isTrue);
+      expect(teamMatches(t, 'kottar'), isTrue);
+      expect(teamMatches(t, 'trikers'), isFalse, reason: 'starts of words only');
+      expect(teamMatches(t, 'strikers chennai'), isFalse);
+    });
+  });
+
   group('SyncingTeamRepository', () {
     late InMemoryTeamRepository local;
     late FakeCloudTeams cloud;
@@ -97,12 +121,101 @@ void main() {
       repo = SyncingTeamRepository(local, cloud, accounts, await SharedPreferences.getInstance());
     });
 
-    test('a team stays on the phone until its invite is shared', () async {
+    test('signed in, a saved team is published and can be found by search', () async {
       await repo.save(_alpha());
       await pumpEventQueue();
       expect(local.teams, contains('alpha'));
-      expect(cloud.teams, isEmpty);
+      expect(cloud.teams['alpha']!.ownerUid, 'c1');
+      expect((await cloud.search('alp')).map((t) => t.team.id), ['alpha']);
       expect(repo.isShared('alpha'), isFalse);
+    });
+
+    test('a team hidden from search leaves the cloud, and saves stay on the phone', () async {
+      await repo.save(_alpha());
+      await pumpEventQueue();
+      await repo.setHidden(_alpha(), true);
+      await pumpEventQueue();
+      expect(cloud.teams, isEmpty);
+      await repo.save(Team(id: 'alpha', name: 'Renamed', players: _alpha().players));
+      await pumpEventQueue();
+      expect(cloud.teams, isEmpty);
+
+      await repo.setHidden(_alpha(), false);
+      await pumpEventQueue();
+      expect(await cloud.search('alpha'), hasLength(1));
+    });
+
+    test('a hidden team whose invite is shared stays readable but unlisted', () async {
+      await repo.setHidden(_alpha(), true);
+      await repo.share(_alpha());
+      expect(cloud.teams, contains('alpha'));
+      expect(await cloud.search('alpha'), isEmpty);
+      expect(await cloud.teamByCode(joinCodeOf('alpha')), isNotNull);
+    });
+
+    test('signed out, saves stay local; signing in publishes them once', () async {
+      await accounts.signOut();
+      await repo.save(_alpha());
+      await pumpEventQueue();
+      expect(cloud.teams, isEmpty);
+
+      await repo.publishAll(_captain);
+      expect(cloud.teams, contains('alpha'));
+      cloud.teams.clear();
+      await repo.publishAll(_captain);
+      expect(cloud.teams, isEmpty, reason: 'once per account');
+    });
+
+    test("another scorer's team becomes a linked copy that is never published", () async {
+      cloud.teams['beta'] = PublishedTeam(
+        team: Team(id: 'beta', name: 'Beta', players: const [Player(id: 'b1', name: 'Dev'), Player(id: 'b2', name: 'Esha')]),
+        ownerUid: 'other',
+        ownerName: 'Ravi',
+      );
+      final copy = await repo.addTeam(cloud.teams['beta']!);
+      expect(local.teams['beta']!.players.map((p) => p.id), ['b1', 'b2'], reason: 'the same ids, so careers join up');
+      expect(repo.linkedOwnerOf('beta'), 'Ravi');
+
+      await repo.save(Team(id: 'beta', name: 'Beta', players: [...copy.players, const Player(id: 'x', name: 'Zed')]));
+      await pumpEventQueue();
+      expect(cloud.teams['beta']!.team.players, hasLength(2), reason: 'only the owner changes it');
+
+      await repo.delete('beta');
+      await pumpEventQueue();
+      expect(cloud.teams, contains('beta'), reason: "deleting a copy leaves the owner's team");
+      expect(repo.linkedOwnerOf('beta'), isNull);
+    });
+
+    test('a refresh brings in the owner\'s changes and keeps players added here', () async {
+      Team beta(List<Player> players, {String? captainId}) =>
+          Team(id: 'beta', name: 'Beta', players: players, captainId: captainId);
+      cloud.teams['beta'] = PublishedTeam(
+        team: beta(const [Player(id: 'b1', name: 'Dev'), Player(id: 'b2', name: 'Esha')]),
+        ownerUid: 'other',
+        ownerName: 'Ravi',
+      );
+      await repo.addTeam(cloud.teams['beta']!);
+      await repo.save(beta(const [Player(id: 'b1', name: 'Dev'), Player(id: 'b2', name: 'Esha'), Player(id: 'x', name: 'Zed')]));
+      cloud.teams['beta'] = PublishedTeam(
+        team: beta(const [Player(id: 'b1', name: 'Dev'), Player(id: 'b3', name: 'Farah')], captainId: 'b3'),
+        ownerUid: 'other',
+        ownerName: 'Ravi',
+      );
+
+      final fresh = await repo.refreshLinked('beta');
+      expect(fresh!.players.map((p) => p.id), ['b1', 'b3', 'x']);
+      expect(fresh.captainId, 'b3');
+      expect(local.teams['beta']!.players, hasLength(3));
+
+      cloud.teams.remove('beta');
+      expect(await repo.refreshLinked('beta'), isNull);
+      expect(local.teams['beta']!.players, hasLength(3), reason: 'the copy stays as it was');
+    });
+
+    test("the scorer's own team found in the cloud is theirs, not a copy", () async {
+      final own = PublishedTeam(team: _alpha(), ownerUid: 'c1', ownerName: 'Captain Asha');
+      await repo.addTeam(own);
+      expect(repo.linkedOwnerOf('alpha'), isNull);
     });
 
     test('once shared, later saves keep the cloud copy in step', () async {

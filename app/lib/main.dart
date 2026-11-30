@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -68,7 +69,13 @@ Future<void> main() async {
   final ScheduleRepository schedules =
       cups == null ? localSchedules : SyncingScheduleRepository(localSchedules, cups, accounts);
   if (cloud != null) {
-    backfillPlayerIdsOnSignIn(accounts: accounts, prefs: prefs, local: local, cloud: cloud);
+    republishMatchesOnSignIn(accounts: accounts, prefs: prefs, local: local, cloud: cloud);
+  }
+  if (syncingTeams != null) {
+    // Own teams saved before search existed, or signed out, become findable.
+    accounts.changes.listen((scorer) {
+      if (scorer != null) unawaited(syncingTeams.publishAll(scorer));
+    });
   }
   if (demoMode) {
     // Straight to the phone: demo matches are never published.

@@ -314,6 +314,15 @@ class FakeCloudMatches implements CloudMatches {
   }
 
   @override
+  Future<List<PublishedMatch>> byTeam(String teamId, {int limit = 100}) async {
+    if (failReads) throw StateError('No connection');
+    return [
+      for (final record in published.values)
+        if (record.setup.teamA.id == teamId || record.setup.teamB.id == teamId) _published(record.id),
+    ].take(limit).toList();
+  }
+
+  @override
   Stream<PublishedMatch?> watch(String matchId) async* {
     PublishedMatch? current() {
       if (unreadable.contains(matchId)) throw const FormatException('Cannot read this match');
@@ -538,10 +547,30 @@ class FakeCloudTeams implements CloudTeams {
     if (offline) throw StateError('No connection');
   }
 
+  /// Teams published hidden from search.
+  final unlisted = <String>{};
+
   @override
-  Future<void> publishTeam(Team team, Scorer owner) async {
+  Future<void> publishTeam(Team team, Scorer owner, {bool listed = true}) async {
     _checkSignal();
     teams[team.id] = PublishedTeam(team: team, ownerUid: owner.uid, ownerName: owner.name);
+    listed ? unlisted.remove(team.id) : unlisted.add(team.id);
+  }
+
+  @override
+  Future<PublishedTeam?> teamById(String teamId) async {
+    _checkSignal();
+    return teams[teamId];
+  }
+
+  @override
+  Future<List<PublishedTeam>> search(String query, {int limit = 30}) async {
+    _checkSignal();
+    if (searchWords(query).isEmpty) return const [];
+    return [
+      for (final t in teams.values)
+        if (!unlisted.contains(t.team.id) && teamMatches(t.team, query)) t,
+    ].take(limit).toList();
   }
 
   @override

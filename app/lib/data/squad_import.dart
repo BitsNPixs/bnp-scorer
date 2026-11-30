@@ -486,6 +486,7 @@ List<PlannedTeam> planImport(List<Team> saved, List<ImportedTeam> teams, {requir
                     viceCaptainId: update.viceCaptainId,
                     keeperId: update.keeperId,
                     logoUrl: existing?.logoUrl,
+                    city: existing?.city,
                   ),
           );
         }(),

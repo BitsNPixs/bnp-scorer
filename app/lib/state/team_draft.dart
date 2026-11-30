@@ -16,6 +16,9 @@ class TeamDraft {
   /// Empty until a team is picked or named.
   String name = '';
 
+  /// Where the team plays, from the saved team or typed for a new one.
+  String? city;
+
   /// Who plays, in squad order.
   final players = <String>[];
 
@@ -73,6 +76,7 @@ class TeamDraft {
 
   void copyFrom(TeamDraft other) {
     name = other.name;
+    city = other.city;
     players
       ..clear()
       ..addAll(other.players);
@@ -180,6 +184,7 @@ class TeamDraft {
     _byNumber.clear();
     replacedIds.clear();
     name = team.name;
+    city = team.city;
     final again = team.players.where((p) => lastXi.contains(p.id)).length >= 2;
     final names = [for (final p in team.players) p.name];
     final playing = again
@@ -198,13 +203,15 @@ class TeamDraft {
     if (!players.contains(keeper)) keeper = null;
   }
 
-  /// A new team with nobody in it yet, called [teamName].
-  void startNew(String teamName) {
+  /// A new team with nobody in it yet, called [teamName], playing in
+  /// [teamCity] when given.
+  void startNew(String teamName, {String? teamCity}) {
     _saved = null;
     _savedPlayers = {};
     _byNumber.clear();
     replacedIds.clear();
     name = teamName.trim();
+    city = (teamCity?.trim().isEmpty ?? true) ? null : teamCity!.trim();
     players.clear();
     sittingOut.clear();
     captain = null;
@@ -232,6 +239,7 @@ class TeamDraft {
       viceCaptainId: linked(_saved?.viceCaptainId),
       keeperId: idOf(keeper),
       logoUrl: _saved?.logoUrl,
+      city: city,
     );
   }
 }

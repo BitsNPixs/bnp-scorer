@@ -867,4 +867,22 @@ void main() {
       expect(Team.fromJson(team().toJson()).logoUrl, isNull);
     });
   });
+
+  group('team city', () {
+    Team team({String? city}) => Team(
+          id: 't',
+          name: 'Alpha',
+          players: const [Player(id: 'a', name: 'A'), Player(id: 'b', name: 'B')],
+          city: city,
+        );
+
+    test('survives a round trip', () {
+      expect(Team.fromJson(team(city: 'Nagercoil').toJson()).city, 'Nagercoil');
+    });
+
+    test('a team without one is stored exactly as before', () {
+      expect(team().toJson().containsKey('city'), isFalse);
+      expect(Team.fromJson(team().toJson()).city, isNull);
+    });
+  });
 }

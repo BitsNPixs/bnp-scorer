@@ -60,6 +60,36 @@
    (docs/PLAYER_PROFILES.md, release 4); handing a match to another scorer is
    still to do.
 
+## Teams and cups (planned 2026-11-30)
+
+Asked by the owner after comparing with CricHeroes: a team added by one
+scorer should be found by everyone, opened (squad, players, stats) and
+played. Decided with the owner:
+
+- **Who is findable:** every team a signed-in scorer saves, with a
+  per-team "Show in search" switch (on by default). Signed out, nothing is
+  published.
+- **Using someone's team:** a linked copy with the same team and player
+  ids, so careers stay one. Only the owner changes the original; the copy
+  refreshes with one tap, keeping players added on the phone.
+- **Town:** an optional town or city on teams, and later on cups, so
+  same-named teams can be told apart.
+
+Steps:
+1. **Find any team (done 2026-11-30).** `search` words (every start of
+   every word of the name and town) on `teams/{id}`, empty when hidden, so
+   one array query finds a team without a composite index; `teamIds` on
+   published matches for a team's results (old matches resent once per
+   phone). Team page, search on the Teams tab and in the New match picker,
+   linked copies, Show in search. Not yet tried on a phone or against the
+   real Firestore.
+2. **Cup details:** logo, town and ball type (tennis / leather / other) on
+   New tournament, shown on cup cards and pages; the end date worked out
+   from the schedule. Optional chips for category and pitch, if wanted.
+   Skipped: match types the engine cannot score (box, pair, Test, The
+   Hundred), organiser phone (privacy), officials (marketplace).
+3. **Later:** cups asking for teams, and "near you" lists by town.
+
 ## Website and API (planned 2026-11-27)
 The owner wants match details on the website as they look in the app, and
 maybe an admin page later, as a lasting design rather than a patch.

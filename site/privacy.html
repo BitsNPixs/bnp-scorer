@@ -22,15 +22,16 @@
     <p>BNP Scorer, by BitsNPixs Technologies Private Limited. Effective 17 November 2026. Updated the same day for sign-in, live matches,
     tournaments and scheduled matches, on 18 November 2026 for pasting and importing teams, and on
     21 November 2026 for mobile numbers (including signing in with one), player profiles, profile
-    photos, picking a contact and team invites, on 26 November 2026 for match reminders and live updates, and on
-    27 November 2026 for published matches shown on this website.</p>
+    photos, picking a contact and team invites, on 26 November 2026 for match reminders and live updates, on
+    27 November 2026 for published matches shown on this website, and on 30 November 2026 for teams anyone
+    can search for.</p>
   </header>
 
   <section>
     <h2>The short version</h2>
     <p>BNP Scorer keeps your matches on your phone. You can use all of it without
     an account. If you choose to sign in, with Google or your mobile number, the new matches,
-    tournaments and scheduled matches you create are published so anyone with
+    teams (unless you hide them from search), tournaments and scheduled matches you create are published so anyone with
     the app, or the Matches page of this website, can follow them live. Signed in, you can also confirm your mobile
     number to claim your player profile; the number is never shown to anyone.
     Entry fee payments never leave your phone. No ads, no analytics, no
@@ -65,7 +66,7 @@
     it later. We use Google's Firebase
     Authentication to keep you signed in.</p>
     <p><strong>While you are signed in</strong>, every new match you score,
-    tournament you create and match you schedule for later is published to our
+    team you save, tournament you create and match you schedule for later is published to our
     database (Google Cloud Firestore, in Mumbai, India), and kept up to date as
     it changes.</p>
     <ul>
@@ -77,8 +78,13 @@
         entry fee and rules you wrote.</li>
       <li><strong>A scheduled match:</strong> the two teams and their player
         names, the overs, the time and the ground.</li>
-      <li><strong>A team, once you share its invite:</strong> its name, logo if
-        you added one, players, their roles and captaincy, and its join code. A player who asks to join
+      <li><strong>A team:</strong> its name, its town or city and logo if
+        you added them, players, their roles and captaincy, and its join code. Anyone can find it by
+        searching its name or town, see its squad, results and stats, and add a copy to their own
+        teams to play it; a copy keeps the players' ids, so their matches count on their profiles.
+        Turn off <em>Show in search</em> on the team's page to take it out of search and our
+        database (a team whose invite you shared stays readable by its join code, but is not
+        listed). A team you copied from someone else is never published by you. A player who asks to join
         sends their profile's name, which only you and they can see.</li>
       <li>With each: your name (from Google, or the one you typed), shown as "Scored by" or
         "Organised by", and your account id.</li>
@@ -147,7 +153,8 @@
         too.</li>
       <li><strong>A scheduled match:</strong> cancel it, or start it; either
         removes it.</li>
-      <li><strong>A shared team:</strong> delete it on the Teams tab.</li>
+      <li><strong>A team:</strong> turn off <em>Show in search</em> on its page, or
+        delete it on the Teams tab.</li>
       <li><strong>Stop updates:</strong> turn them off in <em>Settings ›
         Notifications</em>, or sign out; this phone's registration is deleted.</li>
       <li><strong>Stop publishing:</strong> sign out in <em>Settings ›

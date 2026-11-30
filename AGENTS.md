@@ -20,6 +20,16 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Find any team (2026-11-30), step 1 of 3 of "Teams and cups"
+  (docs/ROADMAP.md).** Owner's decisions: every signed-in scorer's team is
+  published with a "Show in search" switch; using someone's team makes a
+  linked copy refreshed with one tap; teams (and later cups) get an
+  optional town. Search on the Teams tab and the New match picker, a team
+  page (squad, stats, matches), linked copies that keep player ids. 586
+  app, 200 engine, 41 API tests pass; seen in real-font renders, **not on
+  a phone, not against the real Firestore**. The owner should paste the
+  new `firestore.rules` (optional `search`/`city` checks). Next: step 2,
+  cup logo, town and ball type.
 - **New match picks teams (2026-11-30).** After the owner found the
   "Saved teams" link easy to miss and showed CricHeroes' flow, New match
   opens on two big Home / Away slots; each opens a team picker (My teams,
@@ -409,7 +419,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Photos and team logos: upload, pick, show | `PhotoStore`, `HttpPhotoStore`, `DevicePhotos`, `photosBaseUrl`, `trustedPhoto` (`data/photo_store.dart`), `photoStoreProvider`, `devicePhotosProvider`, `PlayerAvatar(photoUrl:)`, `TeamBadge(logoUrl:)`; the Worker is `cloud/photos-worker`; `FakePhotoStore`, `FakeDevicePhotos` in tests |
 | Contact picker (one tapped contact, no permission) | `DeviceContacts`, `PickedContact` (`data/device_contacts.dart`), `deviceContactsProvider`, channel in `MainActivity.kt`; `FakeContacts` in tests |
 | Over-by-over data | `InningsState.overs`, `OverSummary`, `overHeadline` (`ui/format.dart`) |
-| Saved squads | `TeamRepository`, `mergeIntoSquad` (`data/team_repository.dart`) |
+| Saved squads | `TeamRepository`, `mergeIntoSquad`, `refreshedCopy` (`data/team_repository.dart`) |
+| Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
 | Read a pasted list or a CSV of teams, add players to a squad | `parsePlayerList`, `parsePlayerLine`, `parseTeamsCsv`, `parseCsv`, `addToSquad`, `planImport` (`data/squad_import.dart`), `showPastePlayersSheet` (`widgets/paste_players_sheet.dart`), `decodeTextFile` (`data/device_files.dart`); the CSV template is `teamsTemplateCsv` (same text as `site/teams-template.csv`, tested) |
 
@@ -440,7 +451,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `bnp_scorer.sharedTeamIds`, `bnp_scorer.reminders`,
   `bnp_scorer.reminderLead`, `bnp_scorer.watchedReminders`,
   `bnp_scorer.pushKinds`, `bnp_scorer.deviceId`,
-  `bnp_scorer.pushRegistered` and `bnp_scorer.followedMatches`. Changing them loses users' data.
+  `bnp_scorer.pushRegistered`, `bnp_scorer.followedMatches`,
+  `bnp_scorer.hiddenTeamIds`, `bnp_scorer.linkedTeams`,
+  `bnp_scorer.teamsPublished` and `bnp_scorer.teamIdsBackfill`. Changing them loses users' data.
 - **Cloud config:** `app/android/app/google-services.json` is gitignored. Builds
   without it have no sign-in. Firestore field names on `matches/{id}` are a
   storage format: never rename them. Rule changes go in `firestore.rules` and

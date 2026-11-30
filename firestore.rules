@@ -175,6 +175,14 @@ service cloud.firestore {
     }
 
     // A team logo is the captain's own upload to the photos Worker.
+    // Search words (every start of every word of the name and city, at most
+    // 8 words x 20 letters) and the optional city. Both optional, so apps
+    // from before search still publish.
+    function searchOk(data) {
+      return (!('search' in data) || (data.search is list && data.search.size() <= 160))
+        && (!('city' in data) || data.city == null || (data.city is string && data.city.size() <= 60));
+    }
+
     function logoOk(data, teamId) {
       return !('logoUrl' in data) || data.logoUrl == null
         || (data.logoUrl is string && data.logoUrl.size() <= 300
@@ -190,13 +198,15 @@ service cloud.firestore {
         && request.resource.data.id == teamId
         && request.resource.data.players is list
         && request.resource.data.joinCode is string
-        && logoOk(request.resource.data, teamId);
+        && logoOk(request.resource.data, teamId)
+        && searchOk(request.resource.data);
 
       allow update: if changesOwn()
         && request.resource.data.id == teamId
         && request.resource.data.players is list
         && request.resource.data.joinCode is string
-        && logoOk(request.resource.data, teamId);
+        && logoOk(request.resource.data, teamId)
+        && searchOk(request.resource.data);
 
       allow delete: if deletesOwn();
 

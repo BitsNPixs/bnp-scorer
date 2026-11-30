@@ -1,5 +1,6 @@
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/cloud_teams.dart';
@@ -8,6 +9,7 @@ import '../data/photo_store.dart';
 import '../data/squad_import.dart';
 import '../state/providers.dart';
 import 'player_profile_screen.dart';
+import 'team_page_screen.dart';
 import '../ui/feedback.dart';
 import '../ui/format.dart';
 import '../ui/inputs.dart';
@@ -32,6 +34,7 @@ class TeamEditScreen extends ConsumerStatefulWidget {
 
 class _TeamEditScreenState extends ConsumerState<TeamEditScreen> {
   final _name = TextEditingController();
+  final _city = TextEditingController();
   final _playerInput = TextEditingController();
   final _players = <Player>[];
   String? _captainId;
@@ -72,6 +75,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen> {
     final team = widget.team;
     if (team != null) {
       _name.text = team.name;
+      _city.text = team.city ?? '';
       _players.addAll(team.players);
       _captainId = team.captainId;
       _viceCaptainId = team.viceCaptainId;
@@ -83,6 +87,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _city.dispose();
     _playerInput.dispose();
     super.dispose();
   }
@@ -293,6 +298,7 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen> {
       viceCaptainId: _viceCaptainId,
       keeperId: _keeperId,
       logoUrl: _logoUrl,
+      city: _city.text.trim().isEmpty ? null : _city.text.trim(),
     );
     try {
       await ref.read(teamRepositoryProvider).save(team);
@@ -342,6 +348,40 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen> {
     Navigator.of(context).pop();
   }
 
+  bool _refreshing = false;
+
+  /// Brings a linked copy up to date with its owner's team, keeping the
+  /// players added here.
+  Future<void> _refresh(Team team) async {
+    setState(() => _refreshing = true);
+    Team? fresh;
+    try {
+      fresh = await ref.read(teamSharingProvider)!.refreshLinked(team.id);
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _refreshing = false);
+        showMessage(context, 'Could not refresh: $e', isError: true);
+      }
+      return;
+    }
+    if (!mounted) return;
+    ref.invalidate(savedTeamsProvider);
+    if (fresh == null) {
+      setState(() => _refreshing = false);
+      showMessage(context, 'The original team is no longer shared. This copy stays as it is.');
+      return;
+    }
+    // Open the refreshed copy in place of this one.
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => TeamEditScreen(team: fresh)),
+    );
+  }
+
+  Future<void> _setHidden(Team team, bool hidden) async {
+    await ref.read(teamSharingProvider)!.setHidden(team, hidden);
+    if (mounted) setState(() {});
+  }
+
   /// [joined] is true for a verified player, false for one invited by number,
   /// and null for a name only on this phone.
   String _subtitle(Player player, bool? joined) => [
@@ -362,12 +402,20 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen> {
     final sharing = ref.watch(teamSharingProvider);
     final savedTeam = widget.team;
     final shared = sharing != null && savedTeam != null && sharing.isShared(savedTeam.id);
+    final copyOf = savedTeam == null ? null : sharing?.linkedOwnerOf(savedTeam.id);
+    final signedIn = ref.watch(accountsProvider).current != null;
     final requests = shared ? ref.watch(teamJoinsProvider(savedTeam.id)).value ?? const <JoinRequest>[] : const <JoinRequest>[];
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.team == null ? 'New team' : 'Edit team'),
         actions: [
-          if (sharing != null && savedTeam != null)
+          if (savedTeam != null)
+            IconButton(
+              tooltip: 'Team page',
+              onPressed: () => openTeamPage(context, savedTeam),
+              icon: const Icon(Icons.insights_rounded),
+            ),
+          if (sharing != null && savedTeam != null && copyOf == null)
             IconButton(
               tooltip: 'Invite players',
               onPressed: () => _invite(savedTeam),
@@ -389,6 +437,40 @@ class _TeamEditScreenState extends ConsumerState<TeamEditScreen> {
             textCapitalization: TextCapitalization.words,
             decoration: fieldDecoration(context, 'Team name', icon: Icons.groups_rounded),
           ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _city,
+            textCapitalization: TextCapitalization.words,
+            inputFormatters: [LengthLimitingTextInputFormatter(maxCityLength)],
+            decoration: fieldDecoration(context, 'Town or city (optional)', icon: Icons.location_city_rounded),
+          ),
+          if (copyOf != null) ...[
+            const SizedBox(height: 12),
+            SurfacePanel(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      "A copy of $copyOf's team. Refresh to bring in their changes; players you added stay.",
+                      style: text.bodySmall,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: _refreshing ? null : () => _refresh(savedTeam!),
+                    child: const Text('Refresh'),
+                  ),
+                ],
+              ),
+            ),
+          ] else if (sharing != null && savedTeam != null && signedIn)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Show in search'),
+              subtitle: const Text('Anyone can find this team, see its squad and stats, and play it'),
+              value: !sharing.isHidden(savedTeam.id),
+              onChanged: (show) => _setHidden(savedTeam, !show),
+            ),
           if (ref.watch(photoStoreProvider) != null && ref.watch(accountsProvider).current != null) ...[
             const SizedBox(height: 10),
             Row(

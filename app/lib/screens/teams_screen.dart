@@ -2,18 +2,22 @@ import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/cloud_teams.dart';
 import '../data/ids.dart';
 import '../data/squad_import.dart';
 import '../state/providers.dart';
 import '../ui/feedback.dart';
 import '../ui/format.dart';
+import '../ui/inputs.dart';
 import '../ui/motion.dart';
 import '../widgets/avatars.dart';
+import '../widgets/everyone_teams.dart';
 import '../widgets/join_team_sheet.dart';
 import '../widgets/scoring_sheets.dart';
 import '../widgets/stat_widgets.dart';
 import '../widgets/surface_panel.dart';
 import 'team_edit_screen.dart';
+import 'team_page_screen.dart';
 
 class TeamsScreen extends ConsumerWidget {
   const TeamsScreen({super.key});
@@ -160,39 +164,95 @@ class TeamsScreen extends ConsumerWidget {
       body: teams.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('Could not load teams.\n$error', textAlign: TextAlign.center)),
-        data: (list) => list.isEmpty
-            ? const StatsEmpty(
-                message: 'No teams yet. Teams are saved when they play. Add one here, '
-                    'or import a sheet saved as CSV with the button at the top.',
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                itemCount: list.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, i) {
-                  final team = list[i];
-                  final captain = team.playerById(team.captainId ?? '')?.name;
-                  return EntranceFade(
-                    key: ValueKey(team.id),
-                    index: i,
-                    child: SurfacePanel(
-                      padding: EdgeInsets.zero,
-                      child: ListTile(
-                        leading: TeamBadge(name: team.name, size: 40, logoUrl: team.logoUrl),
-                        title: Text(team.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(
-                          [plural(team.players.length, 'player'), if (captain != null) 'Captain: $captain'].join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => _open(context, team),
-                      ),
-                    ),
-                  );
-                },
-              ),
+        data: (list) => _TeamList(teams: list, onOpen: (team) => _open(context, team)),
       ),
+    );
+  }
+}
+
+/// This phone's teams under a search box that also finds everyone's.
+class _TeamList extends ConsumerStatefulWidget {
+  const _TeamList({required this.teams, required this.onOpen});
+
+  final List<Team> teams;
+  final ValueChanged<Team> onOpen;
+
+  @override
+  ConsumerState<_TeamList> createState() => _TeamListState();
+}
+
+class _TeamListState extends ConsumerState<_TeamList> {
+  final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _search.text.trim();
+    final cloud = ref.watch(cloudTeamsProvider) != null;
+    final sharing = ref.watch(teamSharingProvider);
+    final mine = widget.teams.where((t) => query.isEmpty || teamMatches(t, query)).toList();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      children: [
+        TextField(
+          controller: _search,
+          textInputAction: TextInputAction.search,
+          decoration: fieldDecoration(
+            context,
+            cloud ? 'Search your teams and everyone\'s' : 'Search your teams',
+            icon: Icons.search_rounded,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (widget.teams.isEmpty && query.isEmpty)
+          const StatsEmpty(
+            message: 'No teams yet. Teams are saved when they play. Add one here, '
+                'or import a sheet saved as CSV with the button at the top.',
+          ),
+        for (var i = 0; i < mine.length; i++) ...[
+          EntranceFade(
+            key: ValueKey(mine[i].id),
+            index: i,
+            child: SurfacePanel(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: TeamBadge(name: mine[i].name, size: 40, logoUrl: mine[i].logoUrl),
+                title: Text(mine[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                  [
+                    plural(mine[i].players.length, 'player'),
+                    if (mine[i].playerById(mine[i].captainId ?? '')?.name case final c?) 'Captain: $c',
+                    ?mine[i].city,
+                    if (sharing?.linkedOwnerOf(mine[i].id) case final owner?) "$owner's team",
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => widget.onOpen(mine[i]),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (query.isNotEmpty && mine.isEmpty && !cloud) Text('No team matches "$query".'),
+        EveryoneTeams(
+          query: query,
+          skipIds: {for (final t in widget.teams) t.id},
+          onTap: (found) => openTeamPage(context, found.team, ownerName: found.ownerName),
+        ),
+      ],
     );
   }
 }

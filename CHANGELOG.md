@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Added
+- Find any team. While signed in, every team a scorer saves is published
+  and can be found by anyone searching the start of any word of its name
+  or its new town / city (optional, on the team's page and New match's
+  New tab). Search is on the Teams tab and in New match's picker, below
+  this phone's teams under "Everyone", with the owner's name. A found team
+  opens a team page (squad, each player opening their profile; record,
+  form and top players; its matches from this phone and everyone's
+  published ones) with "Add to my teams"; in the picker one tap adds it and
+  opens its eleven. An added team is a linked copy with the same team and
+  player ids, so careers stay one; only its owner publishes it, and
+  Refresh on the copy brings in the owner's changes, dropping players the
+  owner removed and keeping those added on this phone. The owner's "Show
+  in search" switch (on by default) takes a team out of search and the
+  cloud; a hidden team whose invite was shared stays readable by its join
+  code, unlisted. Teams saved before, or while signed out, are published
+  once at the next sign-in or launch. Published matches now carry
+  `teamIds`, and each phone resends its published matches once
+  (`bnp_scorer.teamIdsBackfill`) so older ones show on team pages. Any
+  saved team's page opens from its edit screen. Privacy policy, sign-in
+  notice, website and Data safety answers updated. **The rules in
+  `firestore.rules` (team `search` and `city` checks) should be pasted
+  into the console**; the app works with the old rules too.
+
 ### Changed
 - New match is picked, not typed. It opens on two big slots, Home and
   Away; tapping one opens a full-screen team picker with search and three

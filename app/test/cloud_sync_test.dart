@@ -244,7 +244,7 @@ void main() {
     });
 
     Future<void> run(Scorer scorer) =>
-        republishForPlayerIds(prefs: prefs, local: local, cloud: cloud, scorer: scorer);
+        republishMatches(prefs: prefs, local: local, cloud: cloud, scorer: scorer);
 
     test("sends only the scorer's own published matches", () async {
       await run(_asha);
@@ -259,13 +259,13 @@ void main() {
       expect(cloud.published, isEmpty);
       await run(_bilal);
       expect(cloud.published.keys, ['theirs']);
-      expect(prefs.getStringList(playerIdsBackfillKey), ['u1', 'u2']);
+      expect(prefs.getStringList(republishKey), ['u1', 'u2']);
     });
 
     test('a failed send is tried again next time', () async {
       cloud.failWrites = true;
       await run(_asha);
-      expect(prefs.getStringList(playerIdsBackfillKey), isNull);
+      expect(prefs.getStringList(republishKey), isNull);
       cloud.failWrites = false;
       await run(_asha);
       expect(cloud.published.keys, ['mine']);
@@ -273,7 +273,7 @@ void main() {
 
     test('starts when a scorer signs in', () async {
       final accounts = FakeAccounts();
-      final sub = backfillPlayerIdsOnSignIn(accounts: accounts, prefs: prefs, local: local, cloud: cloud);
+      final sub = republishMatchesOnSignIn(accounts: accounts, prefs: prefs, local: local, cloud: cloud);
       addTearDown(sub.cancel);
       await pumpEventQueue();
       expect(cloud.published, isEmpty);

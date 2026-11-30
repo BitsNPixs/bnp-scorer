@@ -24,24 +24,17 @@ class TeamStatsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(team?.name ?? 'Team', maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: book == null || team == null
           ? const StatsEmpty(message: 'No stats for this team yet.')
-          : _TeamStats(book: book, team: team),
+          : ListView(padding: const EdgeInsets.all(16), children: teamStatsSections(context, book, team)),
     );
   }
 }
 
-class _TeamStats extends StatelessWidget {
-  const _TeamStats({required this.book, required this.team});
-
-  final StatsBook book;
-  final TeamStats team;
-
-  @override
-  Widget build(BuildContext context) {
-    final batters = book.batters.where((p) => p.teamId == team.teamId).take(_topPlayers).toList();
-    final bowlers = book.bowlers.where((p) => p.teamId == team.teamId).take(_topPlayers).toList();
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+/// A team's record, runs, form and top players from [book], as the rows of
+/// a list; shared with the team page.
+List<Widget> teamStatsSections(BuildContext context, StatsBook book, TeamStats team) {
+  final batters = book.batters.where((p) => p.teamId == team.teamId).take(_topPlayers).toList();
+  final bowlers = book.bowlers.where((p) => p.teamId == team.teamId).take(_topPlayers).toList();
+  return [
         StatGrid(
           title: 'All matches',
           stats: [
@@ -93,9 +86,7 @@ class _TeamStats extends StatelessWidget {
           bowlingRow(context, i + 1, bowlers[i]),
           const SizedBox(height: 8),
         ],
-      ],
-    );
-  }
+  ];
 }
 
 class _FormChip extends StatelessWidget {

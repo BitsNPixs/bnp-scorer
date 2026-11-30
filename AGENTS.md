@@ -25,9 +25,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   photos Worker's `DELETE /v1/account`, and the callable Function
   `deleteMyAccount` (`cloud/functions/src/account.ts`, tested). Owner's
   call: published matches and tournaments stay, anonymised ("A scorer").
-  624 app, 23 Functions, 10 Worker tests pass. **Needs deploying:**
-  `firebase deploy --only functions,firestore:indexes` and `npx wrangler
-  deploy` in `cloud/photos-worker`; not tried against the real cloud. Still
+  624 app, 23 Functions, 10 Worker tests pass. Deployed by the owner on
+  2026-11-30 (Function, index and Worker; both answer 401 when not signed
+  in); not yet tried with a real account. Still
   before Play: a private contact for privacy requests (the policy's
   "Contact"), the Data safety form, version and signing.
 - **Alerts stages 4 and 5 done in code (2026-11-30):** My teams (join

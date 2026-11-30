@@ -20,6 +20,7 @@ import '../data/error_log.dart';
 import '../data/external_links.dart';
 import '../data/grounds.dart';
 import '../data/pavilion_people.dart';
+import '../data/pavilion_places.dart';
 import '../data/match_record.dart';
 import '../data/match_repository.dart';
 import '../data/photo_store.dart';
@@ -157,6 +158,9 @@ final externalLinksProvider = Provider<ExternalLinks>((ref) => const PlatformExt
 
 /// The Pavilion's grounds. Null without the cloud.
 final cloudGroundsProvider = Provider<CloudGrounds?>((ref) => null);
+
+/// The Pavilion's academies and box cricket. Null without the cloud.
+final cloudPlacesProvider = Provider<CloudPlaces?>((ref) => null);
 
 /// The Pavilion's scorers and umpires. Null without the cloud.
 final cloudPeopleProvider = Provider<CloudPeople?>((ref) => null);
@@ -563,6 +567,19 @@ final peopleSearchProvider = FutureProvider.autoDispose.family<List<PersonListin
 /// is none.
 final personListingProvider = FutureProvider.autoDispose.family<PersonListing?, PersonKey>(
   (ref, key) async => ref.watch(cloudPeopleProvider)?.byUid(key.$1, key.$2),
+  retry: _noRetry,
+);
+
+/// Places of a kind whose name or town starts the words typed; the newest
+/// when nothing is typed. Empty without the cloud; an error offline.
+final placeSearchProvider = FutureProvider.autoDispose.family<List<Place>, (PlaceKind, String)>(
+  (ref, key) async => await ref.watch(cloudPlacesProvider)?.search(key.$1, key.$2) ?? const [],
+  retry: _noRetry,
+);
+
+/// One place, read again after its owner changes it. Null when gone.
+final placeProvider = FutureProvider.autoDispose.family<Place?, (PlaceKind, String)>(
+  (ref, key) async => ref.watch(cloudPlacesProvider)?.byId(key.$1, key.$2),
   retry: _noRetry,
 );
 

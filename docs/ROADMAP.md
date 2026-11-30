@@ -54,8 +54,8 @@ owner's push.
 3. **Two-phone tries still owed:** team search and linked copies across two
    accounts, team and tournament alerts, cups and schedules on the real
    Firestore, number sign-in, add by number, invites and joins.
-4. **Features, the owner picks the order:** Pavilion step 4 Academies and
-   Box cricket & nets; cup details after CricHeroes' form (logo, town, ball
+4. **Features, the owner picks the order:** Pavilion Organisers (from
+   published cups); cup details after CricHeroes' form (logo, town, ball
    type; "Teams and cups" step 2); website stage 5 (the app reads the stored
    copies); handing a match to another scorer; reviews and ratings later.
 5. **iOS:** the paid Apple account (APNs push, TestFlight), the iOS app
@@ -115,6 +115,15 @@ Progress:
    Scorers code. Owner's call on trust: every published match naming a
    listed umpire counts, and the umpire can hide a match they did not
    umpire. Rules paste, a Functions deploy and an API redeploy come first.
+   Deployed and tried on the owner's phone on 2026-11-30.
+4. **Academies and Box cricket & nets (built 2026-11-30).** Approved from
+   a mockup; academy facilities from the owner's CricHeroes reference.
+   Plain listings like grounds (no numbers to count): photos, what they
+   offer, fee a month or an hour, days and times, WhatsApp, Share, Report;
+   the same id rule against duplicates. Left out for now: YouTube and
+   Facebook links (nobody reviews links yet). Rules paste and a Functions
+   deploy come first. The Pavilion's planned steps are all built; next
+   could be Organisers from published cups, then reviews and ratings.
 
 ## Teams and cups (planned 2026-11-30)
 

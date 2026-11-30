@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Added
+- **Academies** and **Box cricket & nets**, Pavilion step 4, the last of
+  it, built to the mockup the owner approved (with academy facilities
+  from their CricHeroes reference: physical training, turf and concrete
+  wicket, playing kit). Search by name or town; academies narrowed by
+  Kids / Teens / Adults, box cricket by Box cricket / Nets. A place's page:
+  photos, what it offers, fee (a month or an hour), days and times, a note,
+  WhatsApp to ask or book when shown, Share and Report. Anyone signed in
+  adds one; as for grounds, only who added it changes it and the same name
+  in the same town cannot be added twice (`placeIdOf`). Stored in
+  `academies/{id}` and `boxes/{id}`; photos go where ground photos do.
+  **Paste the new `firestore.rules`** and **deploy the Functions**
+  (account deletion removes places). Privacy policy and Data safety notes
+  updated.
+
 ### Fixed
 - New match's umpire suggestions were hidden behind the keyboard; they now
   scroll into view above it. A listing's save shows a spinner, and the

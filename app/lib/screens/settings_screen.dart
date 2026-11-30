@@ -8,6 +8,7 @@ import '../data/accounts.dart';
 import '../data/app_info.dart';
 import '../data/error_log.dart';
 import '../data/pavilion_people.dart';
+import '../data/pavilion_places.dart';
 import '../data/phone_numbers.dart';
 import '../data/photo_store.dart';
 import '../state/providers.dart';
@@ -23,6 +24,7 @@ import '../widgets/surface_panel.dart';
 import 'backup_screen.dart';
 import 'grounds_screen.dart';
 import 'people_screen.dart';
+import 'places_screen.dart';
 import 'player_profile_screen.dart';
 
 /// Opens Settings, from the button at the top of Matches.
@@ -147,8 +149,8 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// The Pavilion: cricket places and people near you. Grounds, Scorers and Umpires work; the rest
-/// say SOON until they are built (docs/ROADMAP.md "Pavilion").
+/// The Pavilion: cricket places and people near you (docs/ROADMAP.md
+/// "Pavilion"). A tile without a page says SOON.
 class _Pavilion extends StatelessWidget {
   const _Pavilion();
 
@@ -177,8 +179,22 @@ class _Pavilion extends StatelessWidget {
           MaterialPageRoute<void>(builder: (_) => const PeopleScreen(role: PavilionRole.umpire)),
         ),
       ),
-      const _PavilionTile(icon: Icons.school_rounded, title: 'Academies', subtitle: 'Coaching near you'),
-      const _PavilionTile(icon: Icons.grid_on_rounded, title: 'Box cricket & nets', subtitle: 'Book a slot'),
+      _PavilionTile(
+        icon: Icons.school_rounded,
+        title: 'Academies',
+        subtitle: 'Coaching near you',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const PlacesScreen(kind: PlaceKind.academy)),
+        ),
+      ),
+      _PavilionTile(
+        icon: Icons.grid_on_rounded,
+        title: 'Box cricket & nets',
+        subtitle: 'Book a slot',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const PlacesScreen(kind: PlaceKind.box)),
+        ),
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -766,7 +782,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           const SizedBox(height: 10),
           point(Icons.close_rounded, 'Your sign-in, your player profile and its photo, and your mobile number',
               color: AppColors.wicket),
-          point(Icons.close_rounded, 'The teams and grounds you shared, with their logos and photos',
+          point(Icons.close_rounded, 'The teams, grounds and places you shared, with their logos and photos',
               color: AppColors.wicket),
           point(Icons.close_rounded, 'Your scorer and umpire listings, scheduled matches and alerts', color: AppColors.wicket),
           const SizedBox(height: 8),

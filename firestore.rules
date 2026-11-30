@@ -277,6 +277,46 @@ service cloud.firestore {
       allow delete: if deletesOwn();
     }
 
+    // An academy, or box cricket and nets, in the Pavilion. The id comes
+    // from the kind, name and town, so the same place cannot be added twice;
+    // only who added it changes it, and the name and town stay.
+    function placeOk(data, id) {
+      return data.id == id
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+        && data.town is string && data.town.size() > 0 && data.town.size() <= 60
+        && (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 120))
+        && (!('timings' in data) || data.timings == null || (data.timings is string && data.timings.size() <= 60))
+        && (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 120))
+        && data.tags is list && data.tags.size() <= 12
+        && (!('fee' in data) || data.fee == null || (data.fee is int && data.fee >= 0 && data.fee <= 1000000))
+        && data.photoUrls is list && data.photoUrls.size() <= 3
+        && data.photoUrls.toSet().size() == data.photoUrls.size()
+        && (data.photoUrls.size() < 1 || groundPhotoOk(data.photoUrls[0], id))
+        && (data.photoUrls.size() < 2 || groundPhotoOk(data.photoUrls[1], id))
+        && (data.photoUrls.size() < 3 || groundPhotoOk(data.photoUrls[2], id))
+        && (!('whatsApp' in data) || data.whatsApp == null
+            || (data.whatsApp is string && data.whatsApp.matches('[+][0-9]{8,15}')))
+        && data.search is list && data.search.size() <= 160;
+    }
+
+    match /academies/{id} {
+      allow read: if true;
+      allow create: if createsOwn() && placeOk(request.resource.data, id);
+      allow update: if changesOwn() && placeOk(request.resource.data, id)
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.town == resource.data.town;
+      allow delete: if deletesOwn();
+    }
+
+    match /boxes/{id} {
+      allow read: if true;
+      allow create: if createsOwn() && placeOk(request.resource.data, id);
+      allow update: if changesOwn() && placeOk(request.resource.data, id)
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.town == resource.data.town;
+      allow delete: if deletesOwn();
+    }
+
     // A scorer or umpire in the Pavilion: one listing per account and role,
     // under its id. Their numbers are never stored: the app counts published
     // matches. An umpire may hide matches they did not umpire.
@@ -314,7 +354,7 @@ service cloud.firestore {
       allow read, update, delete: if false;
       allow create: if request.auth != null
         && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.kind in ['ground', 'scorer', 'umpire']
+        && request.resource.data.kind in ['ground', 'scorer', 'umpire', 'academies', 'boxes']
         && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 64
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 500
         && request.resource.data.keys().hasOnly(['kind', 'targetId', 'reason', 'reporterUid', 'createdAt']);

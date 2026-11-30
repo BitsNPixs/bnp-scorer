@@ -20,6 +20,7 @@ import 'package:bnp_scorer/data/match_repository.dart';
 import 'package:bnp_scorer/data/photo_store.dart';
 import 'package:bnp_scorer/data/scheduled_match.dart';
 import 'package:bnp_scorer/data/pavilion_people.dart';
+import 'package:bnp_scorer/data/pavilion_places.dart';
 import 'package:bnp_scorer/data/team_repository.dart';
 import 'package:bnp_scorer/data/tournament_repository.dart';
 import 'package:bnp_scorer/state/reminders.dart';
@@ -964,6 +965,51 @@ class FakeCloudPeople implements CloudPeople {
     _checkSignal();
     return [
       for (final p in people[role]!.values.toList().reversed)
+        if (searchWords(query).isEmpty || tokensMatch(p.searchTokens, query)) p,
+    ].take(limit).toList();
+  }
+}
+
+class FakeCloudPlaces implements CloudPlaces {
+  /// Places by kind, then id.
+  final places = {for (final kind in PlaceKind.values) kind: <String, Place>{}};
+  bool offline = false;
+
+  void _checkSignal() {
+    if (offline) throw StateError('No connection');
+  }
+
+  @override
+  Future<void> add(Place place) async {
+    _checkSignal();
+    final existing = places[place.kind]![place.id];
+    if (existing != null) throw DuplicatePlace(existing);
+    places[place.kind]![place.id] = place;
+  }
+
+  @override
+  Future<void> update(Place place) async {
+    _checkSignal();
+    places[place.kind]![place.id] = place;
+  }
+
+  @override
+  Future<void> delete(PlaceKind kind, String id) async {
+    _checkSignal();
+    places[kind]!.remove(id);
+  }
+
+  @override
+  Future<Place?> byId(PlaceKind kind, String id) async {
+    _checkSignal();
+    return places[kind]![id];
+  }
+
+  @override
+  Future<List<Place>> search(PlaceKind kind, String query, {int limit = 30}) async {
+    _checkSignal();
+    return [
+      for (final p in places[kind]!.values.toList().reversed)
         if (searchWords(query).isEmpty || tokensMatch(p.searchTokens, query)) p,
     ].take(limit).toList();
   }

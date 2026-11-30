@@ -202,20 +202,22 @@ class _GroundCard extends ConsumerWidget {
   }
 }
 
-/// A ground's photo, or a pitch-green panel with a stadium when it has none
-/// or the photo cannot load. Only photos from our own photo store load.
+/// A ground's (or place's) photo, or a pitch-green panel with [icon] when it
+/// has none or the photo cannot load. Only photos from our own photo store
+/// load.
 class GroundPhoto extends StatelessWidget {
-  const GroundPhoto({super.key, required this.url, required this.height});
+  const GroundPhoto({super.key, required this.url, required this.height, this.icon = Icons.stadium_rounded});
 
   final String? url;
   final double height;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final placeholder = Container(
       height: height,
       decoration: const BoxDecoration(gradient: AppColors.heroGradient),
-      child: Center(child: Icon(Icons.stadium_rounded, size: height / 3, color: AppColors.neon.withValues(alpha: 0.5))),
+      child: Center(child: Icon(icon, size: height / 3, color: AppColors.neon.withValues(alpha: 0.5))),
     );
     final trusted = trustedPhoto(url);
     if (trusted == null) return placeholder;

@@ -169,9 +169,9 @@ void main() {
     }
 
     // A phone's width (360 dp), tall enough to show a whole page.
-    Future<void> pump(WidgetTester tester, Widget home) async {
+    Future<void> pump(WidgetTester tester, Widget home, {double height = 6000}) async {
       tester.view
-        ..physicalSize = const Size(1080, 6000)
+        ..physicalSize = Size(1080, height)
         ..devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
@@ -285,7 +285,8 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('person-offer')));
       expect(find.text('List me as a scorer'), findsOneWidget);
       expect(find.text('Say which town or city you are in'), findsOneWidget);
-      expect(find.textContaining('Your 1 match scored are counted'), findsOneWidget);
+      expect(find.text('Your 1 match scored is counted from the matches you score while signed in. '
+          'Scoring more raises the number.'), findsOneWidget);
 
       await type(tester, 'person-town', 'Kochi');
       await type(tester, 'person-places', 'Aluva, Kakkanad');
@@ -486,6 +487,18 @@ void main() {
         expect(find.byKey(const ValueKey('umpire-pick:ravi')), findsNothing);
         await tap(tester, find.byTooltip('Remove Ravi Kumar'));
         expect(find.text('Ravi Kumar ✓'), findsNothing);
+      });
+
+      testWidgets('suggestions scroll up into view, not left under the keyboard', (tester) async {
+        await people.save(_listing(_ravi, 'Kochi', role: _umpire));
+        // A short screen, as when the keyboard takes the bottom half.
+        await pump(tester, const NewMatchScreen(), height: 1500);
+        final field = find.byKey(const ValueKey('umpire-name'));
+        await tester.scrollUntilVisible(field, 100, scrollable: find.byType(Scrollable).first);
+        await tester.enterText(field, 'rav');
+        await settle(tester);
+        expect(find.byKey(const ValueKey('umpire-typed')).hitTestable(), findsOneWidget);
+        expect(find.byKey(const ValueKey('umpire-pick:ravi')).hitTestable(), findsOneWidget);
       });
 
       testWidgets('Done on the keyboard adds a typed name', (tester) async {

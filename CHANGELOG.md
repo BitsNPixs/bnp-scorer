@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+- New match's umpire suggestions were hidden behind the keyboard; they now
+  scroll into view above it. A listing's save shows a spinner, and the
+  count reads "Your 1 match umpired is counted" (found on the owner's
+  phone).
+
 ### Added
 - **Umpires**, Pavilion step 3, built to the mockup the owner approved. New
   match has an optional Umpires field (up to two): pick an umpire listed in

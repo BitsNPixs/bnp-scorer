@@ -31,8 +31,14 @@ class UmpireField extends ConsumerStatefulWidget {
 
 class _UmpireFieldState extends ConsumerState<UmpireField> {
   final _typed = TextEditingController();
+  final _suggestionsKey = GlobalKey();
   Timer? _timer;
+  Timer? _reveal;
   String _asked = '';
+
+  /// How many listed umpires were last suggested; when it changes the list
+  /// grows, so it is scrolled into view again.
+  int _suggested = 0;
 
   @override
   void initState() {
@@ -42,13 +48,32 @@ class _UmpireFieldState extends ConsumerState<UmpireField> {
       _timer?.cancel();
       _timer = Timer(_pause, () {
         if (mounted) setState(() => _asked = _typed.text.trim());
+        _showSuggestions();
       });
+      _showSuggestions();
+    });
+  }
+
+  /// Scrolls the suggestions up into view, so the keyboard does not hide
+  /// them. Waits a moment: on each key the field first scrolls its own
+  /// cursor into view, which would stop this scroll.
+  void _showSuggestions() {
+    _reveal?.cancel();
+    _reveal = Timer(const Duration(milliseconds: 150), () {
+      final target = _suggestionsKey.currentContext;
+      if (!mounted || target == null || Scrollable.maybeOf(target) == null) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 200),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
     });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _reveal?.cancel();
     _typed.dispose();
     super.dispose();
   }
@@ -79,6 +104,10 @@ class _UmpireFieldState extends ConsumerState<UmpireField> {
               if (!listedIds.contains(p.uid)) p,
           ].take(3).toList()
         : const <PersonListing>[];
+    if (found.length != _suggested) {
+      _suggested = found.length;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showSuggestions());
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -117,6 +146,7 @@ class _UmpireFieldState extends ConsumerState<UmpireField> {
         if (typed.isNotEmpty && chosen.length < maxUmpires) ...[
           const SizedBox(height: 6),
           Material(
+            key: _suggestionsKey,
             color: scheme.surfaceContainerLow,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
@@ -156,3 +186,4 @@ class _UmpireFieldState extends ConsumerState<UmpireField> {
     );
   }
 }
+

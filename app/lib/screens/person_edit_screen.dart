@@ -217,7 +217,9 @@ class _PersonEditScreenState extends ConsumerState<PersonEditScreen> {
           Text(
             done == null
                 ? 'Your matches ${role.did} are counted from $counts'
-                : 'Your $done ${done == 1 ? 'match' : 'matches'} ${role.did} are counted from $counts',
+                : done == 1
+                    ? 'Your 1 match ${role.did} is counted from $counts'
+                    : 'Your $done matches ${role.did} are counted from $counts',
             style: muted.copyWith(fontSize: 12.5),
           ),
           if (!_adding) ...[
@@ -242,7 +244,9 @@ class _PersonEditScreenState extends ConsumerState<PersonEditScreen> {
                 Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(blocker, style: muted)),
               FilledButton(
                 onPressed: blocker == null && !_busy ? _save : null,
-                child: Text(_adding ? 'Save and show me' : 'Save'),
+                child: _busy
+                    ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : Text(_adding ? 'Save and show me' : 'Save'),
               ),
             ],
           ),

@@ -36,8 +36,15 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   real-font renders at 360 dp. Deployed by the owner on 2026-11-30 and
   checked live (rules allow reading `umpires` and refuse signed-out
   writes; `deleteMyAccount` and both API services on new revisions). A
-  match's stored copy gains `umpires` the next time it is saved. Not
-  tried on a phone.
+  match's stored copy gains `umpires` the next time it is saved. **Tried
+  on the owner's Android phone (2026-11-30), driven over adb with the
+  owner's go-ahead:** List me as an umpire, the umpire suggestion and a
+  typed second umpire on New match, the published match carrying
+  `umpireIds` under the live rules, the Result tab's Umpires opening the
+  page, the count, hiding and showing a match, and taking the listing
+  down; the test listing and match were then deleted. Fixed from it: the
+  keyboard hid the umpire suggestions (now scrolled into view), "1 match
+  ... is counted", and a spinner while a listing saves.
 - **Pavilion step 2, Scorers (2026-11-30).** Built to the approved mockup:
   `ScorersScreen` (now `PeopleScreen`; search, All / Free / Paid, "List me" offer, cards with
   matches scored), `ScorerPageScreen` (now `PersonPageScreen`; Matches scored, Overs scored, Last

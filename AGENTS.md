@@ -20,6 +20,11 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Checked on the owner's Android phone (2026-11-30), all as expected:**
+  the New match team picker and Playing XI, team search, the + Create
+  sheet, the new Settings, Matches opening on live, and Pavilion Grounds;
+  the rules are in the console and the photos Worker is deployed. Team
+  search across two accounts (two phones) is still to be tried.
 - **Pavilion step 1, Grounds (2026-11-30).** Built to the approved mockup:
   the Pavilion grid in Settings (Grounds live, the rest SOON), the grounds
   list, add / change a ground (`screens/ground_edit_screen.dart`), a

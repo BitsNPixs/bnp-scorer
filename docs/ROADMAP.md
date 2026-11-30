@@ -515,8 +515,16 @@ Order of work (each step tested and committed):
    follows kept two days, a tap opens the match. Boundaries are not sent
    (too many). Still to do: paste the rules, deploy, try with two phones.
    Known limit: undoing a wicket and scoring it again sends it twice.
-4. Team activity, from `teams/{id}/joins` and team changes.
-5. Cup updates, from tournament changes.
+4. Team activity: done in code 2026-11-30. `teamJoinRequest` (a request to
+   the captain) and `teamPlayersAdded` ("You're in", to players who claimed
+   their profile, only for a team already published). A tap opens the team:
+   the captain's edit page when it is on the phone, else its page.
+5. Cup updates: done in code 2026-11-30. `cupFixtures` (a fixture set or
+   moved, to both teams' players and captains, India time) and cup results
+   from `matchHighlight` (`matchIds` on published tournaments; the final
+   says so). A tap opens the cup. Not covered: "a team is through" as its
+   own message (the result says who won), and fixtures dated when a cup is
+   first published. Deploy the Functions, then try with two phones.
 
 **Phase 3: push**
 - See "Notifications" above. Share a match link that opens the live view.

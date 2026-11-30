@@ -16,6 +16,8 @@ import 'matches_tab.dart';
 import 'new_match_screen.dart';
 import 'new_tournament_screen.dart';
 import 'stats_screen.dart';
+import 'team_edit_screen.dart';
+import 'team_page_screen.dart';
 import 'teams_screen.dart';
 import 'tournaments_screen.dart';
 import 'watch_match_screen.dart';
@@ -75,14 +77,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  /// Pushes about a followed match say `match:<id>` for what to open.
+  /// Pushes say what to open: `match:<id>` for a followed match, `team:<id>`
+  /// for team activity, `cup:<id>` for a tournament.
   static const _matchPrefix = 'match:';
+  static const _teamPrefix = 'team:';
+  static const _cupPrefix = 'cup:';
+
+  /// A team alert opens the team: its edit page when it is on this phone
+  /// (where a captain adds players who asked), else its page from the cloud.
+  Future<void> _openTeam(String teamId) async {
+    _select(3);
+    final saved = (await ref.read(teamRepositoryProvider).loadAll()).where((t) => t.id == teamId).firstOrNull;
+    if (!mounted) return;
+    if (saved != null) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TeamEditScreen(team: saved)));
+      return;
+    }
+    final found = await ref.read(cloudTeamsProvider)?.teamById(teamId).catchError((Object _) => null);
+    if (!mounted) return;
+    if (found == null) {
+      showMessage(context, 'That team is no longer shared.');
+      return;
+    }
+    await openTeamPage(context, found.team, ownerName: found.ownerName);
+  }
 
   /// A tapped notification opens what it is about: a followed match live; a
   /// reminder's match on its sheet, ready to start, or a followed cup fixture
   /// on the cup.
   Future<void> _openPayload(String? payload) async {
     if (payload == null) return;
+    if (payload.startsWith(_teamPrefix)) {
+      await _openTeam(payload.substring(_teamPrefix.length));
+      return;
+    }
+    if (payload.startsWith(_cupPrefix)) {
+      _select(1);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => WatchTournamentScreen(tournamentId: payload.substring(_cupPrefix.length))),
+      );
+      return;
+    }
     if (payload.startsWith(_matchPrefix)) {
       _select(0);
       await Navigator.of(context).push(

@@ -68,7 +68,11 @@ class FirestoreCloudCups implements CloudCups {
 
   @override
   Future<void> publishTournament(Tournament tournament, Scorer owner) =>
-      _tournaments.doc(tournament.id).set(_owned(tournament.toPublicJson(), owner));
+      _tournaments.doc(tournament.id).set(_owned({
+        ...tournament.toPublicJson(),
+        // Lets the Functions find a cup from one of its matches, for results.
+        'matchIds': [for (final f in tournament.fixtures) ?f.matchId],
+      }, owner));
 
   @override
   Future<void> unpublishTournament(String id) => _tournaments.doc(id).delete();

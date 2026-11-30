@@ -5,6 +5,9 @@ import 'package:bnp_scorer/data/push_messages.dart';
 import 'package:bnp_scorer/data/syncing_match_repository.dart';
 import 'package:bnp_scorer/screens/home_screen.dart';
 import 'package:bnp_scorer/screens/watch_match_screen.dart';
+import 'package:bnp_scorer/screens/watch_tournament_screen.dart';
+import 'package:bnp_scorer/screens/team_page_screen.dart';
+import 'package:bnp_scorer/screens/team_edit_screen.dart';
 import 'package:bnp_scorer/state/providers.dart';
 import 'package:bnp_scorer/theme/app_theme.dart';
 import 'package:bnp_scorer/ui/format.dart';
@@ -216,7 +219,7 @@ void main() {
       }
     }
 
-    Future<void> pump(WidgetTester tester, Widget home, {Scorer? signedIn = _viewer}) async {
+    Future<void> pump(WidgetTester tester, Widget home, {Scorer? signedIn = _viewer, InMemoryTeamRepository? teams, FakeCloudTeams? cloudTeams}) async {
       tester.view
         ..physicalSize = const Size(1080, 2400)
         ..devicePixelRatio = 3;
@@ -239,7 +242,8 @@ void main() {
           pushDevicesProvider.overrideWithValue(FakePushDevices()),
           cloudMatchesProvider.overrideWithValue(cloud),
           matchRepositoryProvider.overrideWithValue(InMemoryMatchRepository()),
-          teamRepositoryProvider.overrideWithValue(InMemoryTeamRepository()),
+          teamRepositoryProvider.overrideWithValue(teams ?? InMemoryTeamRepository()),
+          if (cloudTeams != null) cloudTeamsProvider.overrideWithValue(cloudTeams),
           tournamentRepositoryProvider.overrideWithValue(InMemoryTournamentRepository()),
           scheduleRepositoryProvider.overrideWithValue(InMemoryScheduleRepository()),
         ],
@@ -283,6 +287,44 @@ void main() {
       push.tapInBackground(const PushNotice(title: 'WICKET!', body: '', data: {'open': 'match:m1'}));
       await settle(tester);
       expect(find.byType(WatchMatchScreen), findsOneWidget);
+    });
+
+    Team team(String id, String name) => Team(
+          id: id,
+          name: name,
+          players: const [Player(id: 'x1', name: 'Asha'), Player(id: 'x2', name: 'Bala')],
+        );
+
+    testWidgets("a team alert opens the captain's own team, where requests are added", (tester) async {
+      final teams = InMemoryTeamRepository();
+      await teams.save(team('t1', 'Lions'));
+      await pump(tester, const HomeScreen(), teams: teams);
+      push.tapInBackground(const PushNotice(title: 'Ravi wants to join Lions', body: '', data: {'open': 'team:t1'}));
+      await settle(tester);
+      expect(find.byType(TeamEditScreen), findsOneWidget);
+    });
+
+    testWidgets("a team alert about someone else's team opens its page", (tester) async {
+      final cloudTeams = FakeCloudTeams();
+      await cloudTeams.publishTeam(team('t2', 'Tigers'), _asha);
+      await pump(tester, const HomeScreen(), cloudTeams: cloudTeams);
+      push.tapInBackground(const PushNotice(title: "You're in Tigers", body: '', data: {'open': 'team:t2'}));
+      await settle(tester);
+      expect(find.byType(TeamPageScreen), findsOneWidget);
+    });
+
+    testWidgets('a team alert for a team no longer shared says so', (tester) async {
+      await pump(tester, const HomeScreen(), cloudTeams: FakeCloudTeams());
+      push.tapInBackground(const PushNotice(title: "You're in Tigers", body: '', data: {'open': 'team:gone'}));
+      await settle(tester);
+      expect(find.text('That team is no longer shared.'), findsOneWidget);
+    });
+
+    testWidgets('a tournament alert opens the tournament', (tester) async {
+      await pump(tester, const HomeScreen());
+      push.tapInBackground(const PushNotice(title: 'Lions v Tigers', body: '', data: {'open': 'cup:c1'}));
+      await settle(tester);
+      expect(find.byType(WatchTournamentScreen), findsOneWidget);
     });
   });
 }

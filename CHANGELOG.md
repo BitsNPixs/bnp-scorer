@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Added
+- Alerts for **My teams** and **My tournaments** now arrive (they were
+  switches that sent nothing). My teams: a captain hears "Ravi wants to join
+  Lions"; a player hears "You're in Lions" when added to a team (not when a
+  team is first published). My tournaments: both teams hear when a fixture
+  is set or moved ("Lions v Tigers · Pongal Trophy Match 1: Sat 5 Dec,
+  6:00 pm · Anna Stadium") and each cup result (the final says so). A tap
+  opens the team or the tournament. Published tournaments carry `matchIds`.
+  New Functions `teamJoinRequest`, `teamPlayersAdded`, `cupFixtures`, and
+  `matchHighlight` sends cup results: **deploy the Functions** (`firebase
+  deploy --only functions`).
 - The Pavilion, in Settings: cricket places and people near you, under a
   name of our own (the owner did not want the competitor's "Community").
   **Grounds** works now; Scorers, Umpires, Academies and Box cricket & nets

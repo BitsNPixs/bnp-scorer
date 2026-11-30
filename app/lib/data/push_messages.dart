@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 enum PushKind {
   follow('Matches I follow', 'When it starts, a wicket falls, a fifty, and who won'),
   team('My teams', 'When a player asks to join, or you are added to a team'),
-  cup('My tournaments', "Your team's next fixture, who goes through, the champion");
+  cup('My tournaments', "When your team's next match is set or moved, and each result");
 
   const PushKind(this.title, this.detail);
 

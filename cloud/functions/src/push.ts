@@ -109,12 +109,13 @@ export async function sendToUsers(
   kind: PushKind,
   notice: Notice,
   skipUid?: string,
+  skipDevices: ReadonlySet<string> = new Set(),
 ): Promise<Outcome> {
   const people = [...new Set(uids)].filter((uid) => uid && uid !== skipUid);
   if (people.length === 0) return { sent: 0, failed: 0, removed: [] };
   const devices: Device[] = [];
   for (const group of chunks(people)) devices.push(...(await store.devicesOf(group)));
-  return sendToDevices(store, sender, devices.filter((d) => wants(d.data, kind)), notice);
+  return sendToDevices(store, sender, devices.filter((d) => wants(d.data, kind) && !skipDevices.has(d.id)), notice);
 }
 
 /** Sends [notice] to [devices] as they are, removing any whose token is gone. */
@@ -199,7 +200,8 @@ export function highlightNotice(matchId: string, highlight: Highlight): Notice {
 
 /**
  * Sends a match's new highlight to the phones following it that want match
- * updates, leaving out the scorer's own phones.
+ * updates, leaving out the scorer's own phones. [reached] holds the ids of
+ * the phones it went to, so a cup update can leave them out.
  */
 export async function sendHighlight(
   store: DeviceStore,
@@ -207,10 +209,11 @@ export async function sendHighlight(
   matchId: string,
   ownerUid: string | undefined,
   highlight: Highlight,
-): Promise<Outcome> {
+): Promise<Outcome & { reached: Set<string> }> {
   const followers = (await store.devicesFollowing(matchId)).filter(
     (d) => wants(d.data, "follow") && d.data.ownerUid !== ownerUid,
   );
-  return sendToDevices(store, sender, followers, highlightNotice(matchId, highlight));
+  const outcome = await sendToDevices(store, sender, followers, highlightNotice(matchId, highlight));
+  return { ...outcome, reached: new Set(followers.map((d) => d.id)) };
 }
 

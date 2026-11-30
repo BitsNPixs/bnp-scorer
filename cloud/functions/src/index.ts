@@ -6,10 +6,22 @@ import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { logger } from "firebase-functions";
-import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 
-import { cloudMessaging, firestoreDevices } from "./adapters.js";
-import { asksForTest, type DeviceDoc, newHighlight, sendHighlight, sendToDevices, testNotice } from "./push.js";
+import {
+  addedNotice,
+  addedPlayerIds,
+  type CupDoc,
+  cupResultNotice,
+  fixtureNotice,
+  fixtureOfMatch,
+  joinRequestNotice,
+  movedFixtures,
+  peopleOfFixture,
+  type TeamDoc,
+} from "./activity.js";
+import { cloudMessaging, cupsWithMatch, firestoreDevices, firestorePeople } from "./adapters.js";
+import { asksForTest, type DeviceDoc, newHighlight, sendHighlight, sendToDevices, sendToUsers, testNotice } from "./push.js";
 
 initializeApp();
 
@@ -46,13 +58,76 @@ export const matchHighlight = onDocumentWritten("matches/{matchId}", async (even
   const after = event.data?.after.data();
   const highlight = newHighlight(event.data?.before.data(), after);
   if (!highlight) return;
-  const outcome = await sendHighlight(
-    firestoreDevices(getFirestore()),
-    cloudMessaging(getMessaging()),
-    event.params.matchId,
-    after?.ownerUid as string | undefined,
-    highlight,
-  );
+  const db = getFirestore();
+  const devices = firestoreDevices(db);
+  const sender = cloudMessaging(getMessaging());
+  const ownerUid = after?.ownerUid as string | undefined;
+  const { reached, ...outcome } = await sendHighlight(devices, sender, event.params.matchId, ownerUid, highlight);
   logger.info("match highlight", { matchId: event.params.matchId, kind: highlight.kind, ...outcome });
+  if (highlight.kind !== "result") return;
+  // A cup match's result also goes to both teams, unless a phone heard it
+  // already as a follower.
+  for (const cup of await cupsWithMatch(db, event.params.matchId)) {
+    const fixture = fixtureOfMatch(cup.data, event.params.matchId);
+    if (!fixture) continue;
+    const people = await peopleOfFixture(firestorePeople(db), cup.data, fixture);
+    const sent = await sendToUsers(devices, sender, people, "cup", cupResultNotice(cup.id, cup.data, fixture, highlight.body), ownerUid, reached);
+    logger.info("cup result", { tournamentId: cup.id, fixtureId: fixture.id, ...sent });
+  }
+});
+
+/** A player asks to join a team: its captain hears. */
+export const teamJoinRequest = onDocumentCreated("teams/{teamId}/joins/{playerId}", async (event) => {
+  const db = getFirestore();
+  const team = (await db.collection("teams").doc(event.params.teamId).get()).data() as TeamDoc | undefined;
+  const name = event.data?.get("name");
+  if (!team?.ownerUid || typeof name !== "string") return;
+  const outcome = await sendToUsers(
+    firestoreDevices(db),
+    cloudMessaging(getMessaging()),
+    [team.ownerUid],
+    "team",
+    joinRequestNotice(event.params.teamId, team.name ?? "your team", name),
+  );
+  logger.info("join request", { teamId: event.params.teamId, ...outcome });
+});
+
+/** Players added to a published team (a request accepted, or added by number) hear they are in. */
+export const teamPlayersAdded = onDocumentWritten("teams/{teamId}", async (event) => {
+  const before = event.data?.before.data() as TeamDoc | undefined;
+  const after = event.data?.after.data() as TeamDoc | undefined;
+  const added = addedPlayerIds(before, after);
+  if (added.length === 0 || !after) return;
+  const db = getFirestore();
+  const people = await firestorePeople(db).ownersOfPlayers(added);
+  const outcome = await sendToUsers(
+    firestoreDevices(db),
+    cloudMessaging(getMessaging()),
+    people,
+    "team",
+    addedNotice(event.params.teamId, after.name ?? "a team", after.ownerName ?? "Your captain"),
+    after.ownerUid,
+  );
+  logger.info("players added", { teamId: event.params.teamId, added: added.length, ...outcome });
+});
+
+/** A cup fixture's day or time set or moved: both teams hear. */
+export const cupFixtures = onDocumentWritten("tournaments/{tournamentId}", async (event) => {
+  const after = event.data?.after.data() as CupDoc | undefined;
+  const moved = movedFixtures(event.data?.before.data() as CupDoc | undefined, after);
+  if (moved.length === 0 || !after) return;
+  const db = getFirestore();
+  for (const fixture of moved) {
+    const people = await peopleOfFixture(firestorePeople(db), after, fixture);
+    const outcome = await sendToUsers(
+      firestoreDevices(db),
+      cloudMessaging(getMessaging()),
+      people,
+      "cup",
+      fixtureNotice(event.params.tournamentId, after, fixture),
+      after.ownerUid,
+    );
+    logger.info("cup fixture", { tournamentId: event.params.tournamentId, fixtureId: fixture.id, ...outcome });
+  }
 });
 

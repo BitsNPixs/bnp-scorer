@@ -323,7 +323,17 @@ Mac user; run it in Terminal, not through an agent.
   with the ball that made it: `momentOf` in the engine, worded by
   `matchHighlight` in `ui/format.dart`) once per `seq` to devices whose
   `follows` holds the match. It runs on every match write and stops at the
-  first check when there is nothing new.
+  first check when there is nothing new. A `result` in a tournament match
+  also goes to both teams (kind `cup`), found through the cup's `matchIds`,
+  leaving out phones that already heard it as followers.
+- `teamJoinRequest` tells a team's captain (kind `team`) when someone asks
+  to join; `teamPlayersAdded` tells players who claimed their profile that
+  they are in, when a published team gains them (never on a team's first
+  publish, so signing in does not tell a whole squad).
+- `cupFixtures` tells both teams' players and captains (kind `cup`) when a
+  fixture's day or time is set or moved, in India time.
+- The logic is in `src/push.ts` and `src/activity.ts`, tested with fakes;
+  `src/adapters.ts` is the only Firestore and Cloud Messaging code.
 - `push.ts` holds the sending rules (who wants which kind, batches of 500,
   removing devices whose token is gone), tested with fakes; `adapters.ts`
   connects them to Firestore and Cloud Messaging.

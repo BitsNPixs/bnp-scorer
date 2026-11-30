@@ -20,6 +20,13 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Alerts stages 4 and 5 done in code (2026-11-30):** My teams (join
+  request to the captain, "You're in" to an added player) and My
+  tournaments (fixture set or moved, cup results) are sent by new Functions
+  (`cloud/functions/src/activity.ts`, 21 Vitest tests), so no switch in
+  Settings sends nothing any more. 619 app tests pass. **The owner deploys
+  the Functions** (`firebase deploy --only functions` from the repo root);
+  not yet tried with two phones. iOS still gets no push (needs the APNs key).
 - **Checked on the owner's Android phone (2026-11-30), all as expected:**
   the New match team picker and Playing XI, team search, the + Create
   sheet, the new Settings, Matches opening on live, and Pavilion Grounds;

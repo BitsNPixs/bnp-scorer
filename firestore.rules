@@ -174,7 +174,6 @@ service cloud.firestore {
       allow delete: if holdsNumber(phoneId);
     }
 
-    // A team logo is the captain's own upload to the photos Worker.
     // Search words (every start of every word of the name and city, at most
     // 8 words x 20 letters) and the optional city. Both optional, so apps
     // from before search still publish.
@@ -183,14 +182,16 @@ service cloud.firestore {
         && (!('city' in data) || data.city == null || (data.city is string && data.city.size() <= 60));
     }
 
+    // A team logo is the captain's own upload to the photos Worker.
     function logoOk(data, teamId) {
       return !('logoUrl' in data) || data.logoUrl == null
         || (data.logoUrl is string && data.logoUrl.size() <= 300
             && data.logoUrl.matches('https://[^/]+/img/teams/' + request.auth.uid + '/' + teamId + '[.]img([?]v=[0-9]+)?'));
     }
 
-    // Teams a captain shared with an invite. Anyone may read them, so a join
-    // code finds its team; only the captain changes one.
+    // Teams of signed-in scorers. Anyone may read them, so search and a join
+    // code find a team; only its owner changes one. A team hidden from
+    // search carries no search words, so no query lists it.
     match /teams/{teamId} {
       allow read: if true;
 

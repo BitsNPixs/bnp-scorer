@@ -55,6 +55,10 @@ abstract interface class PhotoStore {
   Future<String> uploadGroundPhoto(String groundId, int slot, Uint8List image);
 
   Future<void> removeGroundPhoto(String groundId, int slot);
+
+  /// Removes every photo, logo and ground photo the signed-in account
+  /// uploaded, when it is being deleted.
+  Future<void> removeAllMine();
 }
 
 class HttpPhotoStore implements PhotoStore {
@@ -101,6 +105,9 @@ class HttpPhotoStore implements PhotoStore {
   @override
   Future<void> removeGroundPhoto(String groundId, int slot) async =>
       _send('DELETE', '/v1/ground-photo/$groundId/$slot', null);
+
+  @override
+  Future<void> removeAllMine() async => _send('DELETE', '/v1/account', null);
 
   Future<Map<String, Object?>> _send(String method, String path, Uint8List? image) async {
     final token = await _accounts.idToken();

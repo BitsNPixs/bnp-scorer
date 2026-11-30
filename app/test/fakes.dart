@@ -7,6 +7,7 @@ import 'package:bnp_scorer/data/app_links.dart';
 import 'package:bnp_scorer/data/cloud_cups.dart';
 import 'package:bnp_scorer/data/cloud_matches.dart';
 import 'package:bnp_scorer/data/cloud_teams.dart';
+import 'package:bnp_scorer/data/account_deletion.dart';
 import 'package:bnp_scorer/data/external_links.dart';
 import 'package:bnp_scorer/data/grounds.dart';
 import 'package:bnp_scorer/data/device_contacts.dart';
@@ -674,6 +675,17 @@ class FakePhotoStore implements PhotoStore {
 
   final groundPhotos = <String, Uint8List>{};
 
+  bool removedAll = false;
+
+  @override
+  Future<void> removeAllMine() async {
+    _check();
+    removedAll = true;
+    avatar = null;
+    logos.clear();
+    groundPhotos.clear();
+  }
+
   @override
   Future<String> uploadGroundPhoto(String groundId, int slot, Uint8List image) async {
     _check();
@@ -895,5 +907,20 @@ class FakeLinks implements ExternalLinks {
   Future<bool> open(Uri link) async {
     opened.add(link);
     return works;
+  }
+}
+
+/// Account deletion that records the call, or fails like the network.
+class FakeAccountDeletion implements AccountDeletion {
+  FakeAccountDeletion(this.accounts);
+
+  final FakeAccounts accounts;
+  int calls = 0;
+  bool fail = false;
+
+  @override
+  Future<void> deleteMyAccount() async {
+    calls++;
+    if (fail) throw const AccountDeletionException('Could not reach BNP Scorer. Check your connection and try again.');
   }
 }

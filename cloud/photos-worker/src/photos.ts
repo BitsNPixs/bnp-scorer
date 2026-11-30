@@ -15,11 +15,13 @@ export type Route =
   | { kind: "avatar"; method: "PUT" | "DELETE" }
   | { kind: "teamLogo"; method: "PUT" | "DELETE"; teamId: string }
   | { kind: "groundPhoto"; method: "PUT" | "DELETE"; groundId: string; slot: number }
+  | { kind: "account" }
   | { kind: "image"; key: string }
   | { kind: "notFound" };
 
 /** Reads the path and method. Image keys are only ever ones this service writes. */
 export function route(method: string, pathname: string): Route {
+  if (pathname === "/v1/account" && method === "DELETE") return { kind: "account" };
   if (pathname === "/v1/avatar" && (method === "PUT" || method === "DELETE")) {
     return { kind: "avatar", method };
   }
@@ -45,6 +47,9 @@ export const teamLogoKey = (uid: string, teamId: string) => `teams/${uid}/${team
 
 /** Where a ground's photo lives: under the account that added it, by slot. */
 export const groundPhotoKey = (uid: string, groundId: string, slot: number) => `grounds/${uid}/${groundId}-${slot}.img`;
+
+/** Where everything an account uploaded lives: its photo, logos and ground photos. */
+export const accountPrefixes = (uid: string) => [avatarKey(uid), `teams/${uid}/`, `grounds/${uid}/`];
 
 /** A Firebase uid as used in keys; anything else is refused. */
 export const safeUid = (uid: string) => /^[A-Za-z0-9]{1,128}$/.test(uid);

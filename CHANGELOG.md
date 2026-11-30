@@ -3,6 +3,18 @@
 ## Unreleased
 
 ### Added
+- Delete my account, in Settings › My account (Google Play requires it).
+  The screen says plainly what goes (sign-in, player profile and photo,
+  mobile number, shared teams and grounds with their photos, schedules,
+  alerts) and what stays (published matches and tournaments, which keep
+  the players' careers but say "A scorer" / "An organiser", owner's
+  decision; everything on the phone), and asks for DELETE to be typed. The
+  photos service removes every upload of the account (`DELETE /v1/account`),
+  then the callable Function `deleteMyAccount` does the rest with admin
+  rights and deletes the sign-in last, so a failure can be run again.
+  **Deploy the Functions, the photos Worker and the Firestore indexes**
+  (`firebase deploy --only functions,firestore:indexes`, `npx wrangler
+  deploy`). Privacy policy and Data safety answers updated.
 - Alerts for **My teams** and **My tournaments** now arrive (they were
   switches that sent nothing). My teams: a captain hears "Ravi wants to join
   Lions"; a player hears "You're in Lions" when added to a team (not when a

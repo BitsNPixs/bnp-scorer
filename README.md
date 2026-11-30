@@ -274,8 +274,9 @@ matches"; registered players: docs/PLAYER_PROFILES.md.
   `publicScorerName`). `site/privacy.html` says so; update it before a build
   that publishes anything new reaches testers.
 - **Play Data safety answers** (for the cloud build): data is collected, all of
-  it optional (only when signed in), encrypted in transit, and deletable on
-  request (an account made with a mobile number has no email: its name is
+  it optional (only when signed in), encrypted in transit, and deletable in
+  the app (Settings › My account › Delete my account, which keeps published
+  matches without the name) or on request (an account made with a mobile number has no email: its name is
   the one typed). Photos and videos > Photos: only a profile photo the
   player chooses to add (app functionality; shown publicly on their profile).
   Collected: Personal info > Name, Email address, User IDs and Phone

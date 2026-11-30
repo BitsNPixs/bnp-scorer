@@ -2,11 +2,13 @@
 // scorer's phone sends nothing extra and nobody can fake a notification.
 // Deploy from the repo root: firebase deploy --only functions (README "Push").
 import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { logger } from "firebase-functions";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import {
   addedNotice,
@@ -20,7 +22,8 @@ import {
   peopleOfFixture,
   type TeamDoc,
 } from "./activity.js";
-import { cloudMessaging, cupsWithMatch, firestoreDevices, firestorePeople } from "./adapters.js";
+import { deleteAccount } from "./account.js";
+import { cloudMessaging, cupsWithMatch, firestoreAccounts, firestoreDevices, firestorePeople } from "./adapters.js";
 import { asksForTest, type DeviceDoc, newHighlight, sendHighlight, sendToDevices, sendToUsers, testNotice } from "./push.js";
 
 initializeApp();
@@ -131,3 +134,16 @@ export const cupFixtures = onDocumentWritten("tournaments/{tournamentId}", async
   }
 });
 
+
+/**
+ * Settings › My account › Delete my account. Called by the signed-in app
+ * (after it removed the account's photos): deletes the account and what it
+ * owns, keeping its matches and cups without its name (account.ts).
+ */
+export const deleteMyAccount = onCall({ timeoutSeconds: 300 }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in again, then delete.");
+  const done = await deleteAccount(firestoreAccounts(getFirestore(), getAuth()), uid);
+  logger.info("account deleted", done);
+  return { deleted: true };
+});

@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'data/account_deletion.dart';
 import 'data/accounts.dart';
 import 'data/app_settings.dart';
 import 'data/backfill.dart';
@@ -53,6 +54,12 @@ Future<void> main() async {
   final players = hasCloud ? FirestorePlayerDirectory(FirebaseFirestore.instance) : null;
   final cloudTeams = hasCloud ? FirestoreCloudTeams(FirebaseFirestore.instance) : null;
   final grounds = hasCloud ? FirestoreCloudGrounds(FirebaseFirestore.instance) : null;
+  final deletion = hasCloud
+      ? HttpAccountDeletion(
+          accounts,
+          functionsBase: 'https://asia-south1-${Firebase.app().options.projectId}.cloudfunctions.net',
+        )
+      : null;
   final photos = hasCloud && photosBaseUrl.isNotEmpty ? HttpPhotoStore(accounts) : null;
   // Push on Android only for now: iOS needs an APNs key (the paid Apple
   // developer account) before Firebase can reach it.
@@ -96,6 +103,7 @@ Future<void> main() async {
         playerDirectoryProvider.overrideWithValue(players),
         cloudTeamsProvider.overrideWithValue(cloudTeams),
         cloudGroundsProvider.overrideWithValue(grounds),
+        accountDeletionProvider.overrideWithValue(deletion),
         photoStoreProvider.overrideWithValue(photos),
         teamSharingProvider.overrideWithValue(syncingTeams),
         matchRepositoryProvider.overrideWithValue(repository),

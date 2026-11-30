@@ -20,6 +20,16 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Delete my account (2026-11-30), a release blocker cleared in code:**
+  Settings › My account › Delete my account (`DeleteAccountScreen`), the
+  photos Worker's `DELETE /v1/account`, and the callable Function
+  `deleteMyAccount` (`cloud/functions/src/account.ts`, tested). Owner's
+  call: published matches and tournaments stay, anonymised ("A scorer").
+  624 app, 23 Functions, 10 Worker tests pass. **Needs deploying:**
+  `firebase deploy --only functions,firestore:indexes` and `npx wrangler
+  deploy` in `cloud/photos-worker`; not tried against the real cloud. Still
+  before Play: a private contact for privacy requests (the policy's
+  "Contact"), the Data safety form, version and signing.
 - **Alerts stages 4 and 5 done in code (2026-11-30):** My teams (join
   request to the captain, "You're in" to an added player) and My
   tournaments (fixture set or moved, cup results) are sent by new Functions
@@ -439,6 +449,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Tab bar pill | `PillTabIndicator` (`theme/app_theme.dart`), set in both themes |
 | Stat text (`+1.25`, `48*`, `3/16`) | `decimal`, `signedDecimal`, `highScoreText`, `bestBowlingText` (`ui/format.dart`) |
 | JSON documents in prefs | `LocalDocuments` (`data/local_documents.dart`) |
+| Delete the account | `AccountDeletion`, `HttpAccountDeletion`, `AccountDeletionException` (`data/account_deletion.dart`), `accountDeletionProvider`, `DeleteAccountScreen` (`screens/settings_screen.dart`), `PhotoStore.removeAllMine`; Function `deleteMyAccount`; `FakeAccountDeletion` in tests |
 | Sign-in, the scorer | `Accounts` (Google, or a mobile number with `requestPhoneCode`/`confirmPhone`, `setName`, `linkGoogle`), `Scorer`, `accountsProvider`, `scorerProvider` (`data/accounts.dart`); `FakeAccounts` in tests |
 | Published matches | `CloudMatches`, `PublishedMatch`, `parsePublishedMatch` (`data/cloud_matches.dart`), `SyncingMatchRepository`, `publisherOf`, `sendInBackground`, `cloudMatchesProvider`, `publicMatchesProvider`, `publishedMatchProvider`; `FakeCloudMatches` in tests |
 | Published tournaments and friendlies | `CloudCups`, `PublishedTournament`, `PublishedSchedule` (`data/cloud_cups.dart`), `SyncingTournamentRepository`, `SyncingScheduleRepository` (`data/syncing_cups.dart`), `cloudCupsProvider`, `publicTournamentsProvider`, `publicUpcomingProvider`, `publicTournamentProgressProvider`; `FakeCloudCups` in tests |

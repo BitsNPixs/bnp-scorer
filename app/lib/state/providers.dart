@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:match_view/match_view.dart' show MatchNow, matchNow;
 
+import '../data/account_deletion.dart';
 import '../data/accounts.dart';
 import '../data/app_links.dart';
 import '../data/app_settings.dart';
@@ -146,6 +147,9 @@ final myProfileProvider = FutureProvider.autoDispose<PlayerProfile?>(
 
 /// Shared teams and join requests. Null without the cloud.
 final cloudTeamsProvider = Provider<CloudTeams?>((ref) => null);
+
+/// Deletes the signed-in account in the cloud. Null without the cloud.
+final accountDeletionProvider = Provider<AccountDeletion?>((ref) => null);
 
 /// Opens links in other apps. Override it in tests.
 final externalLinksProvider = Provider<ExternalLinks>((ref) => const PlatformExternalLinks());

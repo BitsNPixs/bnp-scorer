@@ -1,6 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-import { MAX_BYTES, avatarKey, groundPhotoKey, imageType, json, route, safeUid, teamLogoKey } from "./photos";
+import { MAX_BYTES, accountPrefixes, avatarKey, groundPhotoKey, imageType, json, route, safeUid, teamLogoKey } from "./photos";
 
 /** Google's public keys for Firebase ID tokens. Cached by jose per isolate. */
 const firebaseKeys = createRemoteJWKSet(
@@ -46,6 +46,21 @@ export async function handle(request: Request, env: Env, verify: Verify): Promis
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const uid = token ? await verify(token, env.FIREBASE_PROJECT_ID) : null;
   if (uid === null || !safeUid(uid)) return json(401, { error: "Sign in again." });
+
+  if (target.kind === "account") {
+    // Deleting an account: every photo, logo and ground photo it uploaded.
+    let removed = 0;
+    for (const prefix of accountPrefixes(uid)) {
+      let cursor: string | undefined;
+      do {
+        const page = await env.PHOTOS.list({ prefix, cursor });
+        if (page.objects.length > 0) await env.PHOTOS.delete(page.objects.map((o) => o.key));
+        removed += page.objects.length;
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+    }
+    return json(200, { removed });
+  }
 
   const key =
     target.kind === "avatar"

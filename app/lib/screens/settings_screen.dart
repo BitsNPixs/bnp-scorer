@@ -3,13 +3,16 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/account_deletion.dart';
 import '../data/accounts.dart';
 import '../data/app_info.dart';
 import '../data/error_log.dart';
 import '../data/phone_numbers.dart';
+import '../data/photo_store.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../ui/feedback.dart';
+import '../ui/inputs.dart';
 import '../widgets/avatars.dart';
 import '../widgets/phone_link_sheet.dart';
 import '../widgets/push_settings.dart';
@@ -649,10 +652,137 @@ class AccountScreen extends ConsumerWidget {
                       trailing: const SizedBox.shrink(),
                       onTap: () => _signOut(context, ref),
                     ),
+                    if (ref.watch(accountDeletionProvider) != null)
+                      _Row(
+                        icon: Icons.delete_forever_rounded,
+                        title: 'Delete my account',
+                        subtitle: 'Remove your account and what you shared',
+                        color: AppColors.wicket,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => const DeleteAccountScreen()),
+                        ),
+                      ),
                   ],
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// Deletes the signed-in account, after saying plainly what goes and what
+/// stays and asking the player to type DELETE.
+class DeleteAccountScreen extends ConsumerStatefulWidget {
+  const DeleteAccountScreen({super.key});
+
+  /// What the player types to confirm.
+  static const word = 'DELETE';
+
+  @override
+  ConsumerState<DeleteAccountScreen> createState() => _DeleteAccountScreenState();
+}
+
+class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
+  final _confirm = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _confirm.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      // Photos first, while the account can still prove it is theirs.
+      await ref.read(photoStoreProvider)?.removeAllMine();
+      // This phone stops getting the account's notifications.
+      await ref.read(pushRegistrationProvider).forget();
+      await ref.read(accountDeletionProvider)!.deleteMyAccount();
+      await ref.read(accountsProvider).signOut();
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      final message = switch (e) {
+        AccountDeletionException(:final message) => message,
+        PhotoException(:final message) => message,
+        _ => 'Could not delete the account: $e',
+      };
+      showMessage(context, message, isError: true);
+      return;
+    }
+    navigator.popUntil((route) => route.isFirst);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Your account is deleted. The matches on this phone stay here.')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final ready = _confirm.text.trim().toUpperCase() == DeleteAccountScreen.word && !_busy;
+    Widget point(IconData icon, String words, {Color? color}) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 20, color: color),
+              const SizedBox(width: 10),
+              Expanded(child: Text(words, style: text.bodyMedium)),
+            ],
+          ),
+        );
+    return Scaffold(
+      appBar: AppBar(title: const Text('Delete my account')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          const SectionLabel('This is removed for good'),
+          const SizedBox(height: 10),
+          point(Icons.close_rounded, 'Your sign-in, your player profile and its photo, and your mobile number',
+              color: AppColors.wicket),
+          point(Icons.close_rounded, 'The teams and grounds you shared, with their logos and photos',
+              color: AppColors.wicket),
+          point(Icons.close_rounded, 'Your scheduled matches and alerts', color: AppColors.wicket),
+          const SizedBox(height: 8),
+          const SectionLabel('This stays'),
+          const SizedBox(height: 10),
+          point(Icons.check_rounded,
+              'The matches and tournaments you scored stay public for the players in them, but say "A scorer" '
+              'instead of your name',
+              color: AppColors.neonDeep),
+          point(Icons.check_rounded, 'Everything on this phone: you can still score here without an account',
+              color: AppColors.neonDeep),
+          const SizedBox(height: 12),
+          Text('Type ${DeleteAccountScreen.word} to confirm.', style: text.titleSmall),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('delete-confirm'),
+            controller: _confirm,
+            textCapitalization: TextCapitalization.characters,
+            decoration: fieldDecoration(context, DeleteAccountScreen.word),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.wicket, foregroundColor: Colors.white),
+            onPressed: ready ? _delete : null,
+            child: Text(_busy ? 'Deleting…' : 'Delete my account forever'),
+          ),
+        ),
+      ),
     );
   }
 }

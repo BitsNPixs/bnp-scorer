@@ -15,8 +15,12 @@ function fakeBucket() {
     async put(key: string, bytes: Uint8Array, options: { httpMetadata: { contentType: string } }) {
       objects.set(key, { bytes, type: options.httpMetadata.contentType });
     },
-    async delete(key: string) {
-      objects.delete(key);
+    async delete(keys: string | string[]) {
+      for (const key of Array.isArray(keys) ? keys : [keys]) objects.delete(key);
+    },
+    async list(options: { prefix: string }) {
+      const found = [...objects.keys()].filter((k) => k.startsWith(options.prefix));
+      return { objects: found.map((key) => ({ key })), truncated: false };
     },
     async get(key: string) {
       const found = objects.get(key);
@@ -135,6 +139,20 @@ describe("uploads", () => {
     expect((await send("PUT", "/v1/avatar", { token: "token-u1", body: new Uint8Array(MAX_BYTES + 1) })).status).toBe(413);
     expect((await send("PUT", "/v1/avatar", { token: "token-u1" })).status).toBe(411);
     expect(bucket.objects.size).toBe(0);
+  });
+
+  it("deleting an account removes everything it uploaded, and nobody else's", async () => {
+    const { send, bucket } = setup();
+    await send("PUT", "/v1/avatar", { token: "token-u1", body: JPEG });
+    await send("PUT", "/v1/team-logo/t9", { token: "token-u1", body: PNG });
+    await send("PUT", "/v1/ground-photo/g7/0", { token: "token-u1", body: JPEG });
+    await send("PUT", "/v1/avatar", { token: "token-u2", body: JPEG });
+    await send("PUT", "/v1/avatar", { token: "token-u10", body: JPEG });
+    expect((await send("DELETE", "/v1/account")).status).toBe(401);
+    const res = await send("DELETE", "/v1/account", { token: "token-u1" });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { removed: number }).removed).toBe(3);
+    expect([...bucket.objects.keys()].sort()).toEqual(["avatars/u10.img", "avatars/u2.img"]);
   });
 
   it("remove only the caller's own photo", async () => {

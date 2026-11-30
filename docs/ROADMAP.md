@@ -26,39 +26,43 @@
 | Photos | — | Cloudflare R2 behind a Worker (`cloud/photos-worker`), image_picker | Owner's choice; free downloads, and the app holds no keys |
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
-## Next, in order (as of 2026-11-21, end of day)
-0. **Finish and release beta.7 (registered players):** everything is built
-   and on the owner's phone (`docs/PLAYER_PROFILES.md`). Owner first: paste
-   the current `firestore.rules` (photo and logo checks), and remove the real
-   number from Firebase's test numbers before testers. Then a two-phone try:
-   sign in with a number on phone B, add that player by number on phone A,
-   share a team invite and join it from phone B, set a team logo, score a
-   match and see it on the player's profile on both phones. Then push, cut
-   the GitHub Release and update the site.
-1. **Before photos go wide:** a way to report a photo, and a BNP domain in
-   front of the photos Worker (its workers.dev name comes from another
-   project on the same Cloudflare account).
-2. **Two-phone try of beta.6 on the real Firestore:** on the owner's phone,
-   signed in, create a knockout cup with a date, add prizes, a fee and a
-   payment, and "Schedule for later" a friendly. On a second phone, check
-   Everyone > Upcoming and Cups, open the cup (bracket and prize shown, no
-   payments, no edit), and watch a fixture played. If something is missing,
-   read the documents with the Firestore REST API (public read) and compare.
-3. **Check on a phone what is only tested in renders:** AGENTS.md "Current
-   status" lists it (cups, bracket, prizes tab, upcoming sheet, WhatsApp invite,
-   scorecard sharing, charts, Super Overs, the new launcher icon and splash,
-   and squad import: paste a real WhatsApp team list, import a sheet filled
-   from the shared template, and check Sheets or Excel opens the shared file).
-4. **Before the Play Store:** in-app "Delete my account" (removes the scorer's
-   published matches, tournaments, schedules, shared teams, photos, phone
-   link and number lookup, then the Firebase user) and a
-   web page for the same request; a private privacy contact (a role address
-   such as privacy@, the owner's call); the Data safety form (answers in README
-   "Cloud"); the $25 account and a closed test with about 12 testers for 14
-   days.
-5. **Cloud step 5:** teams in the cloud are done as shared teams with invites
-   (docs/PLAYER_PROFILES.md, release 4); handing a match to another scorer is
-   still to do.
+## Next, in order (as of 2026-11-30, end of day)
+Done since 2026-11-21: notifications stages 1-5 (Functions deployed), the
+public API and website match pages, New match's team picker, team search,
+the + Create sheet, Settings in plain words, Matches opening on live,
+Pavilion Grounds, and in-app account deletion (deployed, tried from an
+iPhone on 2026-11-30). The owner's Android phone (3b42d24c) and iPhone run
+the latest debug / Personal Team build. Commits after ace43e7 wait for the
+owner's push.
+
+0. **Owner:** push main (the privacy policy's deletion section goes live
+   with it).
+1. **Before the Play Store:**
+   - a private contact for privacy requests (a role address such as
+     privacy@, the owner's call) in `site/privacy.html` "Contact"; Play also
+     wants a web address for deletion requests: the policy's deletion
+     section plus that contact can serve, or add a small page;
+   - the Data safety form (answers in README "Data safety");
+   - version bump (`app/pubspec.yaml` and `data/app_info.dart` together)
+     and an upload-signed release build on the Windows machine (the key is
+     there); the $25 account and a closed test with about 12 testers for
+     14 days;
+   - moving the owner's phone back to an upload-signed build (backup,
+     uninstall, restore), since it now takes only Mac-debug-signed builds.
+2. **A way to review reports** (grounds reported from the app go to
+   `reports`, create-only): an admin page, website stage 6.
+3. **Two-phone tries still owed:** team search and linked copies across two
+   accounts, team and tournament alerts, cups and schedules on the real
+   Firestore, number sign-in, add by number, invites and joins.
+4. **Features, the owner picks the order:** Pavilion step 2 Scorers, step 3
+   Umpires (needs an umpire field on New match), step 4 Academies and Box
+   cricket & nets; cup details after CricHeroes' form (logo, town, ball
+   type; "Teams and cups" step 2); website stage 5 (the app reads the stored
+   copies); handing a match to another scorer; reviews and ratings later.
+5. **iOS:** the paid Apple account (APNs push, TestFlight), the iOS app
+   icon, Swift sides of the contact picker and join link.
+6. **Check on a phone what is only tested in renders:** AGENTS.md "Current
+   status" lists it.
 
 ## Pavilion (planned 2026-11-30)
 
@@ -384,9 +388,9 @@ Order of work:
    code on 2026-11-17 (brought forward, owner's call, so testers get live
    watching sooner; cups ship as beta.3). Still owed before the Play upload:
    - the Play Data safety form (answers in README "Cloud");
-   - an in-app "Delete my account" that removes the scorer's published matches
-     and the Firebase user, plus a web page for the same request: Play requires
-     both for apps with sign-in;
+   - an in-app "Delete my account" (done 2026-11-30: published matches are
+     kept, anonymised, owner's call) plus a web page for the same request:
+     Play requires both for apps with sign-in;
    - a private contact for privacy requests (a role address such as
      privacy@, not a personal email) in the policy instead of public GitHub
      issues.

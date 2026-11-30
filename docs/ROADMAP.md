@@ -60,6 +60,34 @@
    (docs/PLAYER_PROFILES.md, release 4); handing a match to another scorer is
    still to do.
 
+## Pavilion (planned 2026-11-30)
+
+A directory of cricket people and places, asked for by the owner after
+CricHeroes' "Community" screens. **The name is Pavilion** (owner's choice;
+"Community" is the competitor's word), shown with the plain line "Grounds,
+scorers, umpires near you". It lives in **Settings**, as a grid under the
+card at the top: the bottom bar stays as it is for quick access.
+
+Decided with the owner:
+- **Order:** 1 Grounds (register: name, town, address, pitch types,
+  facilities, photos, optional fees; its page shows matches played there,
+  and New match's ground field suggests registered grounds), 2 Scorers
+  (opt-in listing; "Matches scored" from published matches, so it cannot be
+  faked), 3 Umpires (needs an optional Umpires field on New match first),
+  4 Academies and Box cricket & nets (plain listings). Later: Organisers from
+  published cups. Skipped: commentators and streamers (nothing in the app
+  backs them).
+- **Numbers from real matches**, never made-up points.
+- **Contact:** a WhatsApp / Call button shown only with the lister's
+  consent; never a number written out in lists. No in-app chat.
+- **Report and remove:** every listing has Report, and its owner can delete
+  it (needed for Google Play before release).
+- **Privacy policy and Data safety** updated with each listing type.
+- **Reviews and ratings:** later, by the owner's call.
+- Search by town reuses the team search words (`searchTokensOf`).
+- Each step starts with a real-font mockup the owner approves, in words any
+  phone user follows.
+
 ## Teams and cups (planned 2026-11-30)
 
 Asked by the owner after comparing with CricHeroes: a team added by one

@@ -21,13 +21,13 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 
 ## Current status (keep this section up to date)
 - **Settings tidied, Matches opens on live (2026-11-30).** Owner's call:
-  keep the bottom bar, put new things (Community, next) in Settings, and
+  keep the bottom bar, put new things (the Pavilion, next) in Settings, and
   first organise what is there in words any phone user follows. Settings is
   now a full screen (`screens/settings_screen.dart`): a card that sells
   signing in or shows you, then Settings / Your data / Help rows opening
   their own pages, approved from a mockup. Matches opens on Everyone, live
   matches first, unless a match on this phone is live. 595 app tests pass;
-  seen in real-font renders, not on a phone. Next: Community in Settings,
+  seen in real-font renders, not on a phone. Next: the Pavilion in Settings (docs/ROADMAP.md "Pavilion"),
   starting with Grounds (docs/ROADMAP.md "Teams and cups" and the owner's
   CricHeroes references).
 - **Find any team (2026-11-30), step 1 of 3 of "Teams and cups"

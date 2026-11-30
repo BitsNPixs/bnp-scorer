@@ -907,4 +907,36 @@ void main() {
       expect(MatchSetup.fromJson(setup().toJson()).groundId, isNull);
     });
   });
+
+  group('umpires on a match', () {
+    MatchSetup setup({List<Umpire> umpires = const []}) => MatchSetup(
+          id: 'm',
+          teamA: Team(id: 'a', name: 'A', players: const [Player(id: 'a1', name: 'A1'), Player(id: 'a2', name: 'A2')]),
+          teamB: Team(id: 'b', name: 'B', players: const [Player(id: 'b1', name: 'B1'), Player(id: 'b2', name: 'B2')]),
+          rules: MatchRules(oversPerInnings: 5),
+          tossWinnerId: 'a',
+          tossDecision: TossDecision.bat,
+          umpires: umpires,
+        );
+
+    test('a listed umpire and a typed name survive a round trip', () {
+      final back = MatchSetup.fromJson(
+        setup(umpires: const [Umpire(name: 'Rahul Nair', uid: 'u1'), Umpire(name: 'Suresh P')]).toJson(),
+      );
+      expect([for (final u in back.umpires) u.name], ['Rahul Nair', 'Suresh P']);
+      expect(back.umpires.first.uid, 'u1');
+      expect(back.umpires.last.uid, isNull);
+      expect(back.umpireIds, ['u1'], reason: 'only listed umpires are found by id');
+    });
+
+    test('a match without umpires is stored exactly as before', () {
+      expect(setup().toJson().containsKey('umpires'), isFalse);
+      expect(MatchSetup.fromJson(setup().toJson()).umpires, isEmpty);
+      expect(setup().umpireIds, isEmpty);
+    });
+
+    test('a typed name is stored without an account id', () {
+      expect(const Umpire(name: 'Suresh P').toJson(), {'name': 'Suresh P'});
+    });
+  });
 }

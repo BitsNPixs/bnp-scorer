@@ -19,7 +19,7 @@ import '../data/device_files.dart';
 import '../data/error_log.dart';
 import '../data/external_links.dart';
 import '../data/grounds.dart';
-import '../data/scorers.dart';
+import '../data/pavilion_people.dart';
 import '../data/match_record.dart';
 import '../data/match_repository.dart';
 import '../data/photo_store.dart';
@@ -158,8 +158,8 @@ final externalLinksProvider = Provider<ExternalLinks>((ref) => const PlatformExt
 /// The Pavilion's grounds. Null without the cloud.
 final cloudGroundsProvider = Provider<CloudGrounds?>((ref) => null);
 
-/// The Pavilion's scorers. Null without the cloud.
-final cloudScorersProvider = Provider<CloudScorers?>((ref) => null);
+/// The Pavilion's scorers and umpires. Null without the cloud.
+final cloudPeopleProvider = Provider<CloudPeople?>((ref) => null);
 
 /// Sharing a saved team's invite. `main()` points it at the same
 /// `SyncingTeamRepository` as [teamRepositoryProvider]; null without the cloud.
@@ -518,36 +518,51 @@ final groundSearchProvider = FutureProvider.autoDispose.family<List<Ground>, Str
   retry: _noRetry,
 );
 
-/// A listed scorer's published matches, by their account id, for their page.
-final scorerMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, String>(
-  (ref, uid) => _findMatches(
+/// Someone in the Pavilion, by role and account id.
+typedef PersonKey = (PavilionRole role, String uid);
+
+/// A listed person's published matches, for their page: the matches a
+/// scorer published, or the matches that name an umpire.
+final personMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, PersonKey>(
+  (ref, key) => _findMatches(
     ref,
     // Matches on this phone are found through the cloud like everyone's, so
     // the page shows only what anyone can check.
     onPhone: (_) => false,
-    published: (cloud) => cloud.byOwner(uid),
-    what: 'scorer $uid',
+    published: (cloud) => switch (key.$1) {
+      PavilionRole.scorer => cloud.byOwner(key.$2),
+      PavilionRole.umpire => cloud.byUmpire(key.$2),
+    },
+    what: '${key.$1.person} ${key.$2}',
   ),
   retry: _noRetry,
 );
 
-/// How many matches a scorer has published; null without the cloud.
-final matchesScoredProvider = FutureProvider.autoDispose.family<int?, String>(
-  (ref, uid) async => ref.watch(cloudMatchesProvider)?.countByOwner(uid),
+/// How many published matches a person scored or umpired, before any they
+/// hid; null without the cloud.
+final matchesDoneProvider = FutureProvider.autoDispose.family<int?, PersonKey>(
+  (ref, key) async {
+    final cloud = ref.watch(cloudMatchesProvider);
+    if (cloud == null) return null;
+    return switch (key.$1) {
+      PavilionRole.scorer => cloud.countByOwner(key.$2),
+      PavilionRole.umpire => cloud.countByUmpire(key.$2),
+    };
+  },
   retry: _noRetry,
 );
 
-/// Scorers whose name, town or places start the words typed; the newest when
-/// nothing is typed. Empty without the cloud; an error offline.
-final scorerSearchProvider = FutureProvider.autoDispose.family<List<ScorerListing>, String>(
-  (ref, query) async => await ref.watch(cloudScorersProvider)?.search(query) ?? const [],
+/// People of a role whose name, town or places start the words typed; the
+/// newest when nothing is typed. Empty without the cloud; an error offline.
+final peopleSearchProvider = FutureProvider.autoDispose.family<List<PersonListing>, (PavilionRole, String)>(
+  (ref, key) async => await ref.watch(cloudPeopleProvider)?.search(key.$1, key.$2) ?? const [],
   retry: _noRetry,
 );
 
-/// One scorer's listing, read again after they change it. Null when there
+/// One person's listing, read again after they change it. Null when there
 /// is none.
-final scorerListingProvider = FutureProvider.autoDispose.family<ScorerListing?, String>(
-  (ref, uid) async => ref.watch(cloudScorersProvider)?.byUid(uid),
+final personListingProvider = FutureProvider.autoDispose.family<PersonListing?, PersonKey>(
+  (ref, key) async => ref.watch(cloudPeopleProvider)?.byUid(key.$1, key.$2),
   retry: _noRetry,
 );
 

@@ -21,7 +21,7 @@ import 'data/demo_data.dart';
 import 'data/device_notifications.dart';
 import 'data/error_log.dart';
 import 'data/grounds.dart';
-import 'data/scorers.dart';
+import 'data/pavilion_people.dart';
 import 'data/local_match_repository.dart';
 import 'data/local_team_repository.dart';
 import 'data/match_repository.dart';
@@ -55,7 +55,7 @@ Future<void> main() async {
   final players = hasCloud ? FirestorePlayerDirectory(FirebaseFirestore.instance) : null;
   final cloudTeams = hasCloud ? FirestoreCloudTeams(FirebaseFirestore.instance) : null;
   final grounds = hasCloud ? FirestoreCloudGrounds(FirebaseFirestore.instance) : null;
-  final scorers = hasCloud ? FirestoreCloudScorers(FirebaseFirestore.instance) : null;
+  final people = hasCloud ? FirestoreCloudPeople(FirebaseFirestore.instance) : null;
   final deletion = hasCloud
       ? HttpAccountDeletion(
           accounts,
@@ -105,7 +105,7 @@ Future<void> main() async {
         playerDirectoryProvider.overrideWithValue(players),
         cloudTeamsProvider.overrideWithValue(cloudTeams),
         cloudGroundsProvider.overrideWithValue(grounds),
-        cloudScorersProvider.overrideWithValue(scorers),
+        cloudPeopleProvider.overrideWithValue(people),
         accountDeletionProvider.overrideWithValue(deletion),
         photoStoreProvider.overrideWithValue(photos),
         teamSharingProvider.overrideWithValue(syncingTeams),

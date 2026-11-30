@@ -33,6 +33,13 @@ function chase(extra) {
   }, extra);
 }
 
+test('umpiresLine names who umpired, or nothing', () => {
+  assert.equal(h.umpiresLine({ umpires: ['Rahul Nair', 'Suresh P'] }), 'Rahul Nair, Suresh P');
+  assert.equal(h.umpiresLine({ umpires: [] }), null);
+  assert.equal(h.umpiresLine({}), null, 'copies made before umpires existed');
+  assert.equal(h.umpiresLine({ umpires: [' ', null] }), null);
+});
+
 test('only a real match id is taken from the address', () => {
   assert.equal(h.matchIdFrom('?id=hoduxmluoisrh0u9'), 'hoduxmluoisrh0u9');
   assert.equal(h.matchIdFrom('?x=1&id=a_b-9'), 'a_b-9');

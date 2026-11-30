@@ -19,7 +19,7 @@ import 'package:bnp_scorer/data/push_messages.dart';
 import 'package:bnp_scorer/data/match_repository.dart';
 import 'package:bnp_scorer/data/photo_store.dart';
 import 'package:bnp_scorer/data/scheduled_match.dart';
-import 'package:bnp_scorer/data/scorers.dart';
+import 'package:bnp_scorer/data/pavilion_people.dart';
 import 'package:bnp_scorer/data/team_repository.dart';
 import 'package:bnp_scorer/data/tournament_repository.dart';
 import 'package:bnp_scorer/state/reminders.dart';
@@ -339,6 +339,21 @@ class FakeCloudMatches implements CloudMatches {
   Future<int> countByOwner(String uid) async {
     if (failReads) throw StateError('No connection');
     return owners.entries.where((e) => published.containsKey(e.key) && e.value.uid == uid).length;
+  }
+
+  @override
+  Future<List<PublishedMatch>> byUmpire(String uid, {int limit = 100}) async {
+    if (failReads) throw StateError('No connection');
+    return [
+      for (final record in published.values)
+        if (record.setup.umpireIds.contains(uid)) _published(record.id),
+    ].take(limit).toList();
+  }
+
+  @override
+  Future<int> countByUmpire(String uid) async {
+    if (failReads) throw StateError('No connection');
+    return published.values.where((r) => r.setup.umpireIds.contains(uid)).length;
   }
 
   @override
@@ -914,38 +929,42 @@ class FakeCloudGrounds implements CloudGrounds {
   }
 }
 
-class FakeCloudScorers implements CloudScorers {
-  final scorers = <String, ScorerListing>{};
+class FakeCloudPeople implements CloudPeople {
+  /// Listings by role, then account id.
+  final people = {for (final role in PavilionRole.values) role: <String, PersonListing>{}};
   bool offline = false;
+
+  Map<String, PersonListing> get scorers => people[PavilionRole.scorer]!;
+  Map<String, PersonListing> get umpires => people[PavilionRole.umpire]!;
 
   void _checkSignal() {
     if (offline) throw StateError('No connection');
   }
 
   @override
-  Future<void> save(ScorerListing listing) async {
+  Future<void> save(PersonListing listing) async {
     _checkSignal();
-    scorers[listing.uid] = listing;
+    people[listing.role]![listing.uid] = listing;
   }
 
   @override
-  Future<void> delete(String uid) async {
+  Future<void> delete(PavilionRole role, String uid) async {
     _checkSignal();
-    scorers.remove(uid);
+    people[role]!.remove(uid);
   }
 
   @override
-  Future<ScorerListing?> byUid(String uid) async {
+  Future<PersonListing?> byUid(PavilionRole role, String uid) async {
     _checkSignal();
-    return scorers[uid];
+    return people[role]![uid];
   }
 
   @override
-  Future<List<ScorerListing>> search(String query, {int limit = 30}) async {
+  Future<List<PersonListing>> search(PavilionRole role, String query, {int limit = 30}) async {
     _checkSignal();
     return [
-      for (final s in scorers.values.toList().reversed)
-        if (searchWords(query).isEmpty || tokensMatch(s.searchTokens, query)) s,
+      for (final p in people[role]!.values.toList().reversed)
+        if (searchWords(query).isEmpty || tokensMatch(p.searchTokens, query)) p,
     ].take(limit).toList();
   }
 }

@@ -179,12 +179,18 @@
     return isNaN(next) || isNaN(current) || next >= current;
   }
 
+  /** "Rahul Nair, Suresh P", or null when nobody was entered. */
+  function umpiresLine(match) {
+    var names = (match.umpires || []).filter(function (n) { return typeof n === 'string' && n.trim(); });
+    return names.length ? names.join(', ') : null;
+  }
+
   var helpers = {
     matchIdFrom: matchIdFrom, ago: ago, stateLabel: stateLabel, trustedLogo: trustedLogo,
     initials: initials, plural: plural, whereLine: whereLine, sides: sides, thisOver: thisOver,
     rowOf: rowOf, extrasText: extrasText, rate: rate, groupMatches: groupMatches,
     refreshMs: refreshMs, tabsOf: tabsOf, stateOf: stateOf, viewFromCopy: viewFromCopy,
-    mayReplace: mayReplace,
+    mayReplace: mayReplace, umpiresLine: umpiresLine,
   };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = helpers;
@@ -375,6 +381,11 @@
     if (match.playerOfTheMatch) {
       hero.appendChild(el('p', 'potm', null, el('span', 'label', 'Player of the match'),
         el('strong', null, match.playerOfTheMatch.name)));
+    }
+    var umpires = umpiresLine(match);
+    if (umpires) {
+      hero.appendChild(el('p', 'potm', null,
+        el('span', 'label', (match.umpires.length === 1 ? 'Umpire' : 'Umpires')), el('strong', null, umpires)));
     }
     return hero;
   }

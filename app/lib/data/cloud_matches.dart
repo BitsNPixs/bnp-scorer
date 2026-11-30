@@ -68,6 +68,12 @@ abstract interface class CloudMatches {
   /// How many matches the account [uid] has published, counted by the cloud
   /// without reading them.
   Future<int> countByOwner(String uid);
+
+  /// Published matches that name the listed umpire [uid], up to [limit].
+  Future<List<PublishedMatch>> byUmpire(String uid, {int limit = 100});
+
+  /// How many published matches name the listed umpire [uid].
+  Future<int> countByUmpire(String uid);
 }
 
 /// Everyone picked in the match, both sides: the `playerIds` field of a
@@ -94,6 +100,7 @@ class FirestoreCloudMatches implements CloudMatches {
         'playerIds': matchPlayerIds(record.setup),
         'teamIds': [record.setup.teamA.id, record.setup.teamB.id],
         'groundId': ?record.setup.groundId,
+        if (record.setup.umpireIds.isNotEmpty) 'umpireIds': record.setup.umpireIds,
         'highlight': ?highlight?.toJson(),
         'ownerUid': owner.uid,
         'ownerName': owner.name,
@@ -147,6 +154,18 @@ class FirestoreCloudMatches implements CloudMatches {
   @override
   Future<int> countByOwner(String uid) async {
     final counted = await _matches.where('ownerUid', isEqualTo: uid).count().get();
+    return counted.count ?? 0;
+  }
+
+  @override
+  Future<List<PublishedMatch>> byUmpire(String uid, {int limit = 100}) async {
+    final query = await _matches.where('umpireIds', arrayContains: uid).limit(limit).get();
+    return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
+  }
+
+  @override
+  Future<int> countByUmpire(String uid) async {
+    final counted = await _matches.where('umpireIds', arrayContains: uid).count().get();
     return counted.count ?? 0;
   }
 

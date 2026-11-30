@@ -46,6 +46,13 @@ service cloud.firestore {
           && h.body is string && h.body.size() <= 200);
     }
 
+    // The listed umpires a scorer picked on New match, for finding the
+    // matches an umpire umpired. Optional; at most two.
+    function umpireIdsOk() {
+      return !('umpireIds' in request.resource.data)
+        || (request.resource.data.umpireIds is list && request.resource.data.umpireIds.size() <= 2);
+    }
+
     match /matches/{matchId} {
       allow read: if true;
 
@@ -53,12 +60,14 @@ service cloud.firestore {
         && request.resource.data.setup.id == matchId
         && request.resource.data.events is list
         && playerIdsOk()
+        && umpireIdsOk()
         && highlightOk();
 
       allow update: if changesOwn()
         && request.resource.data.setup.id == matchId
         && request.resource.data.events is list
         && playerIdsOk()
+        && umpireIdsOk()
         && highlightOk();
 
       allow delete: if deletesOwn();
@@ -268,9 +277,10 @@ service cloud.firestore {
       allow delete: if deletesOwn();
     }
 
-    // A scorer in the Pavilion: one listing per account, under its id. Their
-    // numbers are never stored: the app counts their published matches.
-    function scorerOk(data, uid) {
+    // A scorer or umpire in the Pavilion: one listing per account and role,
+    // under its id. Their numbers are never stored: the app counts published
+    // matches. An umpire may hide matches they did not umpire.
+    function personOk(data, uid) {
       return data.uid == uid && data.ownerUid == uid
         && data.name is string && data.name.size() > 0 && data.name.size() <= 60
         && data.town is string && data.town.size() > 0 && data.town.size() <= 60
@@ -280,13 +290,21 @@ service cloud.firestore {
         && (!('whatsApp' in data) || data.whatsApp == null
             || (data.whatsApp is string && data.whatsApp.matches('[+][0-9]{8,15}')))
         && photoOk(data)
+        && (!('hiddenMatchIds' in data) || (data.hiddenMatchIds is list && data.hiddenMatchIds.size() <= 200))
         && data.search is list && data.search.size() <= 160;
     }
 
     match /scorers/{uid} {
       allow read: if true;
-      allow create: if createsOwn() && scorerOk(request.resource.data, uid);
-      allow update: if changesOwn() && scorerOk(request.resource.data, uid);
+      allow create: if createsOwn() && personOk(request.resource.data, uid);
+      allow update: if changesOwn() && personOk(request.resource.data, uid);
+      allow delete: if deletesOwn();
+    }
+
+    match /umpires/{uid} {
+      allow read: if true;
+      allow create: if createsOwn() && personOk(request.resource.data, uid);
+      allow update: if changesOwn() && personOk(request.resource.data, uid);
       allow delete: if deletesOwn();
     }
 
@@ -296,7 +314,7 @@ service cloud.firestore {
       allow read, update, delete: if false;
       allow create: if request.auth != null
         && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.kind in ['ground', 'scorer']
+        && request.resource.data.kind in ['ground', 'scorer', 'umpire']
         && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 64
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 500
         && request.resource.data.keys().hasOnly(['kind', 'targetId', 'reason', 'reporterUid', 'createdAt']);

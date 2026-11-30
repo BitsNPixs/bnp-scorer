@@ -5,7 +5,7 @@ import 'package:match_view/match_view.dart';
 import 'package:test/test.dart';
 
 /// Lions v Tigers, three a side, one over each, Lions batting first.
-MatchSetup setup() => MatchSetup(
+MatchSetup setup({List<Umpire> umpires = const []}) => MatchSetup(
       id: 'm1',
       teamA: Team(
         id: 'a',
@@ -32,6 +32,7 @@ MatchSetup setup() => MatchSetup(
       tossWinnerId: 'a',
       tossDecision: TossDecision.bat,
       venue: 'Marina Ground',
+      umpires: umpires,
     );
 
 /// Records events the way the app does: each one checked by the engine.
@@ -272,6 +273,14 @@ void main() {
     expect(view['status'], 'No result');
     expect((view['result']! as Json)['kind'], 'noResult');
     expect(view['playerOfTheMatch'], isNull);
+  });
+
+  test('the view names who umpired, without their accounts', () {
+    final withUmpires = setup(umpires: const [Umpire(name: 'Rahul Nair', uid: 'u1'), Umpire(name: 'Suresh P')]);
+    final view = matchView(ScoringEngine.replay(withUmpires, const []));
+    expect(view['umpires'], ['Rahul Nair', 'Suresh P']);
+    expect(matchView(ScoringEngine.replay(setup(), const []))['umpires'], isEmpty);
+    expect(matchCard(ScoringEngine.replay(withUmpires, const [])).containsKey('umpires'), isFalse);
   });
 
   test('the view holds everything the card does', () {

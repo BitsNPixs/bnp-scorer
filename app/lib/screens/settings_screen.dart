@@ -7,6 +7,7 @@ import '../data/account_deletion.dart';
 import '../data/accounts.dart';
 import '../data/app_info.dart';
 import '../data/error_log.dart';
+import '../data/pavilion_people.dart';
 import '../data/phone_numbers.dart';
 import '../data/photo_store.dart';
 import '../state/providers.dart';
@@ -21,8 +22,8 @@ import '../widgets/scoring_sheets.dart';
 import '../widgets/surface_panel.dart';
 import 'backup_screen.dart';
 import 'grounds_screen.dart';
+import 'people_screen.dart';
 import 'player_profile_screen.dart';
-import 'scorers_screen.dart';
 
 /// Opens Settings, from the button at the top of Matches.
 Future<void> openSettings(BuildContext context) =>
@@ -146,7 +147,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// The Pavilion: cricket places and people near you. Grounds and Scorers work; the rest
+/// The Pavilion: cricket places and people near you. Grounds, Scorers and Umpires work; the rest
 /// say SOON until they are built (docs/ROADMAP.md "Pavilion").
 class _Pavilion extends StatelessWidget {
   const _Pavilion();
@@ -164,9 +165,18 @@ class _Pavilion extends StatelessWidget {
         icon: Icons.scoreboard_outlined,
         title: 'Scorers',
         subtitle: 'Find one, or list yourself',
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ScorersScreen())),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const PeopleScreen(role: PavilionRole.scorer)),
+        ),
       ),
-      const _PavilionTile(icon: Icons.sports_rounded, title: 'Umpires', subtitle: 'Hire an umpire'),
+      _PavilionTile(
+        icon: Icons.sports_rounded,
+        title: 'Umpires',
+        subtitle: 'Find one, or list yourself',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const PeopleScreen(role: PavilionRole.umpire)),
+        ),
+      ),
       const _PavilionTile(icon: Icons.school_rounded, title: 'Academies', subtitle: 'Coaching near you'),
       const _PavilionTile(icon: Icons.grid_on_rounded, title: 'Box cricket & nets', subtitle: 'Book a slot'),
     ];
@@ -758,7 +768,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               color: AppColors.wicket),
           point(Icons.close_rounded, 'The teams and grounds you shared, with their logos and photos',
               color: AppColors.wicket),
-          point(Icons.close_rounded, 'Your scorer listing, scheduled matches and alerts', color: AppColors.wicket),
+          point(Icons.close_rounded, 'Your scorer and umpire listings, scheduled matches and alerts', color: AppColors.wicket),
           const SizedBox(height: 8),
           const SectionLabel('This stays'),
           const SizedBox(height: 10),

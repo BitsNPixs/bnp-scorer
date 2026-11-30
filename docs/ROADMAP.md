@@ -54,9 +54,8 @@ owner's push.
 3. **Two-phone tries still owed:** team search and linked copies across two
    accounts, team and tournament alerts, cups and schedules on the real
    Firestore, number sign-in, add by number, invites and joins.
-4. **Features, the owner picks the order:** Pavilion step 3
-   Umpires (needs an umpire field on New match), step 4 Academies and Box
-   cricket & nets; cup details after CricHeroes' form (logo, town, ball
+4. **Features, the owner picks the order:** Pavilion step 4 Academies and
+   Box cricket & nets; cup details after CricHeroes' form (logo, town, ball
    type; "Teams and cups" step 2); website stage 5 (the app reads the stored
    copies); handing a match to another scorer; reviews and ratings later.
 5. **iOS:** the paid Apple account (APNs push, TestFlight), the iOS app
@@ -109,6 +108,13 @@ Progress:
    instead of the mockup's Tournaments (a match does not record its cup).
    Anyone signed in may list themselves, even with 0 matches. Rules paste
    and a Functions deploy (deletion removes the listing) come first.
+   Deployed and the rules checked on 2026-11-30.
+3. **Umpires (built 2026-11-30).** Approved from a mockup: New match's
+   Umpires field (up to two; a listed umpire or a typed name), who umpired
+   on the Result tab and the website, and an Umpires directory sharing the
+   Scorers code. Owner's call on trust: every published match naming a
+   listed umpire counts, and the umpire can hide a match they did not
+   umpire. Rules paste, a Functions deploy and an API redeploy come first.
 
 ## Teams and cups (planned 2026-11-30)
 

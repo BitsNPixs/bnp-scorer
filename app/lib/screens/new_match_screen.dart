@@ -21,6 +21,7 @@ import '../widgets/avatars.dart';
 import '../widgets/ground_suggestions.dart';
 import '../widgets/overs_picker.dart';
 import '../widgets/surface_panel.dart';
+import '../widgets/umpire_field.dart';
 import 'pick_team_screen.dart';
 import 'scoring_screen.dart';
 
@@ -105,6 +106,9 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
   /// The registered ground picked from the suggestions, while the ground
   /// field still says its name.
   Ground? _ground;
+
+  /// Who umpires, picked from the Pavilion or typed; optional.
+  List<Umpire> _umpires = const [];
   int _overs = 10;
   int _tossWinner = 0;
   TossDecision _decision = TossDecision.bat;
@@ -216,6 +220,7 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
       tossDecision: _decision,
       venue: venue.isEmpty ? null : venue,
       groundId: _ground?.name == venue ? _ground?.id : null,
+      umpires: _umpires,
     );
     try {
       await ref.read(matchRepositoryProvider).save(
@@ -502,6 +507,8 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
                 _venue.text = ground.name;
               }),
             ),
+          const SizedBox(height: 12),
+          UmpireField(umpires: _umpires, onChanged: (umpires) => setState(() => _umpires = umpires)),
         ],
       ),
       bottomNavigationBar: SafeArea(

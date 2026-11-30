@@ -3,6 +3,23 @@
 ## Unreleased
 
 ### Added
+- **Umpires**, Pavilion step 3, built to the mockup the owner approved. New
+  match has an optional Umpires field (up to two): pick an umpire listed in
+  the Pavilion, so the match counts on their page, or type any name. The
+  Result tab and the website's match page say who umpired (a listed
+  umpire's name opens their page). Settings › Pavilion › Umpires lists them
+  like Scorers, with matches umpired counted from published matches that
+  name them (`umpireIds`). Owner's call: every such match counts, and the
+  umpire can hide one they did not umpire ("I didn't umpire this", and
+  "Show them again"). Scorers and umpires now share one set of screens and
+  data (`pavilion_people.dart`, `PeopleScreen`, `PersonPageScreen`,
+  `PersonEditScreen`). The engine's `MatchSetup` gains optional `umpires`
+  (written only when set); `matchView` gains `umpires` (names only).
+  **Paste the new `firestore.rules`** (umpires, `umpireIds` on matches,
+  `umpire` reports), **deploy the Functions** (deletion removes umpire
+  listings) and **redeploy the API** (`sh cloud/api/deploy.sh`, so the
+  website's copies carry umpires). Privacy policy and Data safety notes
+  updated.
 - **Scorers** in the Pavilion (Settings › Pavilion › Scorers), step 2,
   built to the mockup the owner approved. Search by name or town, All /
   Free / Paid, and each scorer's matches scored, counted by the cloud from

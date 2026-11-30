@@ -272,6 +272,24 @@ class MatchRules {
       );
 }
 
+/// Someone who umpired a match: a name, and the account of an umpire listed
+/// in the Pavilion when the scorer picked one from there.
+class Umpire {
+  const Umpire({required this.name, this.uid});
+
+  final String name;
+
+  /// The listed umpire's account id; null for a name typed by hand.
+  final String? uid;
+
+  Json toJson() => {'name': name, if (uid != null) 'uid': uid};
+
+  factory Umpire.fromJson(Json json) => Umpire(name: json['name']! as String, uid: json['uid'] as String?);
+}
+
+/// The most umpires a match keeps: the two on the field.
+const maxUmpires = 2;
+
 class MatchSetup {
   MatchSetup({
     required this.id,
@@ -282,7 +300,8 @@ class MatchSetup {
     required this.tossDecision,
     this.venue,
     this.groundId,
-  }) {
+    List<Umpire> umpires = const [],
+  }) : umpires = List.unmodifiable(umpires) {
     if (teamA.id == teamB.id) throw ArgumentError('Teams must differ.');
     if (tossWinnerId != teamA.id && tossWinnerId != teamB.id) {
       throw ArgumentError('Toss winner must be one of the teams.');
@@ -300,6 +319,12 @@ class MatchSetup {
   /// The registered ground [venue] names, when the scorer picked one from
   /// the Pavilion; null for a ground typed by hand.
   final String? groundId;
+
+  /// Who umpired, at most [maxUmpires]; empty when nobody was entered.
+  final List<Umpire> umpires;
+
+  /// The listed umpires' account ids, for finding the matches they umpired.
+  List<String> get umpireIds => [for (final u in umpires) ?u.uid];
 
   String get firstBattingTeamId =>
       (tossDecision == TossDecision.bat) == (tossWinnerId == teamA.id)
@@ -331,6 +356,7 @@ class MatchSetup {
         'venue': venue,
         // Written only when set, so matches without one read as before.
         if (groundId != null) 'groundId': groundId,
+        if (umpires.isNotEmpty) 'umpires': [for (final u in umpires) u.toJson()],
       };
 
   factory MatchSetup.fromJson(Json json) => MatchSetup(
@@ -342,5 +368,9 @@ class MatchSetup {
         tossDecision: TossDecision.values.byName(json['tossDecision']! as String),
         venue: json['venue'] as String?,
         groundId: json['groundId'] as String?,
+        umpires: [
+          for (final u in json['umpires'] as List<Object?>? ?? const [])
+            if (u is Json) Umpire.fromJson(u),
+        ],
       );
 }

@@ -20,11 +20,27 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Pavilion step 3, Umpires (2026-11-30).** Built to the approved mockup.
+  `MatchSetup.umpires` (engine, optional, at most `maxUmpires` = 2;
+  `Umpire{name, uid?}`, `umpireIds`); New match's `UmpireField`
+  (`widgets/umpire_field.dart`: listed umpires suggested, or a typed name);
+  `MatchUmpires` on the Result tab; `matchView['umpires']` and the website
+  match page (`umpiresLine`). Scorers and umpires share
+  `data/pavilion_people.dart` (`PavilionRole`, `PersonListing`,
+  `CloudPeople`) and `PeopleScreen` / `PersonPageScreen` /
+  `PersonEditScreen`; published matches carry `umpireIds`, counted with
+  `CloudMatches.byUmpire` / `countByUmpire`. Owner's call: every match
+  naming a listed umpire counts; the umpire hides wrong ones
+  (`hiddenMatchIds`). 653 app, 205 engine, 16 match view, 41 API, 23
+  Functions, 23 site tests pass; rules checked in the emulator (23 cases);
+  real-font renders at 360 dp. **Owner: paste `firestore.rules`, run
+  `firebase deploy --only functions` and `sh cloud/api/deploy.sh`.** Not
+  tried on a phone.
 - **Pavilion step 2, Scorers (2026-11-30).** Built to the approved mockup:
-  `ScorersScreen` (search, All / Free / Paid, "List me" offer, cards with
-  matches scored), `ScorerPageScreen` (Matches scored, Overs scored, Last
+  `ScorersScreen` (now `PeopleScreen`; search, All / Free / Paid, "List me" offer, cards with
+  matches scored), `ScorerPageScreen` (now `PersonPageScreen`; Matches scored, Overs scored, Last
   scored, WhatsApp to ask, About, matches, Share, Report) and
-  `ScorerEditScreen` (town needed; places, charge, note, WhatsApp; take
+  `ScorerEditScreen` (now `PersonEditScreen`; town needed; places, charge, note, WhatsApp; take
   down). Listings in `scorers/{uid}`; numbers never stored, counted from
   `matches` by `ownerUid` (`CloudMatches.byOwner`, `countByOwner`).
   Account deletion removes the listing. 640 app, 23 Functions tests pass;
@@ -395,7 +411,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   match (`liveMatchProvider(matchId)`). Notifier actions return
   `String?` (null = OK, else the error message to show).
 - **Stats are derived too:** add a number to `stats.dart`, never store one.
-- **Navigation:** plain `Navigator` (26 screens, with `ScorersScreen`, `ScorerPageScreen`, `ScorerEditScreen`, `GroundsScreen`, `GroundEditScreen`, `GroundPageScreen`, `SettingsScreen`, `AlertsScreen`, `AccountScreen`, `PickTeamScreen`, `PlayingXiScreen`, `WatchMatchScreen`,
+- **Navigation:** plain `Navigator` (26 screens, with `PeopleScreen`, `PersonPageScreen`, `PersonEditScreen`, `GroundsScreen`, `GroundEditScreen`, `GroundPageScreen`, `SettingsScreen`, `AlertsScreen`, `AccountScreen`, `PickTeamScreen`, `PlayingXiScreen`, `WatchMatchScreen`,
   `WatchTournamentScreen` and `TournamentDetailsScreen`). `HomeScreen` is the shell:
   a bottom bar over four tabs (Matches, Tournaments, Stats, Teams) kept in an
   `IndexedStack`, built on first visit. Every other screen is pushed over it.
@@ -479,7 +495,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Over-by-over data | `InningsState.overs`, `OverSummary`, `overHeadline` (`ui/format.dart`) |
 | Saved squads | `TeamRepository`, `mergeIntoSquad`, `refreshedCopy` (`data/team_repository.dart`) |
 | Pavilion grounds: model, cloud, screens, suggestions, reports | `Ground`, `Pitch`, `Facility`, `groundIdOf`, `DuplicateGround`, `CloudGrounds`, `FirestoreCloudGrounds` (`data/grounds.dart`); `cloudGroundsProvider`, `groundSearchProvider`, `groundProvider`, `groundMatchesProvider`; `GroundsScreen`, `GroundPhoto` (`screens/grounds_screen.dart`), `GroundEditScreen`, `openGround`, `GroundPageScreen`, `groundShareText`, `showReportSheet`, `reportReasons` (`screens/ground_page_screen.dart`); `GroundSuggestions` (`widgets/ground_suggestions.dart`); `CloudMatches.byGround`; search words `searchTokensFor`, `tokensMatch`, `firstSearchWord` (`data/cloud_teams.dart`); `FakeCloudGrounds` in tests |
-| Pavilion scorers: listings, screens, numbers from real matches | `ScorerListing`, `CloudScorers`, `FirestoreCloudScorers`, `maxScorerText`, `maxScorerNote` (`data/scorers.dart`); `cloudScorersProvider`, `scorerSearchProvider`, `scorerListingProvider`, `scorerMatchesProvider`, `matchesScoredProvider`; `ScorersScreen`, `ScorerCard`, `ScorerFilter`, `openScorerForm`, `scorerPlaces`, `scorerCharge` (`screens/scorers_screen.dart`), `ScorerPageScreen`, `openScorer`, `scoredAgo`, `scorerShareText`, `scorerReportReasons` (`screens/scorer_page_screen.dart`), `ScorerEditScreen`; `CloudMatches.byOwner`, `countByOwner`; `showReportSheet(..., reasons:)`; `FakeCloudScorers` in tests |
+| Pavilion scorers and umpires: listings, screens, numbers from real matches, hiding a match | `PavilionRole`, `PersonListing`, `CloudPeople`, `FirestoreCloudPeople`, `maxPersonText`, `maxPersonNote`, `maxHiddenMatches` (`data/pavilion_people.dart`); `cloudPeopleProvider`, `peopleSearchProvider`, `personListingProvider`, `personMatchesProvider`, `matchesDoneProvider`, `PersonKey`; `PeopleScreen`, `PersonCard`, `ChargeFilter`, `openPersonForm`, `shownCount`, `personPlaces`, `personCharge` (`screens/people_screen.dart`), `PersonPageScreen`, `openPerson`, `doneAgo`, `personShareText`, `personReportReasons` (`screens/person_page_screen.dart`), `PersonEditScreen`; `CloudMatches.byOwner`, `countByOwner`, `byUmpire`, `countByUmpire`; `showReportSheet(..., reasons:)`; `FakeCloudPeople` in tests |
+| Umpires on a match: pick, store, show | engine `Umpire`, `MatchSetup.umpires`, `umpireIds`, `maxUmpires`; `UmpireField` (`widgets/umpire_field.dart`), `MatchUmpires` (`widgets/match_umpires.dart`); `matchView['umpires']`; site `umpiresLine` |
 | Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |

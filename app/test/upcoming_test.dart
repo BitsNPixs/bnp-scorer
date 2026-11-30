@@ -201,7 +201,7 @@ void main() {
       await settle(tester);
       await pickSavedTeam(tester, 'Home', 'Alpha');
       await pickSavedTeam(tester, 'Away', 'Bravo');
-      await tester.enterText(find.byType(TextField).last, 'Maidan');
+      await tester.enterText(find.widgetWithText(TextField, 'Ground / venue (optional)'), 'Maidan');
       await tester.tap(find.text('Schedule for later'));
       await settle(tester);
       await tester.tap(find.text('OK'));

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/external_links.dart';
-import '../data/scorers.dart';
+import '../data/pavilion_people.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../ui/feedback.dart';
@@ -11,23 +11,24 @@ import '../widgets/match_card.dart';
 import '../widgets/stat_widgets.dart';
 import '../widgets/surface_panel.dart';
 import 'ground_page_screen.dart';
-import 'scorers_screen.dart';
+import 'people_screen.dart';
 import 'scoring_screen.dart';
 import 'watch_match_screen.dart';
 
-/// How many of a scorer's matches their page lists, newest first.
-const shownScoredMatches = 20;
+/// How many of someone's matches their page lists, newest first.
+const shownPersonMatches = 20;
 
-/// Why a scorer's listing is wrong, in a player's words.
-const scorerReportReasons = ['Wrong details', 'Not a real scorer', 'Rude or fake', 'Something else'];
+/// Why a scorer's or umpire's listing is wrong, in a player's words.
+List<String> personReportReasons(PavilionRole role) =>
+    ['Wrong details', 'Not a real ${role.person}', 'Rude or fake', 'Something else'];
 
-/// Opens a scorer's page.
-Future<void> openScorer(BuildContext context, ScorerListing listing) => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ScorerPageScreen(listing: listing)),
+/// Opens someone's page in the Pavilion.
+Future<void> openPerson(BuildContext context, PersonListing listing) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => PersonPageScreen(listing: listing)),
     );
 
 /// How long ago, as a short tile value: "Today", "3d", "2w", "5mo", "1y".
-String scoredAgo(DateTime last, DateTime now) {
+String doneAgo(DateTime last, DateTime now) {
   final days = now.difference(last).inDays;
   if (days < 1) return 'Today';
   if (days < 7) return '${days}d';
@@ -36,62 +37,89 @@ String scoredAgo(DateTime last, DateTime now) {
   return '${days ~/ 365}y';
 }
 
-/// The message Share sends about a scorer.
-String scorerShareText(ScorerListing listing, int? scored) => [
-      '🏏 ${listing.name}, cricket scorer · ${scorerPlaces(listing)}',
-      if (scored != null && scored > 0) '$scored ${scored == 1 ? 'match' : 'matches'} scored on BNP Scorer',
-      scorerCharge(listing),
-      'Find scorers in BNP Scorer: Settings › Pavilion › Scorers',
-    ].join('\n');
+/// The message Share sends about someone.
+String personShareText(PersonListing listing, int? done) {
+  final role = listing.role;
+  return [
+    '🏏 ${listing.name}, cricket ${role.person} · ${personPlaces(listing)}',
+    if (done != null && done > 0) '$done ${done == 1 ? 'match' : 'matches'} ${role.did} on BNP Scorer',
+    personCharge(listing),
+    'Find ${role.person}s in BNP Scorer: Settings › Pavilion › ${role.title}',
+  ].join('\n');
+}
 
-/// One scorer: big numbers from the matches they published, what they
+/// One scorer or umpire: big numbers from published matches, what they
 /// charge, WhatsApp when they chose to show it, and the matches themselves.
-/// The scorer changes or takes down their own listing here.
-class ScorerPageScreen extends ConsumerWidget {
-  const ScorerPageScreen({super.key, required this.listing});
+/// They change or take down their own listing here, and an umpire hides a
+/// match they did not umpire.
+class PersonPageScreen extends ConsumerWidget {
+  const PersonPageScreen({super.key, required this.listing});
 
   /// The listing as it was found; a fresh copy replaces it once read.
-  final ScorerListing listing;
+  final PersonListing listing;
 
-  Future<void> _whatsApp(BuildContext context, WidgetRef ref, ScorerListing listing) async {
+  Future<void> _whatsApp(BuildContext context, WidgetRef ref, PersonListing listing) async {
     final opened = await ref.read(externalLinksProvider).open(
           whatsAppLink(
             listing.whatsApp!,
-            message: 'Hi ${listing.name}, I found you on BNP Scorer. Can you score our match?',
+            message: 'Hi ${listing.name}, I found you on BNP Scorer. Can you ${listing.role.doWord} our match?',
           ),
         );
     if (!opened && context.mounted) showMessage(context, 'Could not open WhatsApp.', isError: true);
   }
 
-  Future<void> _share(BuildContext context, WidgetRef ref, ScorerListing listing, int? scored) async {
+  Future<void> _share(BuildContext context, WidgetRef ref, PersonListing listing, int? done) async {
     try {
-      await ref.read(deviceFilesProvider).shareText(scorerShareText(listing, scored), subject: listing.name);
+      await ref.read(deviceFilesProvider).shareText(personShareText(listing, done), subject: listing.name);
     } on Object catch (e) {
       if (context.mounted) showMessage(context, 'Could not open sharing: $e', isError: true);
     }
   }
 
+  /// Saves which matches are hidden; an empty list shows them all again.
+  Future<void> _setHidden(BuildContext context, WidgetRef ref, PersonListing listing, List<String> hidden) async {
+    final cloud = ref.read(cloudPeopleProvider);
+    if (cloud == null) return;
+    try {
+      await cloud.save(listing.withHidden(hidden));
+    } on Object catch (e) {
+      if (context.mounted) showMessage(context, 'Could not save that: $e', isError: true);
+      return;
+    }
+    ref.invalidate(personListingProvider((listing.role, listing.uid)));
+    if (context.mounted) {
+      showMessage(context, hidden.length > listing.hiddenMatchIds.length ? 'Hidden. It no longer counts.' : 'Shown again.');
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final latest = ref.watch(scorerListingProvider(listing.uid));
+    final role = listing.role;
+    final key = (role, listing.uid);
+    final latest = ref.watch(personListingProvider(key));
     if (latest case AsyncData(value: null)) {
-      return Scaffold(appBar: AppBar(), body: const Center(child: Text('This scorer is no longer listed.')));
+      return Scaffold(appBar: AppBar(), body: Center(child: Text('This ${role.person} is no longer listed.')));
     }
     final shown = latest.value ?? listing;
     final mine = ref.watch(accountsProvider).current?.uid == shown.uid;
-    final scored = ref.watch(matchesScoredProvider(shown.uid)).value;
-    final matches = ref.watch(scorerMatchesProvider(shown.uid));
-    final found = matches.value?.matches ?? const [];
+    final counted = ref.watch(matchesDoneProvider(key)).value;
+    final matches = ref.watch(personMatchesProvider(key));
+    final hidden = shown.hiddenMatchIds.toSet();
+    final all = matches.value?.matches ?? const [];
+    final found = [for (final m in all) if (!hidden.contains(m.record.id)) m];
     final now = ref.watch(clockProvider)();
     final scheme = Theme.of(context).colorScheme;
 
+    // Every match read: count what is left; past that, the cloud's count
+    // less the hidden ones.
+    final readAll = counted != null && counted <= all.length;
+    final done = readAll ? found.length : shownCount(counted, shown);
     final overs = [
       for (final m in found)
         for (final innings in m.state.innings) innings.legalBalls / innings.ballsPerOver,
     ].fold<double>(0, (a, b) => a + b).floor();
-    // Only so many matches are read: past that, the overs are "at least".
-    final moreThanRead = scored != null && scored > found.length;
     final last = found.isEmpty ? null : found.map((m) => m.record.updatedAt).reduce((a, b) => a.isAfter(b) ? a : b);
+    final canHide = mine && role == PavilionRole.umpire;
 
     return Scaffold(
       appBar: AppBar(
@@ -102,15 +130,15 @@ class ScorerPageScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Share',
             icon: const Icon(Icons.share_rounded),
-            onPressed: () => _share(context, ref, shown, scored),
+            onPressed: () => _share(context, ref, shown, done),
           ),
           if (mine)
             IconButton(
               tooltip: 'Change my listing',
               icon: const Icon(Icons.edit_rounded),
               onPressed: () async {
-                await openScorerForm(context, ref, listing: shown);
-                ref.invalidate(scorerListingProvider(shown.uid));
+                await openPersonForm(context, ref, role, listing: shown);
+                ref.invalidate(personListingProvider(key));
               },
             ),
         ],
@@ -143,15 +171,15 @@ class ScorerPageScreen extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
                 ),
-                Text('Scorer · ${shown.town}', style: const TextStyle(color: Colors.white70)),
+                Text('${role.personTitle} · ${shown.town}', style: const TextStyle(color: Colors.white70)),
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Expanded(child: _Tile(value: scored == null ? '–' : '$scored', label: 'Matches scored')),
+                    Expanded(child: _Tile(value: done == null ? '–' : '$done', label: 'Matches ${role.did}')),
                     const SizedBox(width: 8),
-                    Expanded(child: _Tile(value: '$overs${moreThanRead ? '+' : ''}', label: 'Overs scored')),
+                    Expanded(child: _Tile(value: '$overs${readAll || counted == null ? '' : '+'}', label: 'Overs ${role.did}')),
                     const SizedBox(width: 8),
-                    Expanded(child: _Tile(value: last == null ? '–' : scoredAgo(last, now), label: 'Last scored')),
+                    Expanded(child: _Tile(value: last == null ? '–' : doneAgo(last, now), label: 'Last ${role.did}')),
                   ],
                 ),
               ],
@@ -174,28 +202,31 @@ class ScorerPageScreen extends ConsumerWidget {
                 KeyValueTable(
                   title: 'About',
                   rows: [
-                    ('Charges', scorerCharge(shown)),
-                    ('Goes to', scorerPlaces(shown)),
+                    ('Charges', personCharge(shown)),
+                    ('Goes to', personPlaces(shown)),
                     if (shown.note case final note?) ('Note', note),
                   ],
                 ),
                 const SizedBox(height: 16),
-                const SectionLabel('Matches scored'),
+                SectionLabel('Matches ${role.did}'),
                 const SizedBox(height: 8),
-                if (matches.isLoading && found.isEmpty)
+                if (matches.isLoading && all.isEmpty)
                   const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
                 else if (matches.value?.cloudMissed ?? false)
                   Text('Could not load the matches. Check your connection.',
                       style: TextStyle(color: scheme.onSurfaceVariant))
                 else if (found.isEmpty)
                   Text(
-                    mine
-                        ? 'No matches yet. Matches you score while signed in show here.'
-                        : 'No matches scored in BNP Scorer yet.',
+                    switch ((mine, role)) {
+                      (true, PavilionRole.scorer) => 'No matches yet. Matches you score while signed in show here.',
+                      (true, PavilionRole.umpire) =>
+                        'No matches yet. When a scorer picks you as umpire on New match, the match shows here.',
+                      _ => 'No matches ${role.did} in BNP Scorer yet.',
+                    },
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   )
                 else
-                  for (final m in found.reversed.take(shownScoredMatches)) ...[
+                  for (final m in found.reversed.take(shownPersonMatches)) ...[
                     MatchCard(
                       summary: (record: m.record, state: m.state),
                       onTap: () => Navigator.of(context).push(
@@ -205,8 +236,29 @@ class ScorerPageScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    if (canHide)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          key: ValueKey('hide:${m.record.id}'),
+                          onPressed: shown.hiddenMatchIds.length >= maxHiddenMatches
+                              ? null
+                              : () => _setHidden(context, ref, shown, [...shown.hiddenMatchIds, m.record.id]),
+                          icon: const Icon(Icons.visibility_off_outlined, size: 18),
+                          label: const Text("I didn't umpire this"),
+                        ),
+                      ),
                     const SizedBox(height: 10),
                   ],
+                if (canHide && hidden.isNotEmpty)
+                  Center(
+                    child: TextButton(
+                      onPressed: () => _setHidden(context, ref, shown, const []),
+                      child: Text(
+                        '${hidden.length} hidden ${hidden.length == 1 ? 'match' : 'matches'} · Show them again',
+                      ),
+                    ),
+                  ),
                 if (!mine) ...[
                   const SizedBox(height: 8),
                   Center(
@@ -214,9 +266,9 @@ class ScorerPageScreen extends ConsumerWidget {
                       onPressed: () => showReportSheet(
                         context,
                         ref,
-                        kind: 'scorer',
+                        kind: role.person,
                         targetId: shown.uid,
-                        reasons: scorerReportReasons,
+                        reasons: personReportReasons(role),
                       ),
                       child: const Text('Something wrong with this listing? Report it'),
                     ),

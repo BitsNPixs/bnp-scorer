@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../ui/format.dart';
 import '../ui/motion.dart';
 import 'avatars.dart';
+import 'match_umpires.dart';
 import 'result_hero.dart';
 import 'surface_panel.dart';
 
@@ -32,6 +33,7 @@ class MatchResultTab extends StatelessWidget {
     final bowling = _bestBowler(state);
     final sections = <Widget>[
       ResultHero(state: state, onInningsTap: onInnings),
+      if (state.setup.umpires.isNotEmpty) MatchUmpires(umpires: state.setup.umpires),
       if (batting != null || bowling != null) ...[
         const SectionTitle('Stars of the match'),
         Row(

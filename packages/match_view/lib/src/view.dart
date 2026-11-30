@@ -65,6 +65,8 @@ Json matchView(MatchState state) {
     ...matchCard(state),
     'toss': {'winnerTeamId': setup.tossWinnerId, 'decision': setup.tossDecision.name},
     'playerOfTheMatch': best == null ? null : {'id': best, 'name': playerName(setup, best)},
+    // Names only: who umpired, as the scorer entered them; empty when nobody.
+    'umpires': [for (final u in setup.umpires) u.name],
     'innings': [
       for (final innings in state.innings)
         {

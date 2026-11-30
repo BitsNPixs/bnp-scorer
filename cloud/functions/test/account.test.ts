@@ -47,6 +47,7 @@ describe("deleting an account", () => {
       teams: { t1: { ownerUid: "u1" }, t2: { ownerUid: "u2" } },
       grounds: { g1: { ownerUid: "u1" } },
       scorers: { u1: { ownerUid: "u1" }, u2: { ownerUid: "u2" } },
+      umpires: { u1: { ownerUid: "u1" } },
       schedules: { s1: { ownerUid: "u1" } },
       pushDevices: { d1: { ownerUid: "u1" } },
       players: { p1: { ownerUid: "u1", createdBy: "u1" }, p2: { createdBy: "u1" }, p3: { ownerUid: "u2", createdBy: "u2" } },
@@ -63,6 +64,7 @@ describe("deleting an account", () => {
     expect(Object.keys(store.db.teams)).toEqual(["t2"]);
     expect(store.db.grounds).toEqual({});
     expect(store.db.scorers).toEqual({ u2: { ownerUid: "u2" } });
+    expect(store.db.umpires).toEqual({});
     expect(store.db.schedules).toEqual({});
     expect(store.db.pushDevices).toEqual({});
     expect(Object.keys(store.db.players).sort()).toEqual(["p2", "p3"]);

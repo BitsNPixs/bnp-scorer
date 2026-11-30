@@ -13,7 +13,8 @@
   then the callable Function `deleteMyAccount` does the rest with admin
   rights and deletes the sign-in last, so a failure can be run again.
   The Functions, the photos Worker and the Firestore indexes were deployed
-  on 2026-11-30; not yet tried with a real account. Privacy policy and
+  on 2026-11-30 and tried from an iPhone the same day (3 matches
+  anonymised; profile, number, 2 teams and sign-in removed). Privacy policy and
   Data safety answers updated.
 - Alerts for **My teams** and **My tournaments** now arrive (they were
   switches that sent nothing). My teams: a captain hears "Ravi wants to join

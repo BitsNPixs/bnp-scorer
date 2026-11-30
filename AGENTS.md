@@ -27,7 +27,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   call: published matches and tournaments stay, anonymised ("A scorer").
   624 app, 23 Functions, 10 Worker tests pass. Deployed by the owner on
   2026-11-30 (Function, index and Worker; both answer 401 when not signed
-  in); not yet tried with a real account. Still
+  in). **Tried from the iPhone the same day:** signed in (the first
+  sign-in on iOS), deleted; the log shows 3 matches anonymised, 1 profile,
+  1 phone, 2 teams and the sign-in removed. Still
   before Play: a private contact for privacy requests (the policy's
   "Contact"), the Data safety form, version and signing.
 - **Alerts stages 4 and 5 done in code (2026-11-30):** My teams (join

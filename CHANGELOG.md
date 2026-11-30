@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.9.0-beta.8 (build 9), 2026-11-30
+
+Everything below up to beta.7: New match's team picker and playing eleven,
+team search, the + Create sheet, Settings in plain words, Matches opening on
+live matches, alerts for teams and tournaments, the whole Pavilion (grounds,
+scorers, umpires, academies, box cricket and nets), umpires on matches, and
+Delete my account.
+
 ### Added
 - **Academies** and **Box cricket & nets**, Pavilion step 4, the last of
   it, built to the mockup the owner approved (with academy facilities

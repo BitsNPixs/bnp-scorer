@@ -29,8 +29,12 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   (rules `placeOk`, photos through the ground photo route). Account
   deletion removes places. 670 app, 23 Functions tests pass; rules checked
   in the emulator (43 Pavilion cases); real-font renders at 360 dp.
-  **Owner: paste `firestore.rules` and run `firebase deploy --only
-  functions`.** Not tried on a phone.
+  Deployed by the owner and **tried on the owner's Android phone
+  (2026-11-30)** over adb: every Pavilion tile opens, a test box cricket
+  place was added, shown, re-priced and removed under the live rules;
+  Academies opens with its filters. Version bumped to **0.9.0-beta.8
+  (build 9)** for release on the owner's word; the release must be
+  upload-signed on the Windows machine (README "Beta builds").
 - **Pavilion step 3, Umpires (2026-11-30).** Built to the approved mockup.
   `MatchSetup.umpires` (engine, optional, at most `maxUmpires` = 2;
   `Umpire{name, uid?}`, `umpireIds`); New match's `UmpireField`

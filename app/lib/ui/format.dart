@@ -27,6 +27,25 @@ const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 /// "6 Nov".
 String shortDate(DateTime date) => '${date.day} ${_months[date.month - 1]}';
 
+/// "10–18 Dec", "28 Nov – 3 Dec", or "10 Dec" for one day, in the device's
+/// time zone.
+String cupDates(({DateTime first, DateTime last}) range) {
+  final first = range.first.toLocal();
+  final last = range.last.toLocal();
+  if (first.year == last.year && first.month == last.month) {
+    return first.day == last.day ? shortDate(first) : '${first.day}–${shortDate(last)}';
+  }
+  return '${shortDate(first)} – ${shortDate(last)}';
+}
+
+/// What a cup is at a glance: "Marthandam · Tennis ball · 10–18 Dec". Empty
+/// when the organiser gave none of it and no game is dated.
+String cupFacts(Tournament tournament) => [
+      ?tournament.city,
+      ?tournament.ballType?.label,
+      if (tournament.dateRange case final range?) cupDates(range),
+    ].join(' · ');
+
 /// "Sat 5 Dec, 9:00 AM", in the device's time zone.
 String fixtureDate(DateTime date) {
   final local = date.toLocal();

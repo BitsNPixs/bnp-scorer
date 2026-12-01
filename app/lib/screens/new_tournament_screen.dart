@@ -13,6 +13,7 @@ import '../ui/pickers.dart';
 import '../widgets/avatars.dart';
 import '../widgets/overs_picker.dart';
 import '../widgets/scoring_sheets.dart';
+import '../widgets/cup_details.dart';
 import '../widgets/surface_panel.dart';
 import 'tournament_screen.dart';
 
@@ -44,6 +45,12 @@ class NewTournamentScreen extends ConsumerStatefulWidget {
 class _NewTournamentScreenState extends ConsumerState<NewTournamentScreen> {
   final _name = TextEditingController();
   final _venue = TextEditingController();
+  final _city = TextEditingController();
+  BallType? _ballType;
+  String? _logoUrl;
+
+  /// Fixed from the start, so the cup can have its logo before it is saved.
+  late final String _cupId = newId();
   /// In the order they were ticked, which is a knockout cup's draw.
   final _teamIds = <String>[];
   TournamentFormat _format = TournamentFormat.league;
@@ -66,6 +73,7 @@ class _NewTournamentScreenState extends ConsumerState<NewTournamentScreen> {
   void dispose() {
     _name.dispose();
     _venue.dispose();
+    _city.dispose();
     super.dispose();
   }
 
@@ -149,7 +157,7 @@ class _NewTournamentScreenState extends ConsumerState<NewTournamentScreen> {
     final venue = _venue.text.trim();
     final knockout = _isCup ? _Knockout.none : _knockout;
     final tournament = Tournament(
-      id: newId(),
+      id: _cupId,
       name: _name.text.trim(),
       oversPerInnings: _overs,
       format: _format,
@@ -162,6 +170,9 @@ class _NewTournamentScreenState extends ConsumerState<NewTournamentScreen> {
       fixtures: _fixturesOf(teams),
       createdAt: DateTime.now(),
       venue: venue.isEmpty ? null : venue,
+      city: _city.text,
+      logoUrl: _logoUrl,
+      ballType: _ballType,
       // A signed-in organiser publishes the tournament for everyone to follow.
       publishedBy: ref.read(accountsProvider).current?.uid,
     );
@@ -213,6 +224,15 @@ class _NewTournamentScreenState extends ConsumerState<NewTournamentScreen> {
             controller: _venue,
             textCapitalization: TextCapitalization.words,
             decoration: fieldDecoration(context, 'Ground / venue (optional)', icon: Icons.place_outlined),
+          ),
+          const SizedBox(height: 12),
+          CupLookFields(
+            cupId: _cupId,
+            city: _city,
+            ballType: _ballType,
+            onBallType: (b) => setState(() => _ballType = b),
+            logoUrl: _logoUrl,
+            onLogo: (url) => setState(() => _logoUrl = url),
           ),
           const SizedBox(height: 12),
           SurfacePanel(

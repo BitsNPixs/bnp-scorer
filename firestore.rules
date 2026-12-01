@@ -74,19 +74,30 @@ service cloud.firestore {
     }
 
     // Who has paid the entry fee never leaves the organiser's phone; refuse a
-    // tournament that carries it, whatever sent it.
+    // tournament that carries it, whatever sent it. The optional town, logo
+    // and ball (cup details): a short town, the organiser's own logo upload
+    // (through the logo route team logos use, keyed by the cup's id), and a
+    // ball the app knows.
+    function cupLookOk(data, tournamentId) {
+      return searchOk(data)
+        && logoOk(data, tournamentId)
+        && (!('ballType' in data) || data.ballType in ['tennis', 'leather', 'other']);
+    }
+
     match /tournaments/{tournamentId} {
       allow read: if true;
 
       allow create: if createsOwn()
         && request.resource.data.id == tournamentId
         && request.resource.data.fixtures is list
-        && !('paid' in request.resource.data);
+        && !('paid' in request.resource.data)
+        && cupLookOk(request.resource.data, tournamentId);
 
       allow update: if changesOwn()
         && request.resource.data.id == tournamentId
         && request.resource.data.fixtures is list
-        && !('paid' in request.resource.data);
+        && !('paid' in request.resource.data)
+        && cupLookOk(request.resource.data, tournamentId);
 
       allow delete: if deletesOwn();
     }

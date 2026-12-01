@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../ui/feedback.dart';
+import '../ui/format.dart';
 import '../ui/motion.dart';
+import '../widgets/cup_details.dart';
 import '../widgets/stat_widgets.dart';
 import '../widgets/surface_panel.dart';
 import 'new_tournament_screen.dart';
@@ -104,16 +106,7 @@ class _TournamentCard extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.neon.withValues(alpha: 0.3)),
-                ),
-                child: Icon(Icons.emoji_events_rounded, color: champion != null ? AppColors.four : AppColors.neon),
-              ),
+              CupLogo(logoUrl: tournament.logoUrl, won: champion != null),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -131,6 +124,13 @@ class _TournamentCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                     ),
+                    if (cupFacts(tournament) case final facts when facts.isNotEmpty)
+                      Text(
+                        facts,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
                   ],
                 ),
               ),

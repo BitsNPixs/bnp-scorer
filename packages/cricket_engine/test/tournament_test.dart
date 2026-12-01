@@ -1003,4 +1003,59 @@ void main() {
     expect(book.isEmpty, isTrue);
     expect(book.teams.single.name, 'Team A');
   });
+
+  group('cup details', () {
+    test('town, logo and ball survive a round trip, public copy included', () {
+      final t = _tournament(['a', 'b', 'c']).withLook(
+        city: '  Marthandam ',
+        logoUrl: 'https://photos.example/img/teams/u1/t.img?v=2',
+        ballType: BallType.tennis,
+      );
+      expect(t.city, 'Marthandam');
+      final public = t.toPublicJson();
+      expect(public['city'], 'Marthandam');
+      expect(public['ballType'], 'tennis');
+      final back = Tournament.fromJson(public);
+      expect(back.city, 'Marthandam');
+      expect(back.logoUrl, 'https://photos.example/img/teams/u1/t.img?v=2');
+      expect(back.ballType, BallType.tennis);
+      expect(back.ballType!.label, 'Tennis ball');
+    });
+
+    test('are optional: old cups read, and a blank town is none', () {
+      final old = _tournament(['a', 'b', 'c']);
+      expect(old.toPublicJson().containsKey('city'), isFalse);
+      expect(old.toPublicJson().containsKey('ballType'), isFalse);
+      expect(Tournament.fromJson(old.toJson()).ballType, isNull);
+      expect(old.withLook(city: '  ', logoUrl: null, ballType: null).city, isNull);
+    });
+
+    test('an unknown ball from a newer app is ignored, not an error', () {
+      final json = {..._tournament(['a', 'b', 'c']).toJson(), 'ballType': 'rubber'};
+      expect(Tournament.fromJson(json).ballType, isNull);
+    });
+
+    test('are kept through every other change', () {
+      final t = _tournament(['a', 'b', 'c'], hasFinal: true)
+          .withLook(city: 'Nagercoil', logoUrl: null, ballType: BallType.leather);
+      final changed = t
+          .withMatch('f1', 'm1')
+          .withFixtureDate('f2', DateTime.utc(2026, 12, 5))
+          .withPaid('a', 100)
+          .withDetails(prizes: const [], entryFee: 500, rules: null);
+      expect(changed.city, 'Nagercoil');
+      expect(changed.ballType, BallType.leather);
+      expect(changed.withLook(city: 'Kuzhithurai', logoUrl: null, ballType: null).entryFee, 500);
+    });
+
+    test('the dates run from the first to the last scheduled game', () {
+      final t = _tournament(['a', 'b', 'c']);
+      expect(t.dateRange, isNull);
+      final dated = t
+          .withFixtureDate(t.fixtures[1].id, DateTime.utc(2026, 12, 12))
+          .withFixtureDate(t.fixtures[0].id, DateTime.utc(2026, 12, 10))
+          .withFixtureDate(t.fixtures[2].id, DateTime.utc(2026, 12, 18));
+      expect(dated.dateRange, (first: DateTime.utc(2026, 12, 10), last: DateTime.utc(2026, 12, 18)));
+    });
+  });
 }

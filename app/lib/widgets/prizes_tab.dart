@@ -43,7 +43,9 @@ class PrizesTab extends ConsumerWidget {
     await _save(
       context,
       ref,
-      tournament.withDetails(prizes: details.prizes, entryFee: details.entryFee, rules: details.rules),
+      tournament
+          .withDetails(prizes: details.prizes, entryFee: details.entryFee, rules: details.rules)
+          .withLook(city: details.city, logoUrl: details.logoUrl, ballType: details.ballType),
     );
   }
 
@@ -176,7 +178,7 @@ class PrizesTab extends ConsumerWidget {
           OutlinedButton.icon(
             onPressed: () => _edit(context, ref),
             icon: const Icon(Icons.edit_rounded),
-            label: const Text('Edit prizes, fee and rules'),
+            label: const Text('Edit cup details'),
           ),
       ],
     );

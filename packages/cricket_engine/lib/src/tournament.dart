@@ -175,6 +175,22 @@ class BracketGame {
       Fixture(id: id, label: label, teamAId: teamAId, teamBId: teamBId, knockout: true);
 }
 
+/// The ball a cup is played with, which tells players what kind of cricket
+/// it is. Saved by name: add values, never rename them.
+enum BallType {
+  tennis('Tennis ball'),
+  leather('Leather ball'),
+  other('Other ball');
+
+  const BallType(this.label);
+
+  final String label;
+
+  /// Null for a missing or unknown name, so a newer app's value never breaks
+  /// an older one.
+  static BallType? byNameOrNull(Object? name) => values.where((b) => b.name == name).firstOrNull;
+}
+
 class Tournament {
   Tournament({
     required this.id,
@@ -195,7 +211,11 @@ class Tournament {
     Map<String, int> paid = const {},
     String? rules,
     this.publishedBy,
-  })  : teams = List.unmodifiable(teams),
+    String? city,
+    this.logoUrl,
+    this.ballType,
+  })  : city = _blankToNull(city),
+        teams = List.unmodifiable(teams),
         fixtures = List.unmodifiable(fixtures),
         groups = List.unmodifiable(groups ?? [for (final t in teams) t.id].asGroup),
         prizes = List.unmodifiable(prizes),
@@ -295,6 +315,24 @@ class Tournament {
   /// House rules and notes from the organiser, shown with the tournament.
   final String? rules;
 
+  /// The town or city it is played in, for telling same-named cups apart.
+  final String? city;
+
+  /// The organiser's logo for it, uploaded through the photos Worker.
+  final String? logoUrl;
+
+  /// What it is played with; null when the organiser did not say.
+  final BallType? ballType;
+
+  /// The first and last scheduled day of its games, or null when none is
+  /// dated. Worked out from the fixtures, never stored.
+  ({DateTime first, DateTime last})? get dateRange {
+    final dates = fixtures.map((f) => f.scheduledAt).nonNulls.toList();
+    if (dates.isEmpty) return null;
+    dates.sort();
+    return (first: dates.first, last: dates.last);
+  }
+
   /// The account id of the signed-in organiser who publishes it for everyone.
   /// Null for one that stays on this phone. Not part of [toPublicJson]: the
   /// published copy names its owner itself.
@@ -369,6 +407,34 @@ class Tournament {
         paid: paid ?? this.paid,
         rules: identical(rules, _keep) ? this.rules : rules as String?,
         publishedBy: publishedBy,
+        city: city,
+        logoUrl: logoUrl,
+        ballType: ballType,
+      );
+
+  /// The town, logo and ball, replaced together.
+  Tournament withLook({required String? city, required String? logoUrl, required BallType? ballType}) => Tournament(
+        id: id,
+        name: name,
+        oversPerInnings: oversPerInnings,
+        format: format,
+        hasFinal: hasFinal,
+        hasSemiFinals: hasSemiFinals,
+        hasQuarterFinals: hasQuarterFinals,
+        legs: legs,
+        groups: groups,
+        teams: teams,
+        fixtures: fixtures,
+        createdAt: createdAt,
+        venue: venue,
+        prizes: prizes,
+        entryFee: entryFee,
+        paid: paid,
+        rules: rules,
+        publishedBy: publishedBy,
+        city: city,
+        logoUrl: logoUrl,
+        ballType: ballType,
       );
 
   Tournament withMatch(String fixtureId, String matchId) => _with(fixtures: [
@@ -436,6 +502,9 @@ class Tournament {
         if (prizes.isNotEmpty) 'prizes': [for (final p in prizes) p.toJson()],
         'entryFee': ?entryFee,
         'rules': ?rules,
+        'city': ?city,
+        'logoUrl': ?logoUrl,
+        'ballType': ?ballType?.name,
       };
 
   factory Tournament.fromJson(Json json) => Tournament(
@@ -471,6 +540,9 @@ class Tournament {
         },
         rules: json['rules'] as String?,
         publishedBy: json['publishedBy'] as String?,
+        city: json['city'] as String?,
+        logoUrl: json['logoUrl'] as String?,
+        ballType: BallType.byNameOrNull(json['ballType']),
       );
 }
 

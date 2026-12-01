@@ -7,7 +7,9 @@ import 'package:match_view/match_view.dart' show MatchNow, matchNow;
 import '../data/cloud_cups.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
+import '../ui/format.dart';
 import '../ui/motion.dart';
+import '../widgets/cup_details.dart';
 import '../widgets/hall_of_fame.dart';
 import '../widgets/logo_mark.dart';
 import '../widgets/match_card.dart';
@@ -277,7 +279,7 @@ class _CupCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                const Icon(Icons.emoji_events_rounded, color: AppColors.four, size: 32),
+                CupLogo(logoUrl: tournament.logoUrl, size: 40),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -296,6 +298,13 @@ class _CupCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                       ),
+                      if (cupFacts(tournament) case final facts when facts.isNotEmpty)
+                        Text(
+                          facts,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
                       Text(
                         'By ${published.ownerName}',
                         maxLines: 1,

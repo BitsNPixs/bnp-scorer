@@ -252,7 +252,7 @@ void main() {
       expect(find.text('₹2,000 a team'), findsOneWidget);
       expect(find.text(PrizesTab.privateNote), findsNothing);
       expect(find.text('Not paid'), findsNothing);
-      expect(find.text('Edit prizes, fee and rules'), findsNothing);
+      expect(find.text('Edit cup details'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

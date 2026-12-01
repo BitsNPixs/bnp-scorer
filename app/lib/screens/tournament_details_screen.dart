@@ -4,12 +4,21 @@ import 'package:flutter/services.dart';
 
 import '../ui/feedback.dart';
 import '../ui/inputs.dart';
+import '../widgets/cup_details.dart';
 import '../widgets/surface_panel.dart';
 
 /// What the organiser filled in on [TournamentDetailsScreen].
-typedef TournamentDetails = ({List<Prize> prizes, int? entryFee, String? rules});
+typedef TournamentDetails = ({
+  List<Prize> prizes,
+  int? entryFee,
+  String? rules,
+  String? city,
+  BallType? ballType,
+  String? logoUrl,
+});
 
-/// Prizes, the entry fee and house rules, edited together. Pops with the new
+/// The cup's town, ball and logo, its prizes, entry fee and house rules,
+/// edited together. Pops with the new
 /// [TournamentDetails], or nothing if the organiser backs out.
 class TournamentDetailsScreen extends StatefulWidget {
   const TournamentDetailsScreen({super.key, required this.tournament});
@@ -26,6 +35,9 @@ class _TournamentDetailsScreenState extends State<TournamentDetailsScreen> {
   final _prizes = <({TextEditingController title, TextEditingController reward})>[];
   late final _fee = TextEditingController(text: widget.tournament.entryFee?.toString() ?? '');
   late final _rules = TextEditingController(text: widget.tournament.rules ?? '');
+  late final _city = TextEditingController(text: widget.tournament.city ?? '');
+  late BallType? _ballType = widget.tournament.ballType;
+  late String? _logoUrl = widget.tournament.logoUrl;
 
   @override
   void initState() {
@@ -55,6 +67,7 @@ class _TournamentDetailsScreenState extends State<TournamentDetailsScreen> {
     }
     _fee.dispose();
     _rules.dispose();
+    _city.dispose();
     super.dispose();
   }
 
@@ -72,7 +85,14 @@ class _TournamentDetailsScreenState extends State<TournamentDetailsScreen> {
       prizes.add(Prize(title: title, reward: reward));
     }
     final fee = int.tryParse(_fee.text.trim());
-    final TournamentDetails details = (prizes: prizes, entryFee: fee == 0 ? null : fee, rules: _rules.text);
+    final TournamentDetails details = (
+      prizes: prizes,
+      entryFee: fee == 0 ? null : fee,
+      rules: _rules.text,
+      city: _city.text,
+      ballType: _ballType,
+      logoUrl: _logoUrl,
+    );
     Navigator.of(context).pop(details);
   }
 
@@ -84,11 +104,29 @@ class _TournamentDetailsScreenState extends State<TournamentDetailsScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        title: const Text('Prizes, fee and rules'),
+        title: const Text('Cup details'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
+          SurfacePanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionLabel('About the cup'),
+                const SizedBox(height: 10),
+                CupLookFields(
+                  cupId: widget.tournament.id,
+                  city: _city,
+                  ballType: _ballType,
+                  onBallType: (b) => setState(() => _ballType = b),
+                  logoUrl: _logoUrl,
+                  onLogo: (url) => setState(() => _logoUrl = url),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           SurfacePanel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

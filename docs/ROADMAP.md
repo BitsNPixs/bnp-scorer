@@ -59,6 +59,10 @@ lapses after about 7 days; no push on iOS).
    to deploy:** paste `firestore.rules` (admins read `reports`),
    `firebase deploy --only functions`, and `npx wrangler deploy` in
    `cloud/admin-worker`.
+2b. **Cup details, built 2026-12-01** ("Teams and cups" step 2): checked in
+   tests, the rules emulator (8 cases) and real-font renders; **owner to
+   paste `firestore.rules`** (it now checks a cup's town, logo and ball;
+   publishing works before that too). Needs a new app build to reach phones.
 3. **Two-phone tries still owed:** team search and linked copies across two
    accounts, team and tournament alerts, cups and schedules on the real
    Firestore, number sign-in, add by number, invites and joins.
@@ -224,9 +228,12 @@ Steps:
    phone). Team page, search on the Teams tab and in the New match picker,
    linked copies, Show in search. Not yet tried on a phone or against the
    real Firestore.
-2. **Cup details:** logo, town and ball type (tennis / leather / other) on
-   New tournament, shown on cup cards and pages; the end date worked out
-   from the schedule. Optional chips for category and pitch, if wanted.
+2. **Cup details (built 2026-12-01):** logo, town and ball type (tennis /
+   leather / other) on New tournament and in Cup details (the Prizes tab's
+   edit page, renamed), shown on both cup cards and in the cup page's title
+   with the dates worked out from the fixtures (`Tournament.dateRange`).
+   The logo goes through the photos Worker's team-logo route keyed by the
+   cup's id (no Worker change, as places reuse the ground-photo route). Optional chips for category and pitch, if wanted.
    Skipped: match types the engine cannot score (box, pair, Test, The
    Hundred), organiser phone (privacy), officials (marketplace).
 3. **Later:** cups asking for teams, and "near you" lists by town.

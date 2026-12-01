@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Added
+- **Cup details:** a town, a ball (tennis, leather or other) and a logo on
+  New tournament, and in **Cup details** (the Prizes tab's edit page,
+  renamed from "Prizes, fee and rules") for cups already made. Shown on the
+  Tournaments list, on Everyone's cup cards and under the cup's name on its
+  page, with the dates worked out from the fixtures ("Marthandam · Tennis
+  ball · 10–12 Dec"). Engine `BallType`, `Tournament.city`, `logoUrl`,
+  `ballType`, `dateRange`, `withLook` (optional JSON fields); rules check
+  them. The logo uses the photos Worker's logo route under the cup's id.
 - **Reported listings in the admin console:** a Reports section beside
   Hat-tricks lists what players reported from the Pavilion, one card per
   listing with its name, details and photos, in tabs Open, Dismissed and

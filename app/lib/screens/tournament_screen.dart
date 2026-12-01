@@ -9,6 +9,7 @@ import '../ui/feedback.dart';
 import '../ui/format.dart';
 import '../ui/motion.dart';
 import '../widgets/avatars.dart';
+import '../widgets/cup_details.dart';
 import '../widgets/prizes_tab.dart';
 import '../widgets/stat_widgets.dart';
 import '../widgets/surface_panel.dart';
@@ -62,7 +63,8 @@ class TournamentView extends StatelessWidget {
       length: 6 + (hasTable ? 1 : 0) + (hasBracket ? 1 : 0),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(tournament.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          titleSpacing: 0,
+          title: _CupTitle(tournament: tournament),
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
@@ -91,6 +93,43 @@ class TournamentView extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The cup's logo, name and, when known, its town, ball and dates.
+class _CupTitle extends StatelessWidget {
+  const _CupTitle({required this.tournament});
+
+  final Tournament tournament;
+
+  @override
+  Widget build(BuildContext context) {
+    final facts = cupFacts(tournament);
+    return Row(
+      children: [
+        CupLogo(logoUrl: tournament.logoUrl, size: 36),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(tournament.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (facts.isNotEmpty)
+                Text(
+                  facts,
+                  key: const ValueKey('cup-facts'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

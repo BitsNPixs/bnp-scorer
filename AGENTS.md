@@ -36,8 +36,11 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `GET /v1/hall-of-fame` (61 tests) for the website's Hall of fame (26 site
   tests). Admin console shows announcement, claim and WhatsApp / call links.
   Privacy policy and Data safety updated. Emulators: 20 end-to-end checks
-  pass (the push itself needs real FCM). **Not deployed; needs a new app
-  build for news and claims.**
+  pass (the push itself needs real FCM). Deployed by the owner on
+  2026-12-01 (rules, Functions, API; checked live: `hallOfFame` readable,
+  `awardClaims` refused, `/v1/hall-of-fame` answers); the test awards
+  were deleted first. Version bumped to **0.9.0-beta.9 (build 10)** for
+  release, upload-signed on the Windows machine (README "Beta builds").
 - **Hat-trick awards, step 3: the admin console (2026-12-01).** Built to the
   approved mockup in `cloud/admin-worker/static` (logic in `review.mjs`, 12
   tests; Worker serves the files with a strict content policy, 10 door

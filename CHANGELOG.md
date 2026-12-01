@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.9.0-beta.9 (build 10), 2026-12-01
+
+Everything below up to beta.8: hat-tricks (badges, burst, gold rings,
+follower alerts), BNP's hat-trick gifts with the Hall of fame, BNP Scorer
+news and the winner's claim.
+
 ### Added
 - **Hat-trick gifts announced and claimed** (step 4): approving a gift adds
   it to the **Hall of fame** (Matches › Everyone in the app, and the

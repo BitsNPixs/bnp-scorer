@@ -63,14 +63,60 @@ service cloud.firestore {
         && umpireIdsOk()
         && highlightOk();
 
-      allow update: if changesOwn()
+      allow update: if (changesOwn()
         && request.resource.data.setup.id == matchId
         && request.resource.data.events is list
         && playerIdsOk()
         && umpireIdsOk()
-        && highlightOk();
+        && highlightOk())
+        || takesOver(matchId);
 
       allow delete: if deletesOwn();
+    }
+
+    // Handing a live match to another scorer (app: data/match_handover.dart).
+    // The scorer offers it under a code, which is the document's id: it
+    // cannot be listed, only read by whoever was given it, and runs out
+    // after 15 minutes. Whoever has a live code may make themselves the
+    // match's scorer, changing nothing but who scores it.
+    function handoverOf(code) {
+      return /databases/$(database)/documents/handovers/$(code);
+    }
+
+    function takesOver(matchId) {
+      let code = request.resource.data.get('handoverCode', '');
+      return request.auth != null
+        && code is string && code.matches('[A-Z2-9]{8}')
+        && exists(handoverOf(code))
+        && get(handoverOf(code)).data.matchId == matchId
+        && get(handoverOf(code)).data.fromUid == resource.data.ownerUid
+        && request.time < get(handoverOf(code)).data.until
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 60
+        && request.resource.data.publishedBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['ownerUid', 'ownerName', 'publishedBy', 'handoverCode']);
+    }
+
+    match /handovers/{code} {
+      allow get: if request.auth != null;
+      allow list, update: if false;
+
+      // Only the match's scorer offers it, for at most 30 minutes.
+      allow create: if request.auth != null
+        && code.matches('[A-Z2-9]{8}')
+        && request.resource.data.keys().hasOnly(['matchId', 'fromUid', 'fromName', 'until'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.matchId is string
+        && get(/databases/$(database)/documents/matches/$(request.resource.data.matchId)).data.ownerUid == request.auth.uid
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 60
+        && request.resource.data.until is timestamp
+        && request.resource.data.until < request.time + duration.value(30, 'm');
+
+      // The one who offered it, or the new scorer once it is used.
+      allow delete: if request.auth != null
+        && (resource.data.fromUid == request.auth.uid
+          || get(/databases/$(database)/documents/matches/$(resource.data.matchId)).data.ownerUid == request.auth.uid);
     }
 
     // Who has paid the entry fee never leaves the organiser's phone; refuse a

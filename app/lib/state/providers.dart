@@ -24,6 +24,7 @@ import '../data/grounds.dart';
 import '../data/hall_of_fame.dart';
 import '../data/pavilion_people.dart';
 import '../data/pavilion_places.dart';
+import '../data/match_handover.dart';
 import '../data/match_record.dart';
 import '../data/match_repository.dart';
 import '../data/photo_store.dart';
@@ -756,6 +757,49 @@ final newsSyncProvider = FutureProvider.autoDispose<void>((ref) async {
   ref.onDispose(refreshes.cancel);
   await registration.setNews(true);
 }, retry: _noRetry);
+
+/// Handing a live match to another scorer. Null without the cloud.
+final matchHandoversProvider = Provider<MatchHandovers?>((ref) => null);
+
+/// How long a handed-over match keeps following the new scorer's copy: a
+/// day's play, and then some.
+const mirrorHandedOverFor = Duration(days: 2);
+
+/// Keeps this phone's copy of each match it handed over in step with the
+/// new scorer's, so its scorecard, stats and cup tables stay right. Saved
+/// locally only: a handed-over copy is never published. Watched by the
+/// home screen.
+final handoverMirrorProvider = FutureProvider.autoDispose<void>((ref) async {
+  final cloud = ref.watch(cloudMatchesProvider);
+  if (cloud == null) return;
+  final repository = ref.read(matchRepositoryProvider);
+  final since = DateTime.now().subtract(mirrorHandedOverFor);
+  final handedOver = [
+    for (final r in await repository.loadAll())
+      if (r.handedOverTo != null && r.updatedAt.isAfter(since)) r,
+  ];
+  for (final local in handedOver) {
+    var current = local;
+    final subscription = cloud.watch(local.id).listen((published) async {
+      if (published == null || !ref.mounted) return;
+      final events = published.record.events;
+      if (sameEvents(events, current.events)) return;
+      current = current.withEvents(events);
+      await repository.save(current);
+      if (ref.mounted) ref.invalidate(matchListProvider);
+    }, onError: (Object _) {});
+    ref.onDispose(subscription.cancel);
+  }
+}, retry: _noRetry);
+
+/// Whether two event logs are the same, ball for ball.
+bool sameEvents(List<MatchEvent> a, List<MatchEvent> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (jsonEncode(a[i].toJson()) != jsonEncode(b[i].toJson())) return false;
+  }
+  return true;
+}
 
 /// How long a followed match stays followed: past a day's play, a match is
 /// over and its pushes with it.

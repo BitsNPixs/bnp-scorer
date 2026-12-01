@@ -20,6 +20,18 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Hand a match to another scorer (2026-12-01), piece 4 of the five.**
+  `data/match_handover.dart` (`MatchHandovers`, `FirestoreMatchHandovers`,
+  `Handover`, `HandoverException`, `newHandoverCode`,
+  `normalizeHandoverCode`, `handoverCodeText`, `handoverFor`);
+  `MatchRecord.handedOverTo` / `handedOver`; `matchHandoversProvider`,
+  `handoverMirrorProvider`, `sameEvents`; `showHandOverSheet`,
+  `showTakeOverSheet`, `handoverMatchLine`, `handoverMessage`
+  (`widgets/handover_sheets.dart`); scoring menu Hand over, + sheet Take
+  over a match (`CreateChoice.takeOver`); `ScoringScreen` shows a
+  handed-over copy as `WatchMatchScreen`. Rules `takesOver`, `handovers`.
+  728 app tests; rules emulator 18 cases; real-font renders. **Owner to
+  paste the rules; not tried with two phones.**
 - **Pavilion Organisers (2026-12-01), piece 3 of the five.**
   `data/pavilion_organisers.dart` (`Organiser`, `organisersOf`,
   `searchOrganisers`, `newestCupsFirst`, `deletedOwnerUid`),
@@ -640,6 +652,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
+| Hand a live match to another scorer | `MatchHandovers`, `FirestoreMatchHandovers`, `Handover`, `HandoverException`, `newHandoverCode`, `normalizeHandoverCode`, `handoverCodeText`, `handoverFor` (`data/match_handover.dart`); `MatchRecord.handedOverTo`, `handedOver`; `matchHandoversProvider`, `handoverMirrorProvider`, `sameEvents`; `showHandOverSheet`, `showTakeOverSheet`, `handoverMatchLine`, `handoverMessage` (`widgets/handover_sheets.dart`); `FakeMatchHandovers`, `FakeCloudMatches.setOwner` in tests |
 | Pavilion organisers, from published cups | `Organiser`, `organisersOf`, `searchOrganisers`, `newestCupsFirst`, `activeOf`, `deletedOwnerUid` (`data/pavilion_organisers.dart`); `CloudCups.tournamentsBy`; `organisersProvider`, `organiserCupsProvider`; `OrganisersScreen`, `OrganiserCard`, `OrganiserPageScreen`, `openOrganiser`, `organiserTowns`, `latestCupText` (`screens/organisers_screen.dart`); `HeaderTile` (`screens/person_page_screen.dart`) |
 | A cup's logo, town and ball: show, edit, word | `CupLogo`, `CupLookFields` (`widgets/cup_details.dart`); `cupFacts`, `cupDates` (`ui/format.dart`); engine `BallType`, `Tournament.city` / `logoUrl` / `ballType` / `dateRange` / `withLook` |
 | Read a pasted list or a CSV of teams, add players to a squad | `parsePlayerList`, `parsePlayerLine`, `parseTeamsCsv`, `parseCsv`, `addToSquad`, `planImport` (`data/squad_import.dart`), `showPastePlayersSheet` (`widgets/paste_players_sheet.dart`), `decodeTextFile` (`data/device_files.dart`); the CSV template is `teamsTemplateCsv` (same text as `site/teams-template.csv`, tested) |

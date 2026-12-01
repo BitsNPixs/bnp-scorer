@@ -10,12 +10,14 @@ import '../ui/feedback.dart';
 import '../ui/motion.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/create_sheet.dart';
+import '../widgets/handover_sheets.dart';
 import '../widgets/hall_of_fame.dart';
 import '../widgets/join_team_sheet.dart';
 import '../widgets/upcoming.dart';
 import 'matches_tab.dart';
 import 'new_match_screen.dart';
 import 'new_tournament_screen.dart';
+import 'scoring_screen.dart';
 import 'stats_screen.dart';
 import 'team_edit_screen.dart';
 import 'team_page_screen.dart';
@@ -184,7 +186,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// The bottom bar's +: a match or a tournament, then back to its tab.
   Future<void> _create() async {
-    final choice = await showCreateSheet(context);
+    final choice = await showCreateSheet(context, canTakeOver: ref.read(matchHandoversProvider) != null);
     if (!mounted) return;
     switch (choice) {
       case CreateChoice.match:
@@ -192,6 +194,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       case CreateChoice.tournament:
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NewTournamentScreen()));
         if (mounted) _select(1);
+      case CreateChoice.takeOver:
+        final matchId = await showTakeOverSheet(context);
+        if (matchId == null || !mounted) return;
+        _select(0);
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScoringScreen(matchId: matchId)));
       case null:
         break;
     }
@@ -205,6 +212,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.watch(pushSyncProvider);
     // And BNP Scorer news, which needs no account.
     ref.watch(newsSyncProvider);
+    // And copies of matches handed to another scorer, in step with theirs.
+    ref.watch(handoverMirrorProvider);
     final pages = [
       MatchesTab(onNewMatch: _newMatch),
       const TournamentsScreen(),

@@ -3,6 +3,15 @@
 ## Unreleased
 
 ### Added
+- **Hand over scoring:** a scorer who must leave picks Hand over to another
+  scorer in the scoring menu and shows (or sends) an 8-character code, good
+  for 15 minutes. On the other phone, signed in, + › Take over a match
+  enters it, shows the match and who scored it, and carries on from the
+  last ball. The first phone stops scoring, opens the match to watch and
+  keeps its own copy in step, so a cup's table still updates. Rules let
+  only a live code change who scores a match, and nothing else.
+  `MatchHandovers`, `FirestoreMatchHandovers`, `MatchRecord.handedOverTo`,
+  `handoverMirrorProvider`, `showHandOverSheet`, `showTakeOverSheet`.
 - **Pavilion Organisers:** a sixth Pavilion tile listing everyone who runs
   published cups, searchable by name or town, with how many cups they ran;
   an organiser's page shows cups run, teams and their latest cup (On now,

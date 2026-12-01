@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state/live_match.dart';
+import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../ui/feedback.dart';
 import '../ui/format.dart';
 import '../widgets/crease_panel.dart';
+import '../widgets/handover_sheets.dart';
 import '../widgets/match_tabs_view.dart';
 import '../widgets/over_strip.dart';
 import '../widgets/phase_panels.dart';
@@ -17,6 +19,7 @@ import '../widgets/scoring_sheets.dart';
 import '../widgets/share_scorecard_sheet.dart';
 import '../widgets/surface_panel.dart';
 import '../widgets/wicket_sheet.dart';
+import 'watch_match_screen.dart';
 
 class ScoringScreen extends ConsumerWidget {
   const ScoringScreen({super.key, required this.matchId});
@@ -37,12 +40,15 @@ class ScoringScreen extends ConsumerWidget {
           ),
         ),
       ),
-      data: (live) => _ScoringView(matchId: matchId, live: live),
+      // Handed to another scorer: this phone follows their copy instead.
+      data: (live) => live.record.handedOverTo != null
+          ? WatchMatchScreen(matchId: matchId)
+          : _ScoringView(matchId: matchId, live: live),
     );
   }
 }
 
-enum _MenuAction { changeBowler, retire, endInnings, abandon }
+enum _MenuAction { changeBowler, retire, endInnings, handOver, abandon }
 
 class _ScoringView extends ConsumerWidget {
   const _ScoringView({required this.matchId, required this.live});
@@ -114,6 +120,17 @@ class _ScoringView extends ConsumerWidget {
                 title: Text('End innings'),
               ),
             ),
+            // Only a match this scorer publishes, in a build with the cloud.
+            if (ref.watch(matchHandoversProvider) != null &&
+                live.record.publishedBy != null &&
+                live.record.publishedBy == ref.watch(accountsProvider).current?.uid)
+              const PopupMenuItem(
+                value: _MenuAction.handOver,
+                child: ListTile(
+                  leading: Icon(Icons.swap_horiz_rounded),
+                  title: Text('Hand over to another scorer'),
+                ),
+              ),
             const PopupMenuItem(
               value: _MenuAction.abandon,
               child: ListTile(
@@ -342,6 +359,12 @@ class _ScoringView extends ConsumerWidget {
     switch (action) {
       case _MenuAction.abandon:
         await _confirmAbandon(context, ref);
+      case _MenuAction.handOver:
+        final scorer = await showHandOverSheet(context, live.record);
+        if (scorer == null || !context.mounted) return;
+        ref.invalidate(matchListProvider);
+        ref.invalidate(liveMatchProvider(matchId));
+        showMessage(context, 'Handed over to $scorer. This phone now follows the match.');
       case _MenuAction.changeBowler:
         final id = await showModalBottomSheet<String>(
           context: context,

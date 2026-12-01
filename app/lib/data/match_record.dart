@@ -9,6 +9,7 @@ class MatchRecord {
     required this.createdAt,
     required this.updatedAt,
     this.publishedBy,
+    this.handedOverTo,
   }) : events = List.unmodifiable(events);
 
   final MatchSetup setup;
@@ -20,7 +21,21 @@ class MatchRecord {
   /// everyone to follow. Null for a match that stays on this phone.
   final String? publishedBy;
 
+  /// Set once this phone's scorer handed the match over to another scorer:
+  /// their name. From then on this copy only follows theirs (it is never
+  /// published from here, so [publishedBy] is null) and opens to watch.
+  final String? handedOverTo;
+
   String get id => setup.id;
+
+  /// This phone's copy after handing the match to [scorer].
+  MatchRecord handedOver(String scorer) => MatchRecord(
+        setup: setup,
+        events: events,
+        createdAt: createdAt,
+        updatedAt: DateTime.now(),
+        handedOverTo: scorer,
+      );
 
   MatchRecord withEvents(List<MatchEvent> events) => MatchRecord(
         setup: setup,
@@ -28,6 +43,7 @@ class MatchRecord {
         createdAt: createdAt,
         updatedAt: DateTime.now(),
         publishedBy: publishedBy,
+        handedOverTo: handedOverTo,
       );
 
   Json toJson() => {
@@ -37,6 +53,7 @@ class MatchRecord {
         'updatedAt': updatedAt.toUtc().toIso8601String(),
         // Written only when set, so private matches read the same as before.
         if (publishedBy != null) 'publishedBy': publishedBy,
+        'handedOverTo': ?handedOverTo,
       };
 
   factory MatchRecord.fromJson(Json json) => MatchRecord(
@@ -48,5 +65,6 @@ class MatchRecord {
         createdAt: DateTime.parse(json['createdAt']! as String),
         updatedAt: DateTime.parse(json['updatedAt']! as String),
         publishedBy: json['publishedBy'] as String?,
+        handedOverTo: json['handedOverTo'] as String?,
       );
 }

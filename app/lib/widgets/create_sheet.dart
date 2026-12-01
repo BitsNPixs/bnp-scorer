@@ -4,10 +4,13 @@ import '../theme/app_theme.dart';
 import 'scoring_sheets.dart';
 
 /// What the bottom bar's + makes.
-enum CreateChoice { match, tournament }
+enum CreateChoice { match, tournament, takeOver }
 
-/// Asks what to create, from the bottom bar's +. Null when dismissed.
-Future<CreateChoice?> showCreateSheet(BuildContext context) => showModalBottomSheet<CreateChoice>(
+/// Asks what to create, from the bottom bar's +. With [canTakeOver] (a
+/// build with the cloud), also offers to take over someone's live match.
+/// Null when dismissed.
+Future<CreateChoice?> showCreateSheet(BuildContext context, {bool canTakeOver = false}) =>
+    showModalBottomSheet<CreateChoice>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
@@ -28,6 +31,15 @@ Future<CreateChoice?> showCreateSheet(BuildContext context) => showModalBottomSh
               subtitle: 'A league or a knockout cup, with the fixtures drawn for you',
               onTap: () => Navigator.of(context).pop(CreateChoice.tournament),
             ),
+            if (canTakeOver) ...[
+              const SizedBox(height: 10),
+              _CreateOption(
+                icon: Icons.swap_horiz_rounded,
+                title: 'Take over a match',
+                subtitle: 'Carry on scoring with the code from the scorer\'s phone',
+                onTap: () => Navigator.of(context).pop(CreateChoice.takeOver),
+              ),
+            ],
           ],
         ),
       ),

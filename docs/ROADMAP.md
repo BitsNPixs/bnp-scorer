@@ -59,6 +59,16 @@ lapses after about 7 days; no push on iOS).
    to deploy:** paste `firestore.rules` (admins read `reports`),
    `firebase deploy --only functions`, and `npx wrangler deploy` in
    `cloud/admin-worker`.
+2d. **Hand a match to another scorer, built 2026-12-01:** Hand over to
+   another scorer (scoring menu) shows an 8-character code good for 15
+   minutes (`handovers/{code}`, readable only by whoever knows it); + ›
+   Take over a match enters it and makes that scorer the match's owner
+   (rules `takesOver`: a live code, nothing but who scores changes). The
+   first phone marks its copy handed over (`MatchRecord.handedOverTo`),
+   stops publishing, opens it to watch, and keeps it in step for two days
+   (`handoverMirrorProvider`) so cup tables stay right. Checked in tests
+   (12) and the rules emulator (18 cases). **Owner to paste the rules**;
+   needs a new app build; not yet tried with two phones.
 2c. **Pavilion Organisers, built 2026-12-01:** a sixth Pavilion tile. Nobody
    lists themselves: organisers come from the latest 200 published cups
    (`organisersOf`), a deleted account's cups left out, each with their

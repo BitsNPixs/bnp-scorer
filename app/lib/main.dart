@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'data/match_handover.dart';
 import 'data/account_deletion.dart';
 import 'data/accounts.dart';
 import 'data/app_settings.dart';
@@ -55,6 +56,7 @@ Future<void> main() async {
   final hasCloud = accounts is FirebaseAccounts;
   final cloud = hasCloud ? FirestoreCloudMatches(FirebaseFirestore.instance) : null;
   final cups = hasCloud ? FirestoreCloudCups(FirebaseFirestore.instance) : null;
+  final handovers = cloud == null ? null : FirestoreMatchHandovers(FirebaseFirestore.instance, cloud);
   final players = hasCloud ? FirestorePlayerDirectory(FirebaseFirestore.instance) : null;
   final cloudTeams = hasCloud ? FirestoreCloudTeams(FirebaseFirestore.instance) : null;
   final grounds = hasCloud ? FirestoreCloudGrounds(FirebaseFirestore.instance) : null;
@@ -104,6 +106,7 @@ Future<void> main() async {
         accountsProvider.overrideWithValue(accounts),
         cloudMatchesProvider.overrideWithValue(cloud),
         cloudCupsProvider.overrideWithValue(cups),
+        matchHandoversProvider.overrideWithValue(handovers),
         playerDirectoryProvider.overrideWithValue(players),
         cloudTeamsProvider.overrideWithValue(cloudTeams),
         cloudGroundsProvider.overrideWithValue(grounds),

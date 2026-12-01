@@ -15,6 +15,7 @@ import 'package:bnp_scorer/data/hall_of_fame.dart';
 import 'package:bnp_scorer/data/device_contacts.dart';
 import 'package:bnp_scorer/data/device_files.dart';
 import 'package:bnp_scorer/data/device_notifications.dart';
+import 'package:bnp_scorer/data/match_handover.dart';
 import 'package:bnp_scorer/data/match_record.dart';
 import 'package:bnp_scorer/data/player_directory.dart';
 import 'package:bnp_scorer/data/push_messages.dart';
@@ -287,6 +288,20 @@ class FakeCloudMatches implements CloudMatches {
     _changes.add(null);
   }
 
+  /// Another scorer now scores [matchId], as after a handover.
+  void setOwner(String matchId, Scorer owner) {
+    final record = published[matchId]!;
+    published[matchId] = MatchRecord(
+      setup: record.setup,
+      events: record.events,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+      publishedBy: owner.uid,
+    );
+    owners[matchId] = owner;
+    _changes.add(null);
+  }
+
   @override
   Future<void> unpublish(String matchId) async {
     if (failWrites) throw StateError('No connection');
@@ -379,6 +394,54 @@ class FakeCloudMatches implements CloudMatches {
     await for (final _ in _changes.stream) {
       yield current();
     }
+  }
+}
+
+/// Handovers on top of [FakeCloudMatches]: [take] changes the match's owner
+/// there, as the real rules let a live code do.
+class FakeMatchHandovers implements MatchHandovers {
+  FakeMatchHandovers(this.cloud);
+
+  final FakeCloudMatches cloud;
+  final offers = <String, Handover>{};
+  final cancelled = <String>[];
+  var _made = 0;
+
+  @override
+  Future<Handover> offer(MatchRecord record, Scorer from) async {
+    // Codes from the real alphabet, a new one each time.
+    final code = 'ABCDEFG${'23456789'[_made++ % 8]}';
+    return offers[code] = Handover(
+      code: code,
+      matchId: record.id,
+      fromUid: from.uid,
+      fromName: from.name,
+      until: DateTime.now().add(handoverFor),
+    );
+  }
+
+  @override
+  Future<void> cancel(String code) async {
+    offers.remove(code);
+    cancelled.add(code);
+  }
+
+  @override
+  Future<({Handover handover, PublishedMatch match})> look(String code) async {
+    final handover = offers[code];
+    if (handover == null || handover.until.isBefore(DateTime.now())) throw HandoverException.unknown;
+    final match = await cloud.watch(handover.matchId).first;
+    if (match == null || match.ownerUid != handover.fromUid) throw HandoverException.taken;
+    return (handover: handover, match: match);
+  }
+
+  @override
+  Future<PublishedMatch> take(Handover handover, Scorer me) async {
+    final live = offers[handover.code];
+    if (live == null || cloud.owners[handover.matchId]?.uid != handover.fromUid) throw HandoverException.taken;
+    offers.remove(handover.code);
+    cloud.setOwner(handover.matchId, me);
+    return (await cloud.watch(handover.matchId).first)!;
   }
 }
 

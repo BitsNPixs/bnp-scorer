@@ -36,15 +36,16 @@ builds"); the website's download serves it. Installed over beta.8 on the
 owner's Android phone (data kept) and on the iPhone (Personal Team build,
 lapses after about 7 days; no push on iOS).
 
-0. **Try the gifts for real:** turn on BNP Scorer news on the Android
-   phone (the offer on Matches › Everyone, or Settings › Reminders and
-   alerts), approve a hat-trick in the admin console and see the
-   announcement push arrive (never yet tried with real FCM); claim it from
-   the winner's profile and see the claim in the console; mark it sent and
-   check the claim is deleted. The two test matches (hoo6qm4r…,
-   hoo6w4kb…) are still published: saving them again re-lists their
-   hat-tricks. `AWARDS_FROM` is still 2026-12-01: the owner decides
-   whether it stays.
+0. **Gifts tried for real (2026-12-01), all as expected:** the owner's
+   6-6-6 approved in the admin console (gift a T-shirt) reached the Hall of
+   fame in the app and on the website; the announcement push arrived on the
+   owner's Android phone the same second FCM accepted it (phone's records:
+   shown 18:00:12, seen 18:00:21 IST); the claim came in with WhatsApp,
+   the confirmed number and a full address; marking the gift sent deleted
+   the claim and set `giftSent` (history: found → approved → claimed →
+   giftSent). Still open: the two test matches (hoo6qm4r…, hoo6w4kb…) are
+   published and would re-list their hat-tricks if saved again;
+   `AWARDS_FROM` is still 2026-12-01, the owner decides whether it stays.
 1. **Before the Play Store:**
    - a private contact for privacy requests (a role address such as
      privacy@, the owner's call) in `site/privacy.html` "Contact"; Play also

@@ -32,9 +32,12 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   Deployed by the owner and **tried on the owner's Android phone
   (2026-11-30)** over adb: every Pavilion tile opens, a test box cricket
   place was added, shown, re-priced and removed under the live rules;
-  Academies opens with its filters. Version bumped to **0.9.0-beta.8
-  (build 9)** for release on the owner's word; the release must be
-  upload-signed on the Windows machine (README "Beta builds").
+  Academies opens with its filters. **Released as 0.9.0-beta.8 (build 9)
+  on 2026-12-01:** GitHub Release `v0.9.0-beta.8` (target bd0858d, marked
+  Latest), built and upload-signed on the Windows machine. Checked from
+  the Mac: the website's Download for Android serves it (versionCode 9,
+  versionName 0.9.0-beta.8), signed with the same upload key as beta.7,
+  so it installs over beta.7 keeping data.
 - **Pavilion step 3, Umpires (2026-11-30).** Built to the approved mockup.
   `MatchSetup.umpires` (engine, optional, at most `maxUmpires` = 2;
   `Umpire{name, uid?}`, `umpireIds`); New match's `UmpireField`

@@ -26,7 +26,7 @@
 | Photos | — | Cloudflare R2 behind a Worker (`cloud/photos-worker`), image_picker | Owner's choice; free downloads, and the app holds no keys |
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
-## Next, in order (as of 2026-11-30, late)
+## Next, in order (as of 2026-12-01)
 Done on 2026-11-30 besides the earlier list: the whole Pavilion (Grounds,
 Scorers, Umpires with umpires on New match, Academies, Box cricket & nets),
 all deployed and tried on the owner's Android phone; Delete my account
@@ -34,15 +34,10 @@ tried from the iPhone. Version bumped to **0.9.0-beta.8 (build 9)** with
 notes in `docs/releases/0.9.0-beta.8.md` (commit bd0858d). The owner's
 phone runs a Mac-debug build; the iPhone an older Personal Team build.
 
-0. **Release beta.8 (owner, in progress):** push main from the Mac, wait
-   for the privacy policy to go live, then on the Windows PC pull (maybe
-   `git pull --rebase`: an old unpushed "beta.7 released" note), build the
-   release APK with the upload key (may need Android SDK platform 37),
-   check `apksigner` does not say `CN=Android Debug`, and `gh release
-   create v0.9.0-beta.8 ... --target bd0858d343bcc6fb7f54b8958ad2c57168cff43d
-   --notes-file ..\docs\releases\0.9.0-beta.8.md --latest` (README "Beta
-   builds"). Then check the website's download serves it, and move the
-   owner's phone to it (backup, uninstall, install, restore).
+0. **Beta.8 released (2026-12-01)** as GitHub Release `v0.9.0-beta.8`;
+   the website's download serves it, upload-signed with the beta.7 key.
+   Left: move the owner's Android phone to it (it runs a Mac-debug build:
+   backup, uninstall, install, restore).
 1. **Before the Play Store:**
    - a private contact for privacy requests (a role address such as
      privacy@, the owner's call) in `site/privacy.html` "Contact"; Play also

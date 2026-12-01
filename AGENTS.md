@@ -20,6 +20,16 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Hat-trick awards, step 2 (2026-12-01): the server lists candidates.**
+  `cloud/api/lib/awards.dart` (`Awards`, `AwardStore`, `awardIdOf`,
+  `awardsFromSetting`, `reviewFields`) and `FirestoreAwardStore`
+  (`store.dart`); the projector syncs `awards/{id}` after storing a match's
+  copies, and on a deleted match. Owner's call: off until `AWARDS_FROM` is
+  set; only matches created from that date count. 56 API tests pass, the
+  store was checked against the Firestore emulator (11 checks) and the
+  rules refuse app reads and writes of `awards` (403). **Not deployed:**
+  the owner runs `sh cloud/api/deploy.sh` (it now keeps settings between
+  deploys). Next: step 3, the admin page.
 - **Hat-tricks, step 1 of the hat-trick rewards (2026-12-01).** Planned
   with the owner (docs/ROADMAP.md "Hat-trick rewards": BNP gives the gifts,
   an admin web page reviews them, approval pushes to every user). Built to
@@ -484,6 +494,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Is a match live, stopped or finished right now; the time in a widget | `matchNow`, `MatchNow`, `stoppedAfter` (`packages/match_view`); `nowOf`, `clockProvider` (`state/providers.dart`; override the clock in tests) |
 | The server's stored copies of a match | `copiesOf`, `Projector`, `MatchStore`, `FirestoreMatchStore`, `projectorHandler`, `cardsCollection`, `viewsCollection` (`cloud/api/lib`); `FakeMatchStore`, `matchDoc` in its tests |
 | The website's match pages | `site/matches.js` (helpers `sides`, `tabsOf`, `groupMatches`, `ago`, `trustedLogo`, `refreshMs`, `stateOf`, `viewFromCopy`, `mayReplace`; live updates `watchMatch`; `BnpMatches.initList`, `initMatch`), `site/matches.css`, `site/vendor/firebase` (never edit by hand beyond its README); sample API answers for previews: `dart run tool/sample_views.dart <folder>` in `packages/match_view` |
+| Hat-trick awards on the server: find, keep in step with undos, never touch the review | `Awards`, `AwardStore`, `StoredAward`, `FirestoreAwardStore`, `awardIdOf`, `awardsFromSetting`, `awardsCollection`, `reviewFields`, `pendingStatus` (`cloud/api/lib/awards.dart`, `store.dart`); `FakeAwardStore`, `hatTrickDoc` in its tests |
 | The public API over the copies | `apiHandler`, `MatchReads`, `FirestoreMatchReads`, `matchNow`, `MatchNow`, `stoppedAfter`, `saveTimeText`, `liveSeconds`, `finishedSeconds` (`cloud/api/lib`); `FakeReads` in its tests |
 | Snackbars / action results | `showMessage`, `reportResult` (`ui/feedback.dart`) |
 | Text field styling | `fieldDecoration` (`ui/inputs.dart`) |
@@ -580,7 +591,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   storage format: never rename them. Rule changes go in `firestore.rules` and
   are pasted into the console by the owner. `matchCards/{id}` and
   `matchViews/{id}` are written only by the server (`cloud/api`); their
-  field names are a storage and API format too.
+  field names are a storage and API format too. So are `awards/{id}`'s:
+  the server writes what happened, the admin page the review fields.
 - **Version:** bump `version:` in `app/pubspec.yaml` and `data/app_info.dart`
   together (`test/app_info_test.dart` fails otherwise). The build number must
   rise with every Play upload.

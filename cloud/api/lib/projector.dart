@@ -1,3 +1,4 @@
+import 'awards.dart';
 import 'projection.dart';
 import 'store.dart';
 
@@ -18,11 +19,15 @@ enum Outcome {
 
 /// Keeps each match's stored copies in step with the match.
 class Projector {
-  Projector(this._store, {DateTime Function()? now, void Function(Map<String, Object?>)? log})
-      : _now = now ?? DateTime.now,
+  Projector(this._store, {Awards? awards, DateTime Function()? now, void Function(Map<String, Object?>)? log})
+      : _awards = awards,
+        _now = now ?? DateTime.now,
         _log = log ?? ((_) {});
 
   final MatchStore _store;
+
+  /// Keeps the hat-trick awards in step; none when not given.
+  final Awards? _awards;
   final DateTime Function() _now;
   final void Function(Map<String, Object?>) _log;
 
@@ -40,6 +45,7 @@ class Projector {
       final match = await _store.readMatch(id);
       if (match == null) {
         await _store.deleteCopies(id);
+        await _awards?.matchRemoved(id);
         _log({'message': 'removed', 'matchId': id});
         return Outcome.removed;
       }
@@ -79,6 +85,9 @@ class Projector {
       return Outcome.alreadyNewer;
     }
     await _store.writeCopies(match.id, card: copies.card, view: copies.view, seen: seen);
+    // After the copies, so a failure here (sent again by Eventarc) only
+    // stores the same copies once more.
+    await _awards?.sync(match.id, match.data, copies.state, sourceUpdateTime: match.updateTime);
     _log({
       'message': 'stored',
       'matchId': match.id,

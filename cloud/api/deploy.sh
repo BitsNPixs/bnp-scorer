@@ -3,6 +3,10 @@
 # Needs the Google Cloud CLI and the Firebase CLI, both signed in with
 # access to the project.
 #   sh cloud/api/deploy.sh            build, deploy, and make sure the trigger exists
+#   AWARDS_FROM=2026-12-15 sh cloud/api/deploy.sh
+#                                     also start counting hat-tricks for BNP's
+#                                     gifts from that day (midnight in India);
+#                                     once set, later deploys keep it
 set -eu
 
 PROJECT=bnp-scorer
@@ -27,9 +31,12 @@ gcloud builds submit "$STAGE" --project "$PROJECT" --region "$REGION" \
 
 # Private: only the Firestore trigger (and the owner, for a rebuild) may call
 # it. Capped so a runaway can never cost much.
+# --update-env-vars keeps settings made earlier, such as AWARDS_FROM.
+PROJECTOR_ENV="PROJECT_ID=$PROJECT,ROLE=projector"
+if [ -n "${AWARDS_FROM:-}" ]; then PROJECTOR_ENV="$PROJECTOR_ENV,AWARDS_FROM=$AWARDS_FROM"; fi
 gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
   --service-account "$ACCOUNT" --no-allow-unauthenticated \
-  --max-instances 3 --memory 256Mi --set-env-vars "PROJECT_ID=$PROJECT,ROLE=projector"
+  --max-instances 3 --memory 256Mi --update-env-vars "$PROJECTOR_ENV"
 
 # The public API: the same image, told to serve only, as an account that can
 # read Firestore and nothing more. Anyone may call it.

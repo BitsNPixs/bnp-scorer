@@ -25,6 +25,7 @@ cloud/api/                      Dart server for Cloud Run: stores each match's c
   lib/projection.dart           copiesOf: a match document into its card and view
   lib/store.dart                MatchStore, FirestoreMatchStore (REST, googleapis)
   lib/projector.dart            Projector: newest save wins, rivals retried
+  lib/awards.dart               Awards: hat-tricks listed for BNP's gift review
   lib/server.dart               projectorHandler: the trigger and /rebuild
   lib/reads.dart                MatchReads, FirestoreMatchReads: the copies, read-only
   lib/api.dart                  apiHandler: the public /v1 API, kept answers, CORS
@@ -90,6 +91,19 @@ otherwise the match is done again. A deleted match loses its copies; one
 that cannot be read (a newer `schema`, damaged data) keeps its last good
 copies and logs an error. `POST /rebuild` stores every match again after a
 change to the view.
+
+After storing the copies, `Awards.sync` keeps `awards/{id}` in step with
+the match's hat-tricks (only when `AWARDS_FROM` is set, and only for
+matches created from it; no Super Overs). The id names the match, kind,
+player and completing ball, so a later save finds the same award. A new
+one is created `pending` (never over an existing one); later saves rewrite
+only the server's fields, with a field mask, so the admin's review
+(`reviewFields`) is never touched. A hat-trick that is gone (an undo, or the
+match deleted) deletes an award still `pending`, but only if it is
+unchanged since it was read, and otherwise marks it `withdrawn` (and
+`matchGone`). An award written from a newer save is left alone, as copies
+are. A failure answers 500, so Eventarc sends the save again and the
+copies are stored once more, harmlessly.
 
 ### Public API (`cloud/api`, `ROLE=api`)
 

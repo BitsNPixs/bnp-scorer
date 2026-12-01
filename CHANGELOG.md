@@ -16,6 +16,13 @@
   ("Hat-trick of sixes! …", "Hat-trick! … Three in three."). The match
   view gains `hatTricks`; the website shows it once the API server is
   redeployed. Not yet seen on a phone.
+- **The server lists hat-tricks for BNP's gifts** (step 2): each time a
+  match is stored, `cloud/api` writes a pending `awards/{id}` per hat-trick
+  with what an admin needs to judge it, deletes it again on an undo (or
+  marks a reviewed one withdrawn), and never touches the review. Off until
+  the owner sets `AWARDS_FROM`; only matches created from that date count.
+  `deploy.sh` now keeps the projector's settings between deploys. Checked
+  in tests and against the Firestore emulator; not deployed.
 
 ## 0.9.0-beta.8 (build 9), 2026-11-30
 

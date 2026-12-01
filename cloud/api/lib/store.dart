@@ -1,6 +1,7 @@
 import 'package:cricket_engine/cricket_engine.dart' show Json;
 import 'package:googleapis/firestore/v1.dart';
 
+import 'awards.dart';
 import 'firestore_values.dart';
 
 /// A published match as the scorer's app saved it.
@@ -133,4 +134,94 @@ class FirestoreMatchStore implements MatchStore {
         data: plainFields(doc.fields),
         updateTime: doc.updateTime!,
       );
+}
+
+/// Awards in Firestore (`awards/{id}`), written with the server's account;
+/// the rules let no app read or write them.
+class FirestoreAwardStore implements AwardStore {
+  FirestoreAwardStore(FirestoreApi api, String project)
+      : _docs = api.projects.databases.documents,
+        _database = 'projects/$project/databases/(default)';
+
+  final ProjectsDatabasesDocumentsResource _docs;
+  final String _database;
+
+  String get _root => '$_database/documents';
+  String _name(String id) => '$_root/$awardsCollection/$id';
+
+  @override
+  Future<List<StoredAward>> awardsOfMatch(String matchId) async {
+    final rows = await _docs.runQuery(
+      RunQueryRequest(
+        structuredQuery: StructuredQuery(
+          from: [CollectionSelector(collectionId: awardsCollection)],
+          where: Filter(
+            fieldFilter: FieldFilter(
+              field: FieldReference(fieldPath: 'matchId'),
+              op: 'EQUAL',
+              value: Value(stringValue: matchId),
+            ),
+          ),
+        ),
+      ),
+      _root,
+    );
+    return [
+      for (final row in rows)
+        if (row.document case final doc?)
+          () {
+            final fields = plainFields(doc.fields);
+            return StoredAward(
+              id: doc.name!.split('/').last,
+              status: fields['status'] as String?,
+              sourceUpdateTime: fields['sourceUpdateTime'] as String?,
+              updateTime: doc.updateTime!,
+            );
+          }(),
+    ];
+  }
+
+  @override
+  Future<void> createAward(String id, Json award) => _commitOrLeave(Write(
+        update: Document(name: _name(id), fields: typedFields(award)),
+        currentDocument: Precondition(exists: false),
+      ));
+
+  @override
+  Future<void> updateAward(String id, Json fields) => _commitOrLeave(Write(
+        update: Document(name: _name(id), fields: typedFields(fields)),
+        // Only these fields: the review stays as the admin left it.
+        updateMask: DocumentMask(fieldPaths: fields.keys.toList()),
+        currentDocument: Precondition(exists: true),
+      ));
+
+  @override
+  Future<void> deleteAward(String id, {required String seenUpdateTime}) => _commitOrLeave(Write(
+        delete: _name(id),
+        currentDocument: Precondition(updateTime: seenUpdateTime),
+      ));
+
+  @override
+  Future<bool> playerClaimed(String playerId) async {
+    try {
+      final doc = await _docs.get('$_root/players/$playerId', mask_fieldPaths: ['ownerUid']);
+      return plainFields(doc.fields)['ownerUid'] != null;
+    } on DetailedApiRequestError catch (e) {
+      if (e.status == 404) return false;
+      rethrow;
+    }
+  }
+
+  /// A write whose precondition no longer holds lost to another writer (a
+  /// rival instance, or the admin): theirs stands, and the next save of the
+  /// match brings this one up to date.
+  Future<void> _commitOrLeave(Write write) async {
+    try {
+      await _docs.commit(CommitRequest(writes: [write]), _database);
+    } on DetailedApiRequestError catch (e) {
+      final error = e.jsonResponse?['error'];
+      if (error is Map && FirestoreMatchStore._conflicts.contains(error['status'])) return;
+      rethrow;
+    }
+  }
 }

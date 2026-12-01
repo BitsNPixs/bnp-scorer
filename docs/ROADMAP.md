@@ -38,7 +38,8 @@ phone runs beta.8 since 2026-12-01; the iPhone an older Personal Team build.
    the website's download serves it, upload-signed with the beta.7 key.
    The owner's Android phone was moved to it the same day (backup file in
    Downloads, restored by the owner from Settings › Backup).
-0b. **Hat-trick rewards** (below), step 1 built 2026-12-01; next step 2.
+0b. **Hat-trick rewards** (below): steps 1 and 2 built 2026-12-01; next
+    step 3, the admin page.
     Before the website's match pages show the badges, the owner redeploys
     the API server (`sh cloud/api/deploy.sh`), which builds the stored copies.
 1. **Before the Play Store:**
@@ -86,10 +87,14 @@ Steps:
    `hatTrickSixes` / `hatTrickWickets`, the HAT-TRICK! burst, gold rings,
    scorecard pills (app and website), profile chips, tiles and list,
    follower alerts, `hatTricks` in `matchView`.
-2. **Server finds candidates:** the projector (`cloud/api`) writes a pending
-   `awards/{matchId_kind_player_innings_over}` when a re-scored match has a
-   hat-trick, with trust checks (signed-in scorer, the player's confirmed
-   number, umpire named, overs). Only the server writes it.
+2. **Server finds candidates (done 2026-12-01, not deployed):** the
+   projector writes a pending `awards/{matchId-kind-player-iN-oNbN}` for
+   each hat-trick, with trust checks (finished, overs, players per side,
+   umpires, the player's confirmed number). Owner's call: only matches
+   created on or after a start date the owner sets on the server
+   (`AWARDS_FROM`) count; off until then (README "API server"). Before
+   setting it, the privacy policy should say published matches are checked
+   for hat-trick gifts (with step 4's wording).
 3. **Admin web page** (website stage 6, later also for reports): Google
    sign-in, admins listed in the rules; pending hat-tricks with the match
    link and checks; type the gift, Approve or Reject, tick "Gift sent".

@@ -396,6 +396,28 @@ deploys. Paths and field names are a contract: add, never rename. The rules for 
 in `firestore.rules`; paste them before the website reads the copies.
 Logs: `gcloud run services logs read bnp-api-projector --region asia-south1`.
 
+**Hat-trick awards** (docs/ROADMAP.md "Hat-trick rewards"). The projector
+also lists each match's hat-tricks in `awards/{id}` for BNP to review
+before giving a gift: what happened, the scorer, and checks (finished,
+overs, players per side, umpires, whether the player confirmed their
+number). It is off until a start date is set; only matches created on or
+after it count:
+
+```sh
+AWARDS_FROM=2026-12-15 sh cloud/api/deploy.sh   # midnight in India; later deploys keep it
+gcloud run services update bnp-api-projector --region asia-south1 \
+  --update-env-vars AWARDS_FROM=2026-12-15     # or set it without a build
+sh cloud/api/rebuild.sh                          # then pick up matches already published
+```
+
+A bad value stops the service starting (its log says why). The server
+creates an award as `pending` and never touches the review fields
+(`status`, `gift`, `reviewedBy`, `reviewedAt`, `giftSent`, `note`) again;
+an undo deletes an unreviewed award and marks a reviewed one `withdrawn`.
+No app can read or write `awards` (the rules' closing catch-all); the
+admin page (step 3) will open it to admins. Field names are a storage
+format: add, never rename.
+
 ## Photos (Cloudflare R2)
 
 Player photos (and, next, team logos) live in the R2 bucket `bnp-photos`

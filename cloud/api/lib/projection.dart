@@ -9,10 +9,13 @@ const matchSchema = 1;
 /// The two ready-to-read copies of one match: a card for lists and the full
 /// view for a match page.
 class MatchCopies {
-  const MatchCopies({required this.card, required this.view});
+  const MatchCopies({required this.card, required this.view, required this.state});
 
   final Json card;
   final Json view;
+
+  /// The replayed match the copies were made from, for finding hat-tricks.
+  final MatchState state;
 }
 
 /// Replays a `matches/{id}` document with the engine and builds its copies.
@@ -51,5 +54,6 @@ MatchCopies copiesOf(Json match, {required String sourceUpdateTime, required Dat
       ],
     },
     view: {...matchView(state), ...about},
+    state: state,
   );
 }

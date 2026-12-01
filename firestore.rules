@@ -408,6 +408,21 @@ service cloud.firestore {
       }
     }
 
+    // The Hall of fame: approved hat-tricks, names and gifts only, kept by
+    // the awardWritten Function. Anyone may read it; nobody writes it.
+    match /hallOfFame/{awardId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // A winner's claim (name, confirmed number, delivery address), written
+    // by the claimGift Function and deleted once the gift is sent. Only
+    // admins read it, on the admin site; nobody writes it from a browser.
+    match /awardClaims/{awardId} {
+      allow read: if request.auth != null && request.auth.token.admin == true;
+      allow write: if false;
+    }
+
     // Everything else is closed until a later step opens it on purpose.
     match /{document=**} {
       allow read, write: if false;

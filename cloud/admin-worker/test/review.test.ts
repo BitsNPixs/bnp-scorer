@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 // The console's logic, imported as the module the browser runs.
 import {
+  addressLines,
   ago,
+  contactLink,
   awardsIn,
   canApprove,
   chipsOf,
@@ -126,6 +128,31 @@ describe("the words", () => {
 
   it("link to the public match page, safely", () => {
     expect(matchPage("m 1&x")).toBe("https://bitsnpixs.github.io/bnp-scorer/match.html?id=m%201%26x");
+  });
+});
+
+describe("a claim", () => {
+  const claim = {
+    name: "Siddiq Noor Mohamed",
+    phone: "+919876543210",
+    reach: "whatsapp",
+    address: { line1: "12, Church Street", line2: null, town: "Marthandam", pin: "629165", state: "Tamil Nadu" },
+  };
+
+  it("gives the address on lines, leaving out what was not given", () => {
+    expect(addressLines(claim.address)).toEqual(["12, Church Street", "Marthandam 629165", "Tamil Nadu"]);
+    expect(addressLines({})).toEqual([]);
+  });
+
+  it("reaches the winner the way they asked", () => {
+    expect(contactLink(claim)).toEqual({ href: "https://wa.me/919876543210", label: "WhatsApp +919876543210" });
+    expect(contactLink({ ...claim, reach: "call" })).toEqual({ href: "tel:+919876543210", label: "Call +919876543210" });
+    expect(contactLink({ ...claim, phone: "" })).toBeNull();
+  });
+
+  it("is told in the history", () => {
+    expect(historyText({ action: "claimed" })).toBe("Claimed by the winner");
+    expect(historyText({ action: "claimUpdated" })).toContain("changed their delivery details");
   });
 });
 

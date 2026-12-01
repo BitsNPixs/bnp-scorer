@@ -5,7 +5,9 @@
 // through the reviewAward Function. Values are always set as text, never as
 // HTML.
 import {
+  addressLines,
   ago,
+  contactLink,
   awardsIn,
   canApprove,
   chipsOf,
@@ -86,6 +88,7 @@ async function start() {
 
   let stopList = null;
   let stopHistory = null;
+  let stopClaim = null;
   let awards = [];
   let ready = false;
   let user = null;
@@ -95,7 +98,8 @@ async function start() {
   const stopAll = () => {
     stopList?.();
     stopHistory?.();
-    stopList = stopHistory = null;
+    stopClaim?.();
+    stopList = stopHistory = stopClaim = null;
   };
 
   authLib.onAuthStateChanged(auth, async (signedIn) => {
@@ -163,7 +167,8 @@ async function start() {
     const [page, arg] = hash.split("/");
     if (page === "award" && arg) return showAward(decodeURIComponent(arg));
     stopHistory?.();
-    stopHistory = null;
+    stopClaim?.();
+    stopHistory = stopClaim = null;
     view = { page: "list", id: null, json: null, gift: null };
     showList(tabs.some((t) => t.key === page) ? page : "review");
   }
@@ -232,8 +237,10 @@ async function start() {
     const label = el("label", "toggle", "Gift sent ", toggle);
     const row = el("div", "gift", null, el("span", null, "Gift: "), el("b", null, award.gift ?? ""), label);
     const who = award.reviewedBy?.email ? `Approved by ${award.reviewedBy.email} on ${dateText(award.reviewedAt)}` : "";
+    const told = award.announcedAt ? ` · announced ${dateText(award.announcedAt)}` : " · announcing…";
+    const claimed = award.claimedAt ? ` · claimed ${dateText(award.claimedAt)}` : " · not claimed yet";
     const sent = award.giftSent && award.giftSentAt ? ` · sent ${dateText(award.giftSentAt)}` : "";
-    return el("div", null, null, row, el("p", "note", who + sent));
+    return el("div", null, null, row, el("p", "note", who + told + claimed + sent));
   }
 
   let errorBox = null;
@@ -295,7 +302,18 @@ async function start() {
     ];
     if (award.withdrawn) parts.push(el("p", "warn-note pad", "Withdrawn: check the match before doing anything."));
     if (award.status === "pending") parts.push(decide(award, typedGift));
-    else if (award.status === "approved") parts.push(el("section", "card", null, giftRow(award)));
+    else if (award.status === "approved") {
+      const claimBox = el("div", "claim", award.giftSent ? "Gift sent: the winner's details were deleted." : "Waiting for the winner to claim…");
+      parts.push(el("section", "card", null, giftRow(award), claimBox));
+      stopClaim?.();
+      stopClaim = award.giftSent
+        ? null
+        : fs.onSnapshot(
+            fs.doc(db, "awardClaims", id),
+            (snap) => claimBox.replaceChildren(...(snap.exists() ? claimLines(snap.data()) : [el("span", null, "Not claimed yet. The winner claims from their profile in the app.")])),
+            () => claimBox.replaceChildren(el("span", null, "Could not load the claim.")),
+          );
+    }
     else if (award.status === "rejected") parts.push(el("section", "card", null, el("p", null, `Rejected: ${reasonLabel(award.reason)}${award.note ? ` (${award.note})` : ""}`)));
     const history = el("ul", "checks");
     parts.push(el("section", "card", null, el("label", null, "History"), history));
@@ -312,12 +330,30 @@ async function start() {
     );
   }
 
+  function claimLines(claim) {
+    const link = contactLink(claim);
+    const reach = link ? el("a", "btn ghost", link.label) : null;
+    if (reach) {
+      reach.href = link.href;
+      reach.target = "_blank";
+      reach.rel = "noopener noreferrer";
+    }
+    return [
+      el("b", null, `Claimed ${dateText(claim.claimedAt)}`),
+      el("p", "note", `${claim.name ?? ""} · prefers ${claim.reach === "call" ? "a call" : "WhatsApp"}`),
+      el("p", "address", addressLines(claim.address).join("\n")),
+      el("p", "note", "Deleted when you mark the gift sent."),
+      reach ? el("div", "btns", null, reach) : null,
+    ];
+  }
+
   function decide(award, typedGift) {
     const gift = el("input", "input");
     view.gift = gift;
     if (typedGift) gift.value = typedGift;
     gift.maxLength = 120;
-    gift.placeholder = "e.g. SS cricket bat";
+    // Typed to read on in the announcement: "...and wins an SS cricket bat".
+    gift.placeholder = "e.g. an SS cricket bat";
     const approve = button("Approve", "go", async () => {
       approve.disabled = true;
       await act(award, { action: "approve", gift: gift.value });
@@ -331,7 +367,15 @@ async function start() {
     const why = canApprove(award)
       ? "The server checks again before saving: admin, match finished, still to review."
       : "Approve waits until the match is finished: an undo can still take it back.";
-    return el("section", "card", null, el("label", null, "Gift"), gift, el("div", "btns", null, reject, approve), el("p", "note", why));
+    return el(
+      "section",
+      "card",
+      null,
+      el("label", null, "Gift, as it reads after \"…and wins\""),
+      gift,
+      el("div", "btns", null, reject, approve),
+      el("p", "note", `${why} Approving announces it to everyone with BNP Scorer news on.`),
+    );
   }
 
   function showReject(award) {

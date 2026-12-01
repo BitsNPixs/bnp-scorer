@@ -13,6 +13,10 @@ class PushRegistration {
   PushRegistration({required this.push, required this.devices, required this.settings, String? platform})
       : _platform = platform ?? (Platform.isIOS ? 'ios' : 'android');
 
+  /// The topic of BNP Scorer news, which the Functions send to
+  /// (cloud/functions/src/gifts.ts `newsTopic`).
+  static const newsTopic = 'announcements';
+
   final PushMessages push;
   final PushDevices? devices;
   final AppSettings settings;
@@ -64,7 +68,18 @@ class PushRegistration {
     } on Object catch (e) {
       debugPrint('Could not remove the push registration: $e');
     }
-    await push.disable();
+    // BNP Scorer news needs no account: deleting the token would drop it.
+    if (settings.newsOn != true) await push.disable();
+  }
+
+  /// Joins or leaves BNP Scorer news. Leaving with no account registered
+  /// stops push altogether, so the phone holds no unused token.
+  Future<bool> setNews(bool on) async {
+    if (!push.available) return false;
+    if (on) return push.subscribe(newsTopic);
+    await push.unsubscribe(newsTopic);
+    if (!settings.pushRegistered) await push.disable();
+    return true;
   }
 
   /// Asks the Functions for a test push to this phone.

@@ -24,6 +24,7 @@ import {
 } from "./activity.js";
 import { deleteAccount } from "./account.js";
 import { type AwardDoc, parseReview, planReview, ReviewError } from "./review.js";
+import { announcementOf, ClaimError, type GiftAward, hallEntryOf, newsTopic, parseClaim, planClaim, shouldAnnounce } from "./gifts.js";
 import { cloudMessaging, cupsWithMatch, firestoreAccounts, firestoreDevices, firestorePeople } from "./adapters.js";
 import { asksForTest, type DeviceDoc, newHighlight, sendHighlight, sendToDevices, sendToUsers, testNotice } from "./push.js";
 
@@ -176,12 +177,86 @@ export const reviewAward = onCall(async (request) => {
       });
       tx.update(awardRef, plan.update);
       tx.create(awardRef.collection("history").doc(), plan.history);
+      // Once the gift is on its way, the winner's address and number go.
+      if (plan.history.action === "giftSent") tx.delete(db.collection("awardClaims").doc(review.awardId));
       return plan.history.action;
     });
     logger.info("award reviewed", { awardId: review.awardId, action: done, by: auth.uid });
     return { ok: true, action: done };
   } catch (e) {
     if (e instanceof ReviewError) throw new HttpsError(e.code, e.message);
+    throw e;
+  }
+});
+
+/**
+ * Every write to an award (gifts.ts): keeps its public Hall of fame entry in
+ * step (there while approved and not taken back), and announces it once to
+ * every phone with BNP Scorer news on. `announcedAt` is set in a transaction
+ * before sending, so a repeated event never announces twice.
+ */
+export const awardWritten = onDocumentWritten("awards/{awardId}", async (event) => {
+  const id = event.params.awardId;
+  const db = getFirestore();
+  const after = event.data?.after.exists ? (event.data.after.data() as GiftAward) : null;
+  const hallRef = db.collection("hallOfFame").doc(id);
+  const entry = hallEntryOf(id, after);
+  if (entry) await hallRef.set(entry);
+  else await hallRef.delete();
+
+  if (!shouldAnnounce(after)) return;
+  const awardRef = db.collection("awards").doc(id);
+  const announce = await db.runTransaction(async (tx) => {
+    const now = await tx.get(awardRef);
+    const award = now.exists ? (now.data() as GiftAward) : null;
+    if (!shouldAnnounce(award)) return null;
+    tx.update(awardRef, { announcedAt: new Date().toISOString() });
+    return award;
+  });
+  if (!announce) return;
+  const words = announcementOf(announce);
+  const messageId = await getMessaging().send({
+    topic: newsTopic,
+    notification: words,
+    data: { open: `hall:${id}` },
+    android: { priority: "high" },
+  });
+  logger.info("award announced", { awardId: id, messageId });
+});
+
+/**
+ * Claim your gift (gifts.ts): the winner, signed in with their confirmed
+ * number, sends where to send it. Stored in `awardClaims/{id}`, which only
+ * admins read, and deleted once the gift is marked sent.
+ */
+export const claimGift = onCall(async (request) => {
+  const auth = request.auth;
+  if (!auth) throw new HttpsError("unauthenticated", "Sign in again.");
+  try {
+    const claim = parseClaim(request.data);
+    const db = getFirestore();
+    const awardRef = db.collection("awards").doc(claim.awardId);
+    const claimRef = db.collection("awardClaims").doc(claim.awardId);
+    await db.runTransaction(async (tx) => {
+      const award = await tx.get(awardRef);
+      const data = award.exists ? (award.data() as GiftAward) : null;
+      const playerId = typeof data?.playerId === "string" ? data.playerId : null;
+      const player = playerId ? await tx.get(db.collection("players").doc(playerId)) : null;
+      const before = await tx.get(claimRef);
+      const plan = planClaim(data, claim, {
+        profileOwner: typeof player?.get("ownerUid") === "string" ? player.get("ownerUid") : null,
+        caller: { uid: auth.uid, phone: typeof auth.token.phone_number === "string" ? auth.token.phone_number : null },
+        now: new Date().toISOString(),
+        claimedBefore: before.exists,
+      });
+      tx.set(claimRef, plan.claim);
+      tx.update(awardRef, plan.awardUpdate);
+      tx.create(awardRef.collection("history").doc(), plan.history);
+    });
+    logger.info("gift claimed", { awardId: claim.awardId, by: auth.uid });
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof ClaimError) throw new HttpsError(e.code, e.message);
     throw e;
   }
 });

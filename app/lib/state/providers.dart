@@ -18,7 +18,9 @@ import '../data/device_notifications.dart';
 import '../data/device_files.dart';
 import '../data/error_log.dart';
 import '../data/external_links.dart';
+import '../data/gift_claims.dart';
 import '../data/grounds.dart';
+import '../data/hall_of_fame.dart';
 import '../data/pavilion_people.dart';
 import '../data/pavilion_places.dart';
 import '../data/match_record.dart';
@@ -195,6 +197,24 @@ final playerTeamsProvider = FutureProvider.autoDispose.family<List<String>, Stri
 /// Published tournaments and friendlies. Null without the cloud, like
 /// [cloudMatchesProvider].
 final cloudCupsProvider = Provider<CloudCups?>((ref) => null);
+
+/// The Hall of fame of hat-trick gifts. Null without the cloud.
+final cloudHallOfFameProvider = Provider<CloudHallOfFame?>((ref) => null);
+
+/// Claiming a hat-trick gift. Null without the cloud.
+final giftClaimsProvider = Provider<GiftClaims?>((ref) => null);
+
+/// The latest Hall of fame entries, live. Empty without the cloud.
+final hallOfFameProvider = StreamProvider.autoDispose<List<HallEntry>>(
+  (ref) => ref.watch(cloudHallOfFameProvider)?.recent() ?? Stream.value(const []),
+  retry: _noRetry,
+);
+
+/// One player's Hall of fame entries, live: what they won and can claim.
+final playerWinsProvider = StreamProvider.autoDispose.family<List<HallEntry>, String>(
+  (ref, playerId) => ref.watch(cloudHallOfFameProvider)?.forPlayer(playerId) ?? Stream.value(const []),
+  retry: _noRetry,
+);
 
 /// The latest published tournaments, live. Empty without the cloud.
 final publicTournamentsProvider = StreamProvider.autoDispose<List<PublishedTournament>>(
@@ -669,6 +689,54 @@ class PushKindsNotifier extends Notifier<Set<PushKind>> {
     return null;
   }
 }
+
+/// BNP Scorer news (hat-trick heroes and gifts): null until decided. Unlike
+/// the other alerts it needs no account: phones join a push topic.
+final newsProvider = NotifierProvider<NewsNotifier, bool?>(NewsNotifier.new);
+
+class NewsNotifier extends Notifier<bool?> {
+  @override
+  bool? build() => ref.watch(appSettingsProvider).newsOn;
+
+  /// Turns news on or off. Turning it on asks for permission at that moment;
+  /// a refusal leaves it off. Null when done, else the message to show.
+  Future<String?> set(bool on) async {
+    final registration = ref.read(pushRegistrationProvider);
+    if (on) {
+      if (!registration.push.available) return 'News is not available on this phone yet.';
+      final refused = await permitNotifications(ref.read(deviceNotificationsProvider));
+      if (refused != null) return refused;
+    }
+    state = on;
+    await ref.read(appSettingsProvider).setNewsOn(on);
+    if (!await registration.setNews(on) && on) return 'Could not turn news on. Check your connection and try again.';
+    return null;
+  }
+
+  /// "Not now" on the offer: decided off, so the offer does not come back.
+  Future<void> decline() async {
+    state = false;
+    await ref.read(appSettingsProvider).setNewsOn(false);
+  }
+}
+
+/// Keeps BNP Scorer news joined: on each launch and token change while it
+/// is on, and turned on once for a phone that already allows notifications
+/// (owner's call, 2026-12-01). Watched by the home screen.
+final newsSyncProvider = FutureProvider.autoDispose<void>((ref) async {
+  final registration = ref.watch(pushRegistrationProvider);
+  if (!registration.push.available) return;
+  var on = ref.watch(newsProvider);
+  if (on == null && await ref.read(deviceNotificationsProvider).allowed()) {
+    await ref.read(appSettingsProvider).setNewsOn(true);
+    on = true;
+    if (ref.mounted) ref.invalidate(newsProvider);
+  }
+  if (on != true) return;
+  final refreshes = registration.push.tokenRefreshes.listen((_) => registration.setNews(true));
+  ref.onDispose(refreshes.cancel);
+  await registration.setNews(true);
+}, retry: _noRetry);
 
 /// How long a followed match stays followed: past a day's play, a match is
 /// over and its pushes with it.

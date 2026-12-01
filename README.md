@@ -295,7 +295,12 @@ matches"; registered players: docs/PLAYER_PROFILES.md.
   scorer and umpire listings in the Pavilion (name, profile photo,
   town, places, charge, note, matches an umpire hid, and a WhatsApp number
   only when they tick to show it); umpire names on published matches, with
-  a listed umpire's account id; reports about listings; app functionality). Entry fee payments are
+  a listed umpire's account id; reports about listings; app functionality).
+  Hat-trick gifts: Personal info > Address (and the Name and Phone number
+  above) when a winner claims a gift: optional, user-initiated, seen only by
+  BNP's admins, used only to send the gift (app functionality), deleted once
+  it is sent or with the account; the winner's name, team and gift are shown
+  publicly in the Hall of fame. Entry fee payments are
   not collected: they stay on the phone. Not collected: location, contacts, photos, files, crash logs
   or diagnostics (problem reports are sent by the user through the share sheet),
   device ids. Not shared with third parties; Firebase is a processor. No ads.
@@ -348,6 +353,12 @@ Mac user; run it in Terminal, not through an agent.
   but replaces whatever is in the console).
 - Play Data safety: Device or other IDs (the push token), collected for app
   functionality, optional, deleted when updates are turned off.
+- **BNP Scorer news** (hat-trick heroes) needs no account: the app joins the
+  FCM topic `announcements` (`PushRegistration.newsTopic`); on for phones
+  that already allow notifications, offered once to the rest, a switch in
+  Settings › Reminders and alerts. The token is kept while news is on, even
+  after signing out or turning every other alert off. The awardWritten
+  Function sends to the topic once, when an admin approves a gift.
 
 ## API server (Cloud Run)
 
@@ -381,6 +392,8 @@ GET /v1/matches?state=live|stopped|finished&limit=20&before=<next>
     {"matches": [card, …], "next": cursor or null}   newest save first
 GET /v1/matches/{id}
     the match's full view, or 404
+GET /v1/hall-of-fame
+    {"entries": [entry, …]}   approved hat-trick gifts, newest first (kept 60 s)
 ```
 
 Every card and view carries `state`, worked out as it is sent: `live`,

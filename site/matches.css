@@ -417,3 +417,11 @@ footer a { color: var(--muted); }
   .card { transition: none; }
   .card:hover { transform: none; }
 }
+
+/* The Hall of fame: approved hat-tricks, gold-edged like the app's. */
+.hall-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.hall-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; text-decoration: none; color: var(--chalk);
+  background: linear-gradient(160deg, #2a2410, #13110a); border: 1.5px solid #ffc53d; }
+.hall-card .who { font-weight: 700; }
+.hall-card .where { color: var(--muted); font-size: 13px; }
+.hall-card .won { color: #ffc53d; font-weight: 700; font-size: 13px; }

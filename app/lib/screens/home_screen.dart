@@ -10,6 +10,7 @@ import '../ui/feedback.dart';
 import '../ui/motion.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/create_sheet.dart';
+import '../widgets/hall_of_fame.dart';
 import '../widgets/join_team_sheet.dart';
 import '../widgets/upcoming.dart';
 import 'matches_tab.dart';
@@ -83,6 +84,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _teamPrefix = 'team:';
   static const _cupPrefix = 'cup:';
 
+  /// A hat-trick gift announced (`hall:<awardId>`): opens the Hall of fame.
+  static const _hallPrefix = 'hall:';
+
   /// A team alert opens the team: its edit page when it is on this phone
   /// (where a captain adds players who asked), else its page from the cloud.
   Future<void> _openTeam(String teamId) async {
@@ -107,6 +111,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// on the cup.
   Future<void> _openPayload(String? payload) async {
     if (payload == null) return;
+    if (payload.startsWith(_hallPrefix)) {
+      _select(0);
+      await openHallOfFame(context);
+      return;
+    }
     if (payload.startsWith(_teamPrefix)) {
       await _openTeam(payload.substring(_teamPrefix.length));
       return;
@@ -194,6 +203,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.watch(reminderSyncProvider);
     // And this phone's push registration with who is signed in.
     ref.watch(pushSyncProvider);
+    // And BNP Scorer news, which needs no account.
+    ref.watch(newsSyncProvider);
     final pages = [
       MatchesTab(onNewMatch: _newMatch),
       const TournamentsScreen(),

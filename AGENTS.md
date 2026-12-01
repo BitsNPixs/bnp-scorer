@@ -20,6 +20,24 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Hat-trick awards, step 4: announce, Hall of fame, claim (2026-12-01).**
+  Built to the approved mockup and the owner's calls (the gift in the push;
+  news on for phones that already allow notifications, offered once to the
+  rest; a full delivery address; the Hall of fame on the website too).
+  Functions `awardWritten` (keeps `hallOfFame/{id}`, announces once to the
+  FCM topic `announcements`) and `claimGift` (`cloud/functions/src/gifts.ts`,
+  20 tests); `reviewAward` deletes the claim when the gift is sent; account
+  deletion removes claims. Rules: `hallOfFame` public read, `awardClaims`
+  admins only. App: `NewsSwitch`, `NewsOffer`, `newsProvider`,
+  `newsSyncProvider`, `PushMessages.subscribe`, the token kept while news is
+  on (`PushRegistration.setNews`); `HallOfFameStrip` on Matches › Everyone,
+  `HallOfFameScreen`, `WinsCard` and the claim sheet on the winner's own
+  profile; a tapped `hall:` push opens the Hall of fame (702 app tests). API
+  `GET /v1/hall-of-fame` (61 tests) for the website's Hall of fame (26 site
+  tests). Admin console shows announcement, claim and WhatsApp / call links.
+  Privacy policy and Data safety updated. Emulators: 20 end-to-end checks
+  pass (the push itself needs real FCM). **Not deployed; needs a new app
+  build for news and claims.**
 - **Hat-trick awards, step 3: the admin console (2026-12-01).** Built to the
   approved mockup in `cloud/admin-worker/static` (logic in `review.mjs`, 12
   tests; Worker serves the files with a strict content policy, 10 door
@@ -581,6 +599,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Pavilion academies and box cricket & nets | `PlaceKind`, `PlaceTag`, `Place`, `placeIdOf`, `DuplicatePlace`, `CloudPlaces`, `FirestoreCloudPlaces`, `maxPlaceText`, `maxPlaceAddress`, `maxPlacePhotos` (`data/pavilion_places.dart`); `cloudPlacesProvider`, `placeSearchProvider`, `placeProvider`; `PlacesScreen`, `PlaceCard`, `placeIcon`, `placeLine` (`screens/places_screen.dart`), `PlacePageScreen`, `openPlace`, `placeShareText`, `placeReportReasons` (`screens/place_page_screen.dart`), `PlaceEditScreen`; `GroundPhoto(icon:)`; `FakeCloudPlaces` in tests |
 | The admin site's door: Access token check, admin list, one plain refusal | `handle`, `admins`, `teamKeys`, `Deps`, `Refusal`, `contentPolicy` (`cloud/admin-worker/src/index.ts`); signed test tokens in `test/door.test.ts` |
 | The admin console: tabs, trust checks, words, review | `tabs`, `awardsIn`, `chipsOf`, `whatLine`, `historyText`, `canApprove`, `reasons` (`cloud/admin-worker/static/review.mjs`), the page `static/console.mjs`; Function `reviewAward` with `parseReview`, `planReview`, `rejectReasons` (`cloud/functions/src/review.ts`); claim script `cloud/functions/scripts/admin.mjs` |
+| Hat-trick gifts in the app: Hall of fame, news, the winner's claim | `HallEntry`, `CloudHallOfFame`, `FirestoreCloudHallOfFame` (`data/hall_of_fame.dart`); `GiftClaims`, `HttpGiftClaims`, `GiftAddress`, `ReachBy`, `GiftClaimException` (`data/gift_claims.dart`); `cloudHallOfFameProvider`, `hallOfFameProvider`, `playerWinsProvider`, `giftClaimsProvider`, `newsProvider`, `newsSyncProvider`; `HallOfFameStrip`, `HallCard`, `HallOfFameScreen`, `openHallOfFame`, `NewsOffer`, `NewsSwitch`, `hallWhere`, `hallWon` (`widgets/hall_of_fame.dart`); `WinsCard`, `showGiftClaimSheet` (`widgets/gift_claim_sheet.dart`); `PushRegistration.newsTopic`, `setNews`; Functions `awardWritten`, `claimGift` (`cloud/functions/src/gifts.ts`); `FakeCloudHallOfFame`, `FakeGiftClaims` in tests |
 | Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
@@ -615,7 +634,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `bnp_scorer.pushKinds`, `bnp_scorer.deviceId`,
   `bnp_scorer.pushRegistered`, `bnp_scorer.followedMatches`,
   `bnp_scorer.hiddenTeamIds`, `bnp_scorer.linkedTeams`,
-  `bnp_scorer.teamsPublished` and `bnp_scorer.teamIdsBackfill`. Changing them loses users' data.
+  `bnp_scorer.teamsPublished`, `bnp_scorer.teamIdsBackfill` and
+  `bnp_scorer.news`. Changing them loses users' data.
 - **Cloud config:** `app/android/app/google-services.json` is gitignored. Builds
   without it have no sign-in. Firestore field names on `matches/{id}` are a
   storage format: never rename them. Rule changes go in `firestore.rules` and

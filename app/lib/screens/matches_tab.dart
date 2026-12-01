@@ -8,6 +8,7 @@ import '../data/cloud_cups.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../ui/motion.dart';
+import '../widgets/hall_of_fame.dart';
 import '../widgets/logo_mark.dart';
 import '../widgets/match_card.dart';
 import '../widgets/reminders.dart';
@@ -108,6 +109,8 @@ class _MatchesTabState extends ConsumerState<MatchesTab> {
                   ),
                 ),
               if (everyone) ...const [
+                SliverToBoxAdapter(child: NewsOffer()),
+                SliverToBoxAdapter(child: HallOfFameStrip()),
                 _EveryoneUpcoming(),
                 _EveryoneCups(),
                 SliverToBoxAdapter(

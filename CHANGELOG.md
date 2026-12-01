@@ -3,6 +3,17 @@
 ## Unreleased
 
 ### Added
+- **Hat-trick gifts announced and claimed** (step 4): approving a gift adds
+  it to the **Hall of fame** (Matches › Everyone in the app, and the
+  website's Matches page) and announces it once ("🏆 Hat-trick hero! … and
+  wins an SS bat from BNP Scorer") to every phone with **BNP Scorer news**
+  on: the one alert that needs no account, on for phones that already allow
+  notifications, offered once to the rest, a switch in Settings. The winner
+  sees **YOU WON!** on their own profile and claims with their confirmed
+  number and a delivery address; only admins read it, and it is deleted when
+  the gift is marked sent. New Functions `awardWritten` and `claimGift`, API
+  `GET /v1/hall-of-fame`, rules for `hallOfFame` and `awardClaims`; privacy
+  policy and Data safety updated.
 - **Hat-tricks**, step 1 of the hat-trick rewards (docs/ROADMAP.md): three
   sixes in a row by a batter or three wickets in a row by a bowler, counted
   as cricket counts a hat-trick (across overs; wides skipped; a stumping off

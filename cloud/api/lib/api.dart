@@ -11,6 +11,12 @@ import 'reads.dart';
 const liveSeconds = 5;
 const finishedSeconds = 300;
 
+/// The Hall of fame changes only when an admin approves: kept a minute.
+const hallSeconds = 60;
+
+/// How many Hall of fame entries one answer holds.
+const hallLimit = 30;
+
 /// What a stored copy's match is doing now (the app's rule, [matchNow]),
 /// by Firestore's save time of the match. Sent as `state`.
 MatchNow copyNow(Json copy, DateTime now) => matchNow(
@@ -70,6 +76,8 @@ class _Answer {
 /// - `GET /v1/matches?state=live|stopped|finished&limit=20&before=<cursor>`:
 ///   `{"matches": [card…], "next": cursor or null}`, newest save first.
 /// - `GET /v1/matches/{id}`: the match's full view, or 404.
+/// - `GET /v1/hall-of-fame`: `{"entries": [entry…]}`, approved hat-trick
+///   gifts, the newest approval first (fields as `hallOfFame/{id}`).
 ///
 /// Every card and view carries `state` ([MatchNow]), worked out as it is
 /// sent: a match nobody has scored for [stoppedAfter] is "stopped".
@@ -123,6 +131,10 @@ Handler apiHandler(MatchReads reads, {DateTime Function()? now, void Function(Ma
       final view = await reads.view(path[2]);
       if (view == null) return refuse(404, 'no such match');
       return json(_public(view, made), view['stage'] == MatchStage.finished.name ? finishedSeconds : liveSeconds);
+    }
+    if (path.length == 2 && path[0] == 'v1' && path[1] == 'hall-of-fame') {
+      final entries = await reads.hallOfFame(limit: hallLimit);
+      return json({'entries': entries}, hallSeconds);
     }
     return refuse(404, 'not found');
   }

@@ -11,6 +11,7 @@ import '../ui/feedback.dart';
 import '../ui/format.dart';
 import '../widgets/avatars.dart';
 import '../widgets/edit_profile_sheet.dart';
+import '../widgets/gift_claim_sheet.dart';
 import '../widgets/match_card.dart';
 import '../widgets/scoring_sheets.dart';
 import '../widgets/stat_widgets.dart';
@@ -176,7 +177,7 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
               ],
               body: TabBarView(
                 children: [
-                  _InfoTab(view: view, name: name, profile: profile, cloudMissed: career.cloudMissed),
+                  _InfoTab(view: view, name: name, profile: profile, cloudMissed: career.cloudMissed, mine: mine),
                   _TableTab(
                     view: view,
                     period: _period,
@@ -520,7 +521,16 @@ class _HatTrickList extends ConsumerWidget {
 }
 
 class _InfoTab extends ConsumerWidget {
-  const _InfoTab({required this.view, required this.name, required this.profile, required this.cloudMissed});
+  const _InfoTab({
+    required this.view,
+    required this.name,
+    required this.profile,
+    required this.cloudMissed,
+    this.mine = false,
+  });
+
+  /// The signed-in player owns this profile: their wins to claim show.
+  final bool mine;
 
   final _CareerView view;
   final String name;
@@ -540,6 +550,7 @@ class _InfoTab extends ConsumerWidget {
     }
     return _TabScroll(
       children: [
+        if (mine) WinsCard(playerId: view.playerId, name: name),
         if (cloudMissed) ...[
           const NoticeBanner(
             icon: Icons.cloud_off_rounded,

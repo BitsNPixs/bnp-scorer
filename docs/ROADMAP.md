@@ -38,9 +38,10 @@ phone runs beta.8 since 2026-12-01; the iPhone an older Personal Team build.
    the website's download serves it, upload-signed with the beta.7 key.
    The owner's Android phone was moved to it the same day (backup file in
    Downloads, restored by the owner from Settings › Backup).
-0b. **Hat-trick rewards** (below): steps 1 to 3 built, deployed and tried
-    on real data 2026-12-01. Next step 4 (push to everyone, Hall of fame,
-    Claim your gift, privacy wording). `AWARDS_FROM` was left set to
+0b. **Hat-trick rewards** (below): steps 1 to 3 deployed and tried on real
+    data 2026-12-01; step 4 built the same day. To go live: paste the rules,
+    deploy the Functions and the API server, deploy the website, and ship a
+    new app build (beta.9) for news and claims. `AWARDS_FROM` was left set to
     2026-12-01 after the trial: the owner decides whether it stays.
     Before the website's match pages show the badges, the owner redeploys
     the API server (`sh cloud/api/deploy.sh`), which builds the stored copies.
@@ -122,7 +123,11 @@ Steps:
    admin claim live; with `AWARDS_FROM=2026-12-01` a test match's
    hat-tricks of sixes and wickets reached the console, two were approved
    with gifts marked sent and one rejected.
-4. **Announce and claim:** approving sends a push to every phone through an
+4. **Announce and claim (built 2026-12-01, not deployed):** owner's calls:
+   the gift in the push; news on for phones that already allow
+   notifications, offered once to the rest; a full delivery address; the
+   Hall of fame on the website too (through the API, `/v1/hall-of-fame`).
+   Planned as: approving sends a push to every phone through an
    FCM topic (signed in or not; a Settings switch turns it off), a Hall of
    fame strip on Matches and the website, and a Claim your gift button on
    the winner's profile (only the player who confirmed their number) that

@@ -56,6 +56,27 @@ test('hatTrickPills marks each player once per innings, in the app\'s words', ()
   assert.deepEqual(h.hatTrickPills({}, 1), {}, 'copies made before hat-tricks existed');
 });
 
+test("hallEntries reads the API's Hall of fame, newest first, skipping what it cannot read", () => {
+  const body = { entries: [
+    { kind: 'wickets', playerName: 'Arjun Patel', gift: 'a ₹2,000 voucher', approvedAt: '2026-11-29T10:00:00Z', over: 2 },
+    { kind: 'sixes', playerName: 'Siddiq', gift: 'an SS bat', approvedAt: '2026-12-01T11:00:00Z', claimed: true },
+    { kind: 'fours', playerName: 'Nobody' },
+    { kind: 'sixes', playerName: '' },
+    null,
+  ] };
+  const entries = h.hallEntries(body);
+  assert.deepEqual(entries.map((e) => e.playerName), ['Siddiq', 'Arjun Patel']);
+  assert.equal(entries[1].over, 2);
+  assert.deepEqual(h.hallEntries(null), []);
+  assert.deepEqual(h.hallEntries({}), []);
+});
+
+test('hallWon says what was won, as the app does', () => {
+  assert.equal(h.hallWon({ gift: 'an SS bat' }), 'Won an SS bat');
+  assert.equal(h.hallWon({ gift: '  ' }), 'Won a gift');
+  assert.equal(h.hallWon({}), 'Won a gift');
+});
+
 test('only a real match id is taken from the address', () => {
   assert.equal(h.matchIdFrom('?id=hoduxmluoisrh0u9'), 'hoduxmluoisrh0u9');
   assert.equal(h.matchIdFrom('?x=1&id=a_b-9'), 'a_b-9');

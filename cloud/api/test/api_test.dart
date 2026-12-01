@@ -13,6 +13,16 @@ class FakeReads implements MatchReads {
   var cardList = <Json>[];
   var reads = 0;
   Object? failure;
+  var hall = <Json>[];
+  int? hallAsked;
+
+  @override
+  Future<List<Json>> hallOfFame({required int limit}) async {
+    reads++;
+    if (failure != null) throw failure!;
+    hallAsked = limit;
+    return hall.take(limit).toList();
+  }
   ({int limit, List<String>? stages, DateTime? savedSince, DateTime? savedBefore, String? before})? lastQuery;
 
   @override
@@ -246,6 +256,29 @@ void main() {
         ..failure = null
         ..views['m1'] = card(1);
       expect((await get('/v1/matches/m1')).statusCode, 200);
+    });
+  });
+
+  group('the Hall of fame', () {
+    test('lists the approved gifts, kept a minute', () async {
+      reads.hall = [
+        {'awardId': 'a2', 'playerName': 'Siddiq', 'kind': 'sixes', 'gift': 'an SS bat', 'approvedAt': '2026-12-01T11:00:00Z'},
+        {'awardId': 'a1', 'playerName': 'Arjun Patel', 'kind': 'wickets', 'gift': 'a voucher', 'approvedAt': '2026-11-29T10:00:00Z'},
+      ];
+      final response = await get('/v1/hall-of-fame');
+      expect(response.statusCode, 200);
+      expect(response.headers['cache-control'], 'public, max-age=$hallSeconds');
+      expect(((await body(response))['entries']! as List).map((e) => (e as Json)['awardId']), ['a2', 'a1']);
+      expect(reads.hallAsked, hallLimit);
+      await get('/v1/hall-of-fame');
+      expect(reads.reads, 1, reason: 'the kept answer is reused');
+      now = now.add(const Duration(seconds: hallSeconds));
+      await get('/v1/hall-of-fame');
+      expect(reads.reads, 2);
+    });
+
+    test('is empty, not an error, before anyone is in it', () async {
+      expect((await body(await get('/v1/hall-of-fame')))['entries'], isEmpty);
     });
   });
 

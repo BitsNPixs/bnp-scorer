@@ -117,6 +117,10 @@ export function historyText(entry) {
       return "Back again: the scorer scored it again";
     case "matchDeleted":
       return "Withdrawn: the match was deleted";
+    case "claimed":
+      return "Claimed by the winner";
+    case "claimUpdated":
+      return "The winner changed their delivery details";
     default:
       return String(entry?.action ?? "Unknown");
   }
@@ -125,3 +129,22 @@ export function historyText(entry) {
 /** Whether Approve may be pressed; the server checks again. */
 export const canApprove = (award) =>
   award.status === "pending" && award.withdrawn !== true && award.checks?.finished === true;
+
+/** A claim's address on lines, as on an envelope. */
+export function addressLines(address) {
+  const a = address ?? {};
+  return [a.line1, a.line2, [a.town, a.pin].filter(Boolean).join(" "), a.state].filter((l) => typeof l === "string" && l.trim());
+}
+
+/**
+ * How to reach the winner, as they asked: a WhatsApp chat or a call. The
+ * number is the confirmed one on their account.
+ */
+export function contactLink(claim) {
+  const phone = typeof claim?.phone === "string" ? claim.phone : "";
+  const digits = phone.replace(/[^0-9]/g, "");
+  if (!digits) return null;
+  return claim.reach === "call"
+    ? { href: `tel:+${digits}`, label: `Call ${phone}` }
+    : { href: `https://wa.me/${digits}`, label: `WhatsApp ${phone}` };
+}

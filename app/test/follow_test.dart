@@ -11,6 +11,7 @@ import 'package:bnp_scorer/screens/team_edit_screen.dart';
 import 'package:bnp_scorer/state/providers.dart';
 import 'package:bnp_scorer/theme/app_theme.dart';
 import 'package:bnp_scorer/ui/format.dart';
+import 'package:bnp_scorer/widgets/hall_of_fame.dart';
 import 'package:bnp_scorer/widgets/push_settings.dart';
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
@@ -327,6 +328,13 @@ void main() {
       push.tapInBackground(const PushNotice(title: 'WICKET!', body: '', data: {'open': 'match:m1'}));
       await settle(tester);
       expect(find.byType(WatchMatchScreen), findsOneWidget);
+    });
+
+    testWidgets('tapping a hat-trick announcement opens the Hall of fame', (tester) async {
+      await pump(tester, const HomeScreen());
+      push.tapInBackground(const PushNotice(title: '🏆 Hat-trick hero!', body: '', data: {'open': 'hall:a1'}));
+      await settle(tester);
+      expect(find.byType(HallOfFameScreen), findsOneWidget);
     });
 
     Team team(String id, String name) => Team(

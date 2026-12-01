@@ -41,8 +41,14 @@ abstract interface class PushMessages {
   /// one (offline, or Google Play services missing).
   Future<String?> enable();
 
-  /// Stops push and forgets the token.
+  /// Stops push and forgets the token. Topic subscriptions go with it.
   Future<void> disable();
+
+  /// Joins a push topic every phone may join, signed in or not (BNP Scorer
+  /// news). Starts push if needed. False when it could not.
+  Future<bool> subscribe(String topic);
+
+  Future<void> unsubscribe(String topic);
 
   /// New tokens after the first, which Google rotates now and then.
   Stream<String> get tokenRefreshes;
@@ -69,6 +75,12 @@ class NoPushMessages implements PushMessages {
 
   @override
   Future<void> disable() async {}
+
+  @override
+  Future<bool> subscribe(String topic) async => false;
+
+  @override
+  Future<void> unsubscribe(String topic) async {}
 
   @override
   Stream<String> get tokenRefreshes => const Stream.empty();
@@ -115,6 +127,27 @@ class FirebasePushMessages implements PushMessages {
       await _messaging.deleteToken();
     } on Object catch (e) {
       debugPrint('Could not stop push: $e');
+    }
+  }
+
+  @override
+  Future<bool> subscribe(String topic) async {
+    try {
+      await _messaging.setAutoInitEnabled(true);
+      await _messaging.subscribeToTopic(topic);
+      return true;
+    } on Object catch (e) {
+      debugPrint('Could not join $topic: $e');
+      return false;
+    }
+  }
+
+  @override
+  Future<void> unsubscribe(String topic) async {
+    try {
+      await _messaging.unsubscribeFromTopic(topic);
+    } on Object catch (e) {
+      debugPrint('Could not leave $topic: $e');
     }
   }
 

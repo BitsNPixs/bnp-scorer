@@ -16,6 +16,7 @@ import '../theme/app_theme.dart';
 import '../ui/feedback.dart';
 import '../ui/inputs.dart';
 import '../widgets/avatars.dart';
+import '../widgets/hall_of_fame.dart';
 import '../widgets/phone_link_sheet.dart';
 import '../widgets/push_settings.dart';
 import '../widgets/reminders.dart';
@@ -554,6 +555,8 @@ class AlertsScreen extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
+            const NewsSwitch(),
+            const SizedBox(height: 12),
             const SectionLabel('Before a match'),
             const SizedBox(height: 8),
             const ReminderSettingsPanel(),

@@ -36,6 +36,8 @@ export async function deleteAccount(store: AccountStore, uid: string): Promise<R
     done[collection] = await store.deleteWhere(collection, "ownerUid", uid);
   }
   done.phones = await store.deleteWhere("phones", "claimedBy", uid);
+  // A gift claim holds the winner's address and number: it goes with them.
+  done.awardClaims = await store.deleteWhere("awardClaims", "uid", uid);
   // Profiles and number lookups this account made for players it invited
   // belong to those players: they stay, without the account's id.
   done.invitedPlayers = await store.updateWhere("players", "createdBy", uid, { createdBy: deletedUid });

@@ -21,7 +21,14 @@ abstract interface class MatchReads {
     DateTime? savedBefore,
     String? before,
   });
+
+  /// The Hall of fame (`hallOfFame`, kept by the awardWritten Function):
+  /// approved hat-tricks, the newest approval first.
+  Future<List<Json>> hallOfFame({required int limit});
 }
+
+/// The Hall of fame collection's name: a storage format.
+const hallCollection = 'hallOfFame';
 
 /// [time] to the second, as the start of how Firestore writes a save time
 /// ("2026-11-27T10:05:01"), to compare as text with a card's
@@ -87,6 +94,20 @@ class FirestoreMatchReads implements MatchReads {
       },
       orderBy: [Order(field: FieldReference(fieldPath: 'sourceUpdateTime'), direction: 'DESCENDING')],
       startAt: before == null ? null : Cursor(values: [Value(stringValue: before)], before: false),
+      limit: limit,
+    );
+    final rows = await _docs.runQuery(RunQueryRequest(structuredQuery: query), _root);
+    return [
+      for (final row in rows)
+        if (row.document case final doc?) plainFields(doc.fields),
+    ];
+  }
+
+  @override
+  Future<List<Json>> hallOfFame({required int limit}) async {
+    final query = StructuredQuery(
+      from: [CollectionSelector(collectionId: hallCollection)],
+      orderBy: [Order(field: FieldReference(fieldPath: 'approvedAt'), direction: 'DESCENDING')],
       limit: limit,
     );
     final rows = await _docs.runQuery(RunQueryRequest(structuredQuery: query), _root);

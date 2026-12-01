@@ -20,7 +20,9 @@ import 'data/cloud_teams.dart';
 import 'data/demo_data.dart';
 import 'data/device_notifications.dart';
 import 'data/error_log.dart';
+import 'data/gift_claims.dart';
 import 'data/grounds.dart';
+import 'data/hall_of_fame.dart';
 import 'data/pavilion_people.dart';
 import 'data/pavilion_places.dart';
 import 'data/local_match_repository.dart';
@@ -58,12 +60,10 @@ Future<void> main() async {
   final grounds = hasCloud ? FirestoreCloudGrounds(FirebaseFirestore.instance) : null;
   final people = hasCloud ? FirestoreCloudPeople(FirebaseFirestore.instance) : null;
   final places = hasCloud ? FirestoreCloudPlaces(FirebaseFirestore.instance) : null;
-  final deletion = hasCloud
-      ? HttpAccountDeletion(
-          accounts,
-          functionsBase: 'https://asia-south1-${Firebase.app().options.projectId}.cloudfunctions.net',
-        )
-      : null;
+  final hall = hasCloud ? FirestoreCloudHallOfFame(FirebaseFirestore.instance) : null;
+  final functionsBase = 'https://asia-south1-${Firebase.app().options.projectId}.cloudfunctions.net';
+  final deletion = hasCloud ? HttpAccountDeletion(accounts, functionsBase: functionsBase) : null;
+  final giftClaims = hasCloud ? HttpGiftClaims(accounts, functionsBase: functionsBase) : null;
   final photos = hasCloud && photosBaseUrl.isNotEmpty ? HttpPhotoStore(accounts) : null;
   // Push on Android only for now: iOS needs an APNs key (the paid Apple
   // developer account) before Firebase can reach it.
@@ -109,6 +109,8 @@ Future<void> main() async {
         cloudGroundsProvider.overrideWithValue(grounds),
         cloudPeopleProvider.overrideWithValue(people),
         cloudPlacesProvider.overrideWithValue(places),
+        cloudHallOfFameProvider.overrideWithValue(hall),
+        giftClaimsProvider.overrideWithValue(giftClaims),
         accountDeletionProvider.overrideWithValue(deletion),
         photoStoreProvider.overrideWithValue(photos),
         teamSharingProvider.overrideWithValue(syncingTeams),

@@ -22,6 +22,7 @@ class AppSettings {
   static const pushKindsKey = 'bnp_scorer.pushKinds';
   static const deviceIdKey = 'bnp_scorer.deviceId';
   static const pushRegisteredKey = 'bnp_scorer.pushRegistered';
+  static const newsKey = 'bnp_scorer.news';
   static const followedMatchesKey = 'bnp_scorer.followedMatches';
 
   /// Follows the phone until the scorer picks light or dark.
@@ -109,6 +110,17 @@ class AppSettings {
   bool get pushRegistered => _prefs.getBool(pushRegisteredKey) ?? false;
 
   Future<void> setPushRegistered(bool registered) => _prefs.setBool(pushRegisteredKey, registered);
+
+  /// BNP Scorer news (hat-trick heroes and gifts): null until decided, so a
+  /// phone that already allows notifications can start with it on and any
+  /// other is offered it once.
+  bool? get newsOn => switch (_prefs.getString(newsKey)) {
+        'on' => true,
+        'off' => false,
+        _ => null,
+      };
+
+  Future<void> setNewsOn(bool on) => _prefs.setString(newsKey, on ? 'on' : 'off');
 
   static WatchedReminder? _readWatched(String text) {
     try {

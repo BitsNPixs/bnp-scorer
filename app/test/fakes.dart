@@ -9,7 +9,9 @@ import 'package:bnp_scorer/data/cloud_matches.dart';
 import 'package:bnp_scorer/data/cloud_teams.dart';
 import 'package:bnp_scorer/data/account_deletion.dart';
 import 'package:bnp_scorer/data/external_links.dart';
+import 'package:bnp_scorer/data/gift_claims.dart';
 import 'package:bnp_scorer/data/grounds.dart';
+import 'package:bnp_scorer/data/hall_of_fame.dart';
 import 'package:bnp_scorer/data/device_contacts.dart';
 import 'package:bnp_scorer/data/device_files.dart';
 import 'package:bnp_scorer/data/device_notifications.dart';
@@ -832,7 +834,23 @@ class FakePushMessages implements PushMessages {
   }
 
   @override
-  Future<void> disable() async => enabled = false;
+  Future<void> disable() async {
+    enabled = false;
+    topics.clear();
+  }
+
+  /// Topics joined; a disabled token leaves them all, as on a phone.
+  final topics = <String>{};
+
+  @override
+  Future<bool> subscribe(String topic) async {
+    enabled = true;
+    topics.add(topic);
+    return true;
+  }
+
+  @override
+  Future<void> unsubscribe(String topic) async => topics.remove(topic);
 
   @override
   Stream<String> get tokenRefreshes => _refreshes.stream;
@@ -1039,5 +1057,48 @@ class FakeAccountDeletion implements AccountDeletion {
   Future<void> deleteMyAccount() async {
     calls++;
     if (fail) throw const AccountDeletionException('Could not reach BNP Scorer. Check your connection and try again.');
+  }
+}
+
+/// The Hall of fame in memory, live like Firestore.
+class FakeCloudHallOfFame implements CloudHallOfFame {
+  FakeCloudHallOfFame([List<HallEntry> entries = const []]) : _entries = [...entries];
+
+  final List<HallEntry> _entries;
+  final _changes = StreamController<void>.broadcast();
+
+  void put(HallEntry entry) {
+    _entries
+      ..removeWhere((e) => e.awardId == entry.awardId)
+      ..add(entry);
+    _changes.add(null);
+  }
+
+  Stream<List<HallEntry>> _watch(List<HallEntry> Function() pick) async* {
+    yield pick();
+    await for (final _ in _changes.stream) {
+      yield pick();
+    }
+  }
+
+  @override
+  Stream<List<HallEntry>> recent({int limit = 30}) =>
+      _watch(() => HallEntry.newestFirst(_entries).take(limit).toList());
+
+  @override
+  Stream<List<HallEntry>> forPlayer(String playerId) =>
+      _watch(() => HallEntry.newestFirst(_entries.where((e) => e.playerId == playerId)));
+}
+
+/// Gift claims recorded instead of sent; [failWith] makes the next fail.
+class FakeGiftClaims implements GiftClaims {
+  final sent = <({String awardId, String name, ReachBy reach, GiftAddress address})>[];
+  String? failWith;
+
+  @override
+  Future<void> claim({required String awardId, required String name, required ReachBy reach, required GiftAddress address}) async {
+    final fail = failWith;
+    if (fail != null) throw GiftClaimException(fail);
+    sent.add((awardId: awardId, name: name, reach: reach, address: address));
   }
 }

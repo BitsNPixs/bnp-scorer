@@ -202,12 +202,32 @@
     return pills;
   }
 
+  /**
+   * The Hall of fame from the API (`/v1/hall-of-fame`): approved hat-trick
+   * gifts, newest first. Entries this page cannot read are left out.
+   */
+  function hallEntries(body) {
+    var entries = (body && Array.isArray(body.entries)) ? body.entries : [];
+    return entries.filter(function (e) {
+      return e && (e.kind === 'sixes' || e.kind === 'wickets') && typeof e.playerName === 'string' && e.playerName;
+    }).filter(function (e) {
+      return (e.kind === 'sixes' || e.kind === 'wickets') && typeof e.playerName === 'string' && e.playerName;
+    }).sort(function (a, b) { return String(b.approvedAt || '').localeCompare(String(a.approvedAt || '')); });
+  }
+
+  /** "Won an SS bat", as the app says it. */
+  function hallWon(entry) {
+    var gift = String(entry.gift || '').trim();
+    return gift ? 'Won ' + gift : 'Won a gift';
+  }
+
   var helpers = {
     matchIdFrom: matchIdFrom, ago: ago, stateLabel: stateLabel, trustedLogo: trustedLogo,
     initials: initials, plural: plural, whereLine: whereLine, sides: sides, thisOver: thisOver,
     rowOf: rowOf, extrasText: extrasText, rate: rate, groupMatches: groupMatches,
     refreshMs: refreshMs, tabsOf: tabsOf, stateOf: stateOf, viewFromCopy: viewFromCopy,
     mayReplace: mayReplace, umpiresLine: umpiresLine, hatTrickPills: hatTrickPills,
+    hallEntries: hallEntries, hallWon: hallWon,
   };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = helpers;
@@ -324,7 +344,33 @@
     return card;
   }
 
+  /** The Hall of fame above the matches; nothing while it is empty or cannot be read. */
+  function showHall() {
+    var box = doc.getElementById('hall');
+    if (!box) return;
+    fetchJson('/v1/hall-of-fame').then(function (body) {
+      var entries = hallEntries(body);
+      if (!entries.length) return;
+      var grid = el('div', 'hall-cards');
+      entries.forEach(function (e) {
+        var card = link('match.html?id=' + encodeURIComponent(e.matchId || ''), null, 'hall-card');
+        var name = el('span', 'who', e.playerName);
+        name.appendChild(doc.createTextNode(' '));
+        name.appendChild(el('span', 'hat-trick' + (e.kind === 'sixes' ? ' sixes' : ''), e.kind === 'sixes' ? '6-6-6' : 'HAT-TRICK'));
+        card.appendChild(name);
+        var when = e.approvedAt ? new Date(e.approvedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
+        card.appendChild(el('span', 'where', (e.teamName || '') + ' v ' + (e.opponentName || '') + (when ? ' · ' + when : '')));
+        card.appendChild(el('span', 'won', hallWon(e)));
+        grid.appendChild(card);
+      });
+      box.replaceChildren(el('section', 'group hall', null, el('h2', null, '🏆 Hall of fame'),
+        el('p', 'hint', 'BNP Scorer gives a gift for three sixes or three wickets in a row, checked by BNP before it is announced.'),
+        grid));
+    }).catch(function () { /* The matches still show. */ });
+  }
+
   function initList() {
+    showHall();
     var page = doc.getElementById('page');
     keepFresh(function () {
       return fetchJson('/v1/matches?limit=50').then(function (body) {

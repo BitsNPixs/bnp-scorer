@@ -55,6 +55,7 @@ describe("deleting an account", () => {
       players: { p1: { ownerUid: "u1", createdBy: "u1" }, p2: { createdBy: "u1" }, p3: { ownerUid: "u2", createdBy: "u2" } },
       phones: { h1: { claimedBy: "u1", createdBy: "u1" }, h2: { createdBy: "u1" } },
       reports: { r1: { reporterUid: "u1", reason: "Wrong details" } },
+      awardClaims: { a1: { uid: "u1", phone: "+919876543210" }, a2: { uid: "u2", phone: "+919000000000" } },
     });
     store.joins = [{ teamId: "t2", playerId: "p1" }, { teamId: "t2", playerId: "p3" }];
 
@@ -76,6 +77,7 @@ describe("deleting an account", () => {
     expect(Object.keys(store.db.phones)).toEqual(["h2"]);
     expect(store.db.phones.h2.createdBy).toBe(deletedUid);
     expect(store.db.reports.r1).toEqual({ reporterUid: deletedUid, reason: "Wrong details" });
+    expect(Object.keys(store.db.awardClaims)).toEqual(["a2"]);
     expect(store.joins).toEqual([{ teamId: "t2", playerId: "p3" }]);
     expect(store.users.has("u1")).toBe(false);
     expect(store.users.has("u2")).toBe(true);

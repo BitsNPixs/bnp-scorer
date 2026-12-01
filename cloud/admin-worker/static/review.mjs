@@ -148,3 +148,97 @@ export function contactLink(claim) {
     ? { href: `tel:+${digits}`, label: `Call ${phone}` }
     : { href: `https://wa.me/${digits}`, label: `WhatsApp ${phone}` };
 }
+
+// Reported Pavilion listings ("Something wrong? Report it" in the app). The
+// app writes reports/{id}; the reviewReport Function
+// (cloud/functions/src/reports.ts) closes them.
+
+/** What a report can be about, and where that listing is kept. */
+export const reportKinds = {
+  ground: { collection: "grounds", label: "Ground" },
+  scorer: { collection: "scorers", label: "Scorer" },
+  umpire: { collection: "umpires", label: "Umpire" },
+  academies: { collection: "academies", label: "Academy" },
+  boxes: { collection: "boxes", label: "Box cricket & nets" },
+};
+
+/** The report tabs, in order; a new report carries no status. */
+export const reportTabs = [
+  { key: "open", label: "Open", holds: (r) => r.status == null || r.status === "open" },
+  { key: "dismissed", label: "Dismissed", holds: (r) => r.status === "dismissed" },
+  { key: "removed", label: "Taken down", holds: (r) => r.status === "removed" },
+];
+
+/** An ISO time from text or a Firestore timestamp; null when neither. */
+export function isoOf(value) {
+  if (typeof value === "string") return value;
+  if (value && typeof value.toDate === "function") return value.toDate().toISOString();
+  if (value && typeof value.seconds === "number") return new Date(value.seconds * 1000).toISOString();
+  return null;
+}
+
+/**
+ * The reports of tab [key], one group per listing, the most recently
+ * reported listing first; each group's reports newest first.
+ */
+export function reportGroups(reports, key) {
+  const tab = reportTabs.find((t) => t.key === key) ?? reportTabs[0];
+  const groups = new Map();
+  for (const report of reports.filter(tab.holds)) {
+    if (!Object.hasOwn(reportKinds, report.kind) || typeof report.targetId !== "string") continue;
+    const id = `${report.kind}/${report.targetId}`;
+    if (!groups.has(id)) groups.set(id, { id, kind: report.kind, targetId: report.targetId, reports: [] });
+    groups.get(id).reports.push({ ...report, at: isoOf(report.createdAt) });
+  }
+  const list = [...groups.values()];
+  for (const g of list) {
+    g.reports.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
+    g.latest = g.reports[0]?.at ?? null;
+    g.reporters = new Set(g.reports.map((r) => r.reporterUid)).size;
+  }
+  return list.sort((a, b) => String(b.latest ?? "").localeCompare(String(a.latest ?? "")));
+}
+
+/** "2 reports from 2 people", "1 report". */
+export function reportCount(group) {
+  const n = group.reports.length;
+  const people = group.reporters > 1 ? ` from ${group.reporters} people` : "";
+  return `${n} report${n === 1 ? "" : "s"}${people}`;
+}
+
+/** Only pictures the photos Worker serves are shown. */
+const photoPattern = /^https:\/\/[a-z0-9.-]+\.workers\.dev\/img\/[A-Za-z0-9/_.-]+(\?v=\d+)?$/;
+
+/**
+ * A listing as the admin needs to judge it: its name, kind and town, its
+ * details on lines, and its photos. Null [listing]: already gone.
+ */
+export function listingView(kind, listing) {
+  const label = reportKinds[kind]?.label ?? "Listing";
+  if (!listing) return { title: "Already gone", subtitle: label, lines: [], photos: [], gone: true };
+  const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const lines = [
+    text(listing.address),
+    text(listing.places) && `Works in ${text(listing.places)}`,
+    text(listing.timings) && `Open ${text(listing.timings)}`,
+    text(listing.note),
+    typeof listing.fee === "number" && `Fee ₹${listing.fee}`,
+    text(listing.whatsApp) && `WhatsApp ${text(listing.whatsApp)}`,
+  ].filter(Boolean);
+  const urls = Array.isArray(listing.photoUrls) ? listing.photoUrls : [listing.photoUrl];
+  return {
+    title: text(listing.name) ?? "(no name)",
+    subtitle: [label, text(listing.town)].filter(Boolean).join(" · "),
+    lines,
+    photos: urls.filter((u) => typeof u === "string" && photoPattern.test(u)),
+    gone: false,
+  };
+}
+
+/** "Dismissed by admin@example.com: looks fine", for a closed report. */
+export function reportOutcome(report) {
+  const what = report?.status === "removed" ? "Taken down" : report?.status === "dismissed" ? "Dismissed" : "Open";
+  const who = report?.reviewedBy?.email ? ` by ${report.reviewedBy.email}` : "";
+  const when = report?.reviewedAt ? ` on ${dateText(report.reviewedAt)}` : "";
+  return `${what}${who}${when}${report?.reviewNote ? `: ${report.reviewNote}` : ""}`;
+}

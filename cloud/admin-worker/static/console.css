@@ -80,3 +80,14 @@ textarea.input { min-height: 72px; resize: vertical; }
 .claim { margin-top: 12px; border-radius: 12px; padding: 10px 12px; background: #7dc43a1a; font-size: 13px; }
 .claim b { color: var(--neon); }
 .claim .address { white-space: pre-line; margin: 8px 0 0; }
+.sections { display: flex; gap: 8px; padding: 0 16px 12px; }
+.section { flex: 1; text-align: center; font-weight: 700; font-size: 14px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; }
+.section.on { border-color: var(--neon); color: var(--chalk); background: #7dc43a1a; }
+.section i { font-style: normal; margin-left: 6px; background: var(--wicket); color: #fff; border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.kind.rep { background: var(--four); color: var(--night); }
+.reasons { margin: 10px 0 0; padding-left: 18px; font-size: 13px; }
+.reasons li { margin: 2px 0; overflow-wrap: anywhere; }
+.listing { display: block; font-size: 18px; }
+.photos { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; }
+.photos img { width: 160px; height: 120px; object-fit: cover; border-radius: 12px; background: var(--raised); flex: none; }
+.detail { font-size: 13px; margin: 4px 0 0; overflow-wrap: anywhere; }

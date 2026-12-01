@@ -50,7 +50,8 @@ export const contentPolicy = [
   "default-src 'none'",
   "script-src 'self' https://www.gstatic.com https://apis.google.com",
   "style-src 'self'",
-  "img-src 'self' data:",
+  // Pavilion photos on a reported listing, from the photos Worker.
+  "img-src 'self' data: https://bnp-photos.quikfly-api.workers.dev",
   "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://asia-south1-bnp-scorer.cloudfunctions.net",
   "frame-src https://bnp-scorer.firebaseapp.com https://accounts.google.com",
   "base-uri 'none'",

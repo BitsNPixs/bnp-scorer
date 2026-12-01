@@ -20,6 +20,15 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Reports review in the admin console (2026-12-01).** The owner's
+  go-ahead for five pieces in order (reports, cup details, Organisers,
+  handing a match over, iOS polish); this is the first. Reports section
+  (`static/console.mjs`, logic `reportGroups`, `listingView`,
+  `reportOutcome` in `review.mjs`, 29 Worker tests); Function
+  `reviewReport` (`cloud/functions/src/reports.ts`, 51 Functions tests);
+  rules: admins read `reports`; CSP allows the photos Worker's images.
+  Emulators: 14 end-to-end checks pass; seen in a local preview at 390 px.
+  **Not deployed:** rules, Functions, `npx wrangler deploy`.
 - **Hat-trick awards, step 4: announce, Hall of fame, claim; beta.9 released (2026-12-01).**
   Built to the approved mockup and the owner's calls (the gift in the push;
   news on for phones that already allow notifications, offered once to the
@@ -609,6 +618,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Pavilion academies and box cricket & nets | `PlaceKind`, `PlaceTag`, `Place`, `placeIdOf`, `DuplicatePlace`, `CloudPlaces`, `FirestoreCloudPlaces`, `maxPlaceText`, `maxPlaceAddress`, `maxPlacePhotos` (`data/pavilion_places.dart`); `cloudPlacesProvider`, `placeSearchProvider`, `placeProvider`; `PlacesScreen`, `PlaceCard`, `placeIcon`, `placeLine` (`screens/places_screen.dart`), `PlacePageScreen`, `openPlace`, `placeShareText`, `placeReportReasons` (`screens/place_page_screen.dart`), `PlaceEditScreen`; `GroundPhoto(icon:)`; `FakeCloudPlaces` in tests |
 | The admin site's door: Access token check, admin list, one plain refusal | `handle`, `admins`, `teamKeys`, `Deps`, `Refusal`, `contentPolicy` (`cloud/admin-worker/src/index.ts`); signed test tokens in `test/door.test.ts` |
 | The admin console: tabs, trust checks, words, review | `tabs`, `awardsIn`, `chipsOf`, `whatLine`, `historyText`, `canApprove`, `reasons` (`cloud/admin-worker/static/review.mjs`), the page `static/console.mjs`; Function `reviewAward` with `parseReview`, `planReview`, `rejectReasons` (`cloud/functions/src/review.ts`); claim script `cloud/functions/scripts/admin.mjs` |
+| Reported Pavilion listings: list, judge, dismiss or take down | `reportKinds`, `reportTabs`, `reportGroups`, `reportCount`, `listingView`, `reportOutcome`, `isoOf` (`cloud/admin-worker/static/review.mjs`); Function `reviewReport` with `parseReportReview`, `planReportReview`, `reportKinds`, `isOpen` (`cloud/functions/src/reports.ts`) |
 | Hat-trick gifts in the app: Hall of fame, news, the winner's claim | `HallEntry`, `CloudHallOfFame`, `FirestoreCloudHallOfFame` (`data/hall_of_fame.dart`); `GiftClaims`, `HttpGiftClaims`, `GiftAddress`, `ReachBy`, `GiftClaimException` (`data/gift_claims.dart`); `cloudHallOfFameProvider`, `hallOfFameProvider`, `playerWinsProvider`, `giftClaimsProvider`, `newsProvider`, `newsSyncProvider`; `HallOfFameStrip`, `HallCard`, `HallOfFameScreen`, `openHallOfFame`, `NewsOffer`, `NewsSwitch`, `hallWhere`, `hallWon` (`widgets/hall_of_fame.dart`); `WinsCard`, `showGiftClaimSheet` (`widgets/gift_claim_sheet.dart`); `PushRegistration.newsTopic`, `setNews`; Functions `awardWritten`, `claimGift` (`cloud/functions/src/gifts.ts`); `FakeCloudHallOfFame`, `FakeGiftClaims` in tests |
 | Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |

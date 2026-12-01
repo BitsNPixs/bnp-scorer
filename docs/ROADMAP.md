@@ -53,8 +53,12 @@ lapses after about 7 days; no push on iOS).
      section plus that contact can serve, or add a small page;
    - the Data safety form (answers in README "Data safety");
    - the $25 account and a closed test with about 12 testers for 14 days.
-2. **A way to review reports** (listings reported from the app go to
-   `reports`, create-only): an admin page, website stage 6.
+2. **Reports review, built 2026-12-01:** the admin console's Reports
+   section (Dismiss or Take down, Function `reviewReport`). Checked in
+   tests, the emulators (14 end-to-end checks) and a local preview. **Owner
+   to deploy:** paste `firestore.rules` (admins read `reports`),
+   `firebase deploy --only functions`, and `npx wrangler deploy` in
+   `cloud/admin-worker`.
 3. **Two-phone tries still owed:** team search and linked copies across two
    accounts, team and tournament alerts, cups and schedules on the real
    Firestore, number sign-in, add by number, invites and joins.

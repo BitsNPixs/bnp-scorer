@@ -24,6 +24,7 @@ import {
 } from "./activity.js";
 import { deleteAccount } from "./account.js";
 import { type AwardDoc, parseReview, planReview, ReviewError } from "./review.js";
+import { parseReportReview, planReportReview, ReportReviewError, reportKinds } from "./reports.js";
 import { announcementOf, ClaimError, type GiftAward, hallEntryOf, newsTopic, parseClaim, planClaim, shouldAnnounce } from "./gifts.js";
 import { cloudMessaging, cupsWithMatch, firestoreAccounts, firestoreDevices, firestorePeople } from "./adapters.js";
 import { asksForTest, type DeviceDoc, newHighlight, sendHighlight, sendToDevices, sendToUsers, testNotice } from "./push.js";
@@ -185,6 +186,43 @@ export const reviewAward = onCall(async (request) => {
     return { ok: true, action: done };
   } catch (e) {
     if (e instanceof ReviewError) throw new HttpsError(e.code, e.message);
+    throw e;
+  }
+});
+
+/**
+ * An admin closes the reports on one Pavilion listing (reports.ts): dismisses
+ * them, or takes the listing down. Admins only; the reports are kept, marked
+ * with who decided, so the console can show what was done.
+ */
+export const reviewReport = onCall(async (request) => {
+  const auth = request.auth;
+  if (!auth) throw new HttpsError("unauthenticated", "Sign in again.");
+  if (auth.token.admin !== true) throw new HttpsError("permission-denied", "Only BNP admins can review reports.");
+  try {
+    const review = parseReportReview(request.data);
+    const db = getFirestore();
+    const listingRef = db.collection(reportKinds[review.kind]).doc(review.targetId);
+    const reportsQuery = db.collection("reports").where("kind", "==", review.kind).where("targetId", "==", review.targetId);
+    const done = await db.runTransaction(async (tx) => {
+      const [reports, listing] = await Promise.all([tx.get(reportsQuery), tx.get(listingRef)]);
+      const plan = planReportReview(
+        reports.docs.map((d) => ({ id: d.id, status: d.get("status") })),
+        review,
+        {
+          listingExists: listing.exists,
+          by: { uid: auth.uid, email: typeof auth.token.email === "string" ? auth.token.email : null },
+          now: new Date().toISOString(),
+        },
+      );
+      for (const u of plan.updates) tx.update(db.collection("reports").doc(u.id), u.update);
+      if (plan.deleteListing) tx.delete(listingRef);
+      return { closed: plan.updates.length, deleted: plan.deleteListing };
+    });
+    logger.info("reports reviewed", { kind: review.kind, targetId: review.targetId, action: review.action, ...done, by: auth.uid });
+    return { ok: true, ...done };
+  } catch (e) {
+    if (e instanceof ReportReviewError) throw new HttpsError(e.code, e.message);
     throw e;
   }
 });

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+- **Reported listings in the admin console:** a Reports section beside
+  Hat-tricks lists what players reported from the Pavilion, one card per
+  listing with its name, details and photos, in tabs Open, Dismissed and
+  Taken down. Dismiss keeps the listing; Take down deletes it; either
+  closes every open report on it, noting who decided. New Function
+  `reviewReport`, admins may read `reports`, the console may show photos
+  from the photos Worker. Not deployed.
+
 ## 0.9.0-beta.9 (build 10), 2026-12-01
 
 Everything below up to beta.8: hat-tricks (badges, burst, gold rings,

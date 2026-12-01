@@ -464,6 +464,16 @@ Function **`reviewAward`** (`cloud/functions/src/review.ts`), which checks
 the claim, that the match is finished (from `matchViews`), that the move is
 allowed, and adds a history entry. No browser writes awards.
 
+**Reports** (the console's second section) lists what players reported
+from the Pavilion ("Something wrong? Report it"), one card per listing, in
+tabs Open / Dismissed / Taken down, with the listing's details and photos.
+Admins read `reports`; **Dismiss** (keeps the listing) and **Take down**
+(deletes `grounds`, `scorers`, `umpires`, `academies` or `boxes`/{id}) go
+through the callable Function **`reviewReport`**
+(`cloud/functions/src/reports.ts`), which closes every open report on that
+listing with who decided and an optional note. Nobody is told. A taken-down
+listing's photos stay in the photos bucket, no longer linked.
+
 Adding an admin, three places: their address in the **BNP admins** policy
 and in `ADMIN_EMAILS`, and the claim:
 

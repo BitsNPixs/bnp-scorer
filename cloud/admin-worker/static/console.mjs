@@ -1,8 +1,9 @@
-// The admin console (docs/ROADMAP.md "Hat-trick rewards", step 3). Only
-// admins reach it: Cloudflare Access and the Worker stand at the door. Data
-// comes from Firestore with the admin's own Firebase sign-in (the rules let
-// only accounts with the `admin` claim read awards), and every change goes
-// through the reviewAward Function. Values are always set as text, never as
+// The admin console (docs/ROADMAP.md "Hat-trick rewards", step 3, and the
+// reported Pavilion listings). Only admins reach it: Cloudflare Access and
+// the Worker stand at the door. Data comes from Firestore with the admin's
+// own Firebase sign-in (the rules let only accounts with the `admin` claim
+// read awards and reports), and every change goes through the reviewAward
+// or reviewReport Function. Values are always set as text, never as
 // HTML.
 import {
   addressLines,
@@ -14,9 +15,15 @@ import {
   dateText,
   historyText,
   kindTitle,
+  listingView,
   matchPage,
   reasonLabel,
   reasons,
+  reportCount,
+  reportGroups,
+  reportKinds,
+  reportOutcome,
+  reportTabs,
   tabs,
   whatLine,
 } from "./review.js";
@@ -83,13 +90,18 @@ async function start() {
   const auth = authLib.getAuth(app);
   await authLib.setPersistence(auth, authLib.browserLocalPersistence);
   const db = fs.getFirestore(app);
-  const review = fn.httpsCallable(fn.getFunctions(app, "asia-south1"), "reviewAward");
+  const functions = fn.getFunctions(app, "asia-south1");
+  const review = fn.httpsCallable(functions, "reviewAward");
+  const reviewReport = fn.httpsCallable(functions, "reviewReport");
   const signOut = () => authLib.signOut(auth);
 
   let stopList = null;
   let stopHistory = null;
   let stopClaim = null;
+  let stopReports = null;
+  let stopListing = null;
   let awards = [];
+  let reports = [];
   let ready = false;
   let user = null;
   /** What is on screen, so a live update never wipes what is being typed. */
@@ -99,7 +111,9 @@ async function start() {
     stopList?.();
     stopHistory?.();
     stopClaim?.();
-    stopList = stopHistory = stopClaim = null;
+    stopReports?.();
+    stopListing?.();
+    stopList = stopHistory = stopClaim = stopReports = stopListing = null;
   };
 
   authLib.onAuthStateChanged(auth, async (signedIn) => {
@@ -156,6 +170,19 @@ async function start() {
       },
       (e) => show(topBar(user, signOut), message("Could not load hat-tricks", String(e?.message ?? e))),
     );
+    stopReports = fs.onSnapshot(
+      fs.query(fs.collection(db, "reports"), fs.orderBy("createdAt", "desc"), fs.limit(500)),
+      (snapshot) => {
+        reports = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (!ready) return;
+        if (view.page === "list" || view.page === "reports") return route();
+        if (view.page === "report") {
+          // Redrawn only when this listing's reports changed, keeping a note being typed.
+          if (JSON.stringify(groupOf(view.id) ?? null) !== view.json) showReport(view.id, view.note?.value);
+        }
+      },
+      (e) => show(topBar(user, signOut), message("Could not load reports", String(e?.message ?? e))),
+    );
     show(topBar(user, signOut), message("Loading…", ""));
   });
 
@@ -164,13 +191,30 @@ async function start() {
   function route() {
     if (!ready || !user) return;
     const hash = location.hash.replace(/^#\/?/, "");
-    const [page, arg] = hash.split("/");
+    const [page, arg, more] = hash.split("/");
     if (page === "award" && arg) return showAward(decodeURIComponent(arg));
     stopHistory?.();
     stopClaim?.();
     stopHistory = stopClaim = null;
+    if (page === "report" && arg && more) return showReport(`${arg}/${decodeURIComponent(more)}`);
+    stopListing?.();
+    stopListing = null;
+    if (page === "reports") return showReports(reportTabs.some((t) => t.key === arg) ? arg : "open");
     view = { page: "list", id: null, json: null, gift: null };
     showList(tabs.some((t) => t.key === page) ? page : "review");
+  }
+
+  /** Hat-tricks or reports, with how many wait in each. */
+  function sections(active) {
+    const waiting = { awards: awardsIn(awards, "review").length, reports: reportGroups(reports, "open").length };
+    const nav = el("nav", "sections");
+    for (const [key, label, href] of [["awards", "Hat-tricks", "#/review"], ["reports", "Reports", "#/reports"]]) {
+      const a = el("a", `section${key === active ? " on" : ""}`, label);
+      a.href = href;
+      if (waiting[key]) a.append(el("i", null, waiting[key]));
+      nav.append(a);
+    }
+    return nav;
   }
 
   function showList(key) {
@@ -186,8 +230,173 @@ async function start() {
     const cards = shown.length
       ? shown.map((award) => card(award))
       : [el("p", "empty", key === "review" ? "Nothing to review. New hat-tricks appear here as they are scored." : "None.")];
-    show(topBar(user, signOut), bar, ...cards);
+    show(topBar(user, signOut), sections("awards"), bar, ...cards);
     bar.querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function groupOf(id) {
+    for (const tab of reportTabs) {
+      const found = reportGroups(reports, tab.key).find((g) => g.id === id);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function showReports(key) {
+    view = { page: "reports", id: null, json: null, gift: null };
+    const bar = el("nav", "tabs");
+    for (const tab of reportTabs) {
+      const count = reportGroups(reports, tab.key).length;
+      const a = el("a", `tab${tab.key === key ? " on" : ""}`, tab.label);
+      a.href = `#/reports/${tab.key}`;
+      if (count) a.append(el("i", null, count));
+      bar.append(a);
+    }
+    const groups = reportGroups(reports, key);
+    const cards = groups.length
+      ? groups.map((group) => reportCard(group))
+      : [el("p", "empty", key === "open" ? "No open reports. What players report from the Pavilion appears here." : "None.")];
+    show(topBar(user, signOut), sections("reports"), bar, ...cards);
+  }
+
+  function kindIcon(kind) {
+    return el("span", "kind rep", { ground: "G", scorer: "S", umpire: "U", academies: "A", boxes: "B" }[kind] ?? "?");
+  }
+
+  /** Listing names by group id, looked up once per page load. */
+  const names = new Map();
+
+  function reportCard(group) {
+    const head = el(
+      "div",
+      "row",
+      null,
+      kindIcon(group.kind),
+      el("div", "who", null, el("b", null, reportKinds[group.kind].label), el("span", null, reportCount(group))),
+      el("span", "when", ago(group.latest, Date.now())),
+    );
+    // The report keeps only the listing's id: its name is looked up once.
+    names.get(group.id) ??
+      names.set(
+        group.id,
+        fs.getDoc(fs.doc(db, reportKinds[group.kind].collection, group.targetId)).then(
+          (snap) => listingView(group.kind, snap.exists() ? snap.data() : null),
+          () => null,
+        ),
+      );
+    names.get(group.id).then((listing) => {
+      if (!listing) return;
+      head.querySelector(".who b").textContent = listing.title;
+      head.querySelector(".who span").textContent = `${listing.subtitle} · ${reportCount(group)}`;
+    });
+    const reasonsShown = el("ul", "reasons", null, ...group.reports.slice(0, 3).map((r) => el("li", null, r.reason ?? "")));
+    const body = [head, reasonsShown];
+    if (group.reports.length > 3) body.push(el("p", "note", `and ${group.reports.length - 3} more`));
+    if (group.reports[0].status && group.reports[0].status !== "open") body.push(el("p", "note", reportOutcome(group.reports[0])));
+    const open = el("a", "btn go", group.reports[0].status && group.reports[0].status !== "open" ? "Details" : "Review");
+    open.href = `#/report/${group.kind}/${encodeURIComponent(group.targetId)}`;
+    body.push(el("div", "btns", null, open));
+    return el("section", "card", null, ...body);
+  }
+
+  function showReport(id, typedNote) {
+    const group = groupOf(id);
+    view = { page: "report", id, json: JSON.stringify(group ?? null), gift: null, note: null };
+    const back = el("a", "back", "← Reports");
+    back.href = "#/reports";
+    if (!group) {
+      show(back, message("Not found", "These reports are no longer there."));
+      return;
+    }
+    const listingBox = el("section", "card", null, el("p", "note", "Loading the listing…"));
+    const open = group.reports.some((r) => r.status == null || r.status === "open");
+    const parts = [
+      back,
+      el("div", "h", null, el("h2", null, reportKinds[group.kind].label), el("p", null, `${reportCount(group)} · last ${ago(group.latest, Date.now())}`)),
+      listingBox,
+      el(
+        "section",
+        "card",
+        null,
+        el("label", null, "What players said"),
+        el(
+          "ul",
+          "checks",
+          null,
+          ...group.reports.map((r) =>
+            el("li", null, null, el("span", "m warn", "!"), el("div", null, r.reason ?? "", el("span", null, `${dateText(r.at)}${r.status && r.status !== "open" ? ` · ${reportOutcome(r)}` : ""}`))),
+          ),
+        ),
+      ),
+    ];
+    if (open) parts.push(decideReport(group, typedNote));
+    show(...parts);
+
+    stopListing?.();
+    stopListing = fs.onSnapshot(
+      fs.doc(db, reportKinds[group.kind].collection, group.targetId),
+      (snap) => listingBox.replaceChildren(...listingParts(listingView(group.kind, snap.exists() ? snap.data() : null)).filter(Boolean)),
+      () => listingBox.replaceChildren(el("p", "note", "Could not load the listing.")),
+    );
+  }
+
+  function listingParts(listing) {
+    const photos = el(
+      "div",
+      "photos",
+      null,
+      ...listing.photos.map((url) => {
+        const img = el("img");
+        img.src = url;
+        img.alt = "";
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        return img;
+      }),
+    );
+    return [
+      el("b", "listing", listing.title),
+      el("p", "note", listing.subtitle),
+      ...listing.lines.map((line) => el("p", "detail", line)),
+      listing.photos.length ? photos : null,
+      listing.gone ? el("p", "warn-note", "Its owner removed it, or it was taken down already. Dismiss or take down to close the reports.") : null,
+    ];
+  }
+
+  function decideReport(group, typedNote) {
+    const note = el("textarea", "input");
+    view.note = note;
+    if (typedNote) note.value = typedNote;
+    note.maxLength = 300;
+    note.placeholder = "Optional: why, for the record";
+    const send = async (action, buttonEl) => {
+      errorBox?.remove();
+      buttonEl.disabled = true;
+      try {
+        await reviewReport({ kind: group.kind, targetId: group.targetId, action, note: note.value });
+        location.hash = action === "dismiss" ? "#/reports/dismissed" : "#/reports/removed";
+      } catch (e) {
+        errorBox = el("p", "error", e?.message ?? String(e));
+        root.prepend(errorBox);
+        window.scrollTo(0, 0);
+        buttonEl.disabled = false;
+      }
+    };
+    const dismiss = button("Dismiss", "ghost", () => send("dismiss", dismiss));
+    const takeDown = button("Take down", "danger", () => {
+      if (window.confirm(`Take this ${reportKinds[group.kind].label.toLowerCase()} listing down? It is deleted from the Pavilion for everyone; its owner can add it again.`)) {
+        send("takeDown", takeDown);
+      }
+    });
+    return el(
+      "section",
+      "card",
+      null,
+      el("label", null, "Note"),
+      note,
+      el("div", "btns", null, dismiss, takeDown),
+      el("p", "note", "Dismiss keeps the listing. Take down deletes it. Either closes every open report on it; the reporters and the owner are not told."),
+    );
   }
 
   function kindBadge(award) {

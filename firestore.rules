@@ -349,9 +349,12 @@ service cloud.firestore {
     }
 
     // "Something wrong? Report it" on a listing. Signed-in players may send
-    // one; nobody reads them in the app (the owner reads them in the console).
+    // one; nobody reads them in the app. Admins read them on the admin site,
+    // where the reviewReport Function dismisses them or takes the listing
+    // down; no browser changes them.
     match /reports/{reportId} {
-      allow read, update, delete: if false;
+      allow read: if request.auth != null && request.auth.token.admin == true;
+      allow update, delete: if false;
       allow create: if request.auth != null
         && request.resource.data.reporterUid == request.auth.uid
         && request.resource.data.kind in ['ground', 'scorer', 'umpire', 'academies', 'boxes']

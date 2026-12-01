@@ -10,6 +10,13 @@ import {
   chipsOf,
   dateText,
   historyText,
+  isoOf,
+  listingView,
+  reportCount,
+  reportGroups,
+  reportKinds,
+  reportOutcome,
+  reportTabs,
   kindTitle,
   matchPage,
   reasonLabel,
@@ -162,5 +169,73 @@ describe("Approve", () => {
     expect(canApprove(award({ checks: { finished: false } }))).toBe(false);
     expect(canApprove(award({ withdrawn: true }))).toBe(false);
     expect(canApprove(award({ status: "approved" }))).toBe(false);
+  });
+});
+
+describe("reported listings", () => {
+  const ts = (iso: string) => ({ toDate: () => new Date(iso) });
+  const reports = [
+    { id: "r1", kind: "ground", targetId: "g1", reason: "Wrong details", reporterUid: "u1", createdAt: ts("2026-12-01T09:00:00Z") },
+    { id: "r2", kind: "ground", targetId: "g1", reason: "Bad or rude photo: a selfie", reporterUid: "u2", createdAt: ts("2026-12-01T11:00:00Z") },
+    { id: "r3", kind: "umpire", targetId: "uid9", reason: "Rude or fake", reporterUid: "u1", createdAt: ts("2026-12-01T10:00:00Z") },
+    { id: "r4", kind: "boxes", targetId: "b1", reason: "x", reporterUid: "u3", createdAt: ts("2026-12-01T08:00:00Z"), status: "dismissed" },
+    { id: "r5", kind: "academies", targetId: "a1", reason: "x", reporterUid: "u3", createdAt: null, status: "removed" },
+    { id: "r6", kind: "matches", targetId: "m1", reason: "unknown kind", reporterUid: "u3" },
+  ];
+
+  it("group by listing, the latest reported first, in their tabs", () => {
+    const open = reportGroups(reports, "open");
+    expect(open.map((g: { id: string }) => g.id)).toEqual(["ground/g1", "umpire/uid9"]);
+    expect(open[0].reports.map((r: { id: string }) => r.id)).toEqual(["r2", "r1"]);
+    expect(open[0].latest).toBe("2026-12-01T11:00:00.000Z");
+    expect(reportCount(open[0])).toBe("2 reports from 2 people");
+    expect(reportCount(open[1])).toBe("1 report");
+    expect(reportGroups(reports, "dismissed").map((g: { id: string }) => g.id)).toEqual(["boxes/b1"]);
+    expect(reportGroups(reports, "removed").map((g: { id: string }) => g.id)).toEqual(["academies/a1"]);
+    expect(reportGroups(reports, "nonsense")).toHaveLength(2);
+    expect(reportTabs.map((t: { label: string }) => t.label)).toEqual(["Open", "Dismissed", "Taken down"]);
+  });
+
+  it("read times from text or Firestore", () => {
+    expect(isoOf("2026-12-01T10:00:00Z")).toBe("2026-12-01T10:00:00Z");
+    expect(isoOf({ seconds: 0 })).toBe("1970-01-01T00:00:00.000Z");
+    expect(isoOf(null)).toBeNull();
+  });
+
+  it("show a listing's details and only the photos Worker's pictures", () => {
+    const ground = listingView("ground", {
+      name: "Melpuram Ground",
+      town: "Marthandam",
+      address: "Near the church",
+      fee: 1500,
+      whatsApp: "+919876543210",
+      photoUrls: [
+        "https://bnp-photos.quikfly-api.workers.dev/img/grounds/u1/g1-0.img?v=3",
+        "https://evil.example.com/img/x.img",
+        "javascript:alert(1)",
+      ],
+    });
+    expect(ground).toEqual({
+      title: "Melpuram Ground",
+      subtitle: "Ground · Marthandam",
+      lines: ["Near the church", "Fee ₹1500", "WhatsApp +919876543210"],
+      photos: ["https://bnp-photos.quikfly-api.workers.dev/img/grounds/u1/g1-0.img?v=3"],
+      gone: false,
+    });
+    const umpire = listingView("umpire", { name: "Rahul", town: "Nagercoil", places: "Kanyakumari", photoUrl: null });
+    expect(umpire.subtitle).toBe("Umpire · Nagercoil");
+    expect(umpire.lines).toEqual(["Works in Kanyakumari"]);
+    expect(umpire.photos).toEqual([]);
+    expect(listingView("boxes", null)).toMatchObject({ title: "Already gone", gone: true });
+    expect(Object.keys(reportKinds)).toEqual(["ground", "scorer", "umpire", "academies", "boxes"]);
+  });
+
+  it("say what was decided", () => {
+    const by = { email: "admin@example.com" };
+    expect(reportOutcome({ status: "dismissed", reviewedBy: by, reviewNote: "looks fine" })).toBe(
+      "Dismissed by admin@example.com: looks fine",
+    );
+    expect(reportOutcome({ status: "removed", reviewedBy: by, reviewedAt: "2026-12-01T10:40:00Z" })).toMatch(/^Taken down by admin@example.com on 1 Dec/);
+    expect(reportOutcome({})).toBe("Open");
   });
 });

@@ -31,8 +31,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `cloud/functions/scripts/admin.mjs`. The API server now stores each
   award's ball row and adds history for found / withdrawn / restored /
   match deleted. Checked in the Firebase emulators (17 end-to-end checks)
-  and a local preview; **the owner still deploys the rules, Functions and
-  API server, and grants the claim** (README "Admin site").
+  and a local preview. **Deployed by the owner and tried on real data
+  (2026-12-01):** a test match's hat-tricks reached the console, were
+  approved (gift sent) and rejected. `AWARDS_FROM` is set to 2026-12-01.
 - **Hat-trick awards, step 3: the admin site's sign-in proven (2026-12-01).**
   Owner's call: a dedicated private admin site, never on the public
   website, on BitsNPixs's Cloudflare account (not the personal `quikfly-api`

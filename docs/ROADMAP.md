@@ -26,25 +26,25 @@
 | Photos | — | Cloudflare R2 behind a Worker (`cloud/photos-worker`), image_picker | Owner's choice; free downloads, and the app holds no keys |
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
-## Next, in order (as of 2026-12-01)
-Done on 2026-11-30 besides the earlier list: the whole Pavilion (Grounds,
-Scorers, Umpires with umpires on New match, Academies, Box cricket & nets),
-all deployed and tried on the owner's Android phone; Delete my account
-tried from the iPhone. Version bumped to **0.9.0-beta.8 (build 9)** with
-notes in `docs/releases/0.9.0-beta.8.md` (commit bd0858d). The owner's
-phone runs beta.8 since 2026-12-01; the iPhone an older Personal Team build.
+## Next, in order (as of 2026-12-01, evening)
+Done on 2026-12-01: hat-trick rewards steps 1 to 4, all deployed (rules,
+Functions, API, website); the six test awards from the owner's trial were
+deleted first. **0.9.0-beta.9 (build 10) released** the same day as GitHub
+Release `v0.9.0-beta.9` (notes `docs/releases/0.9.0-beta.9.md`), the
+first built and upload-signed on the Mac (key in `~/.bnp/`, README "Beta
+builds"); the website's download serves it. Installed over beta.8 on the
+owner's Android phone (data kept) and on the iPhone (Personal Team build,
+lapses after about 7 days; no push on iOS).
 
-0. **Beta.8 released (2026-12-01)** as GitHub Release `v0.9.0-beta.8`;
-   the website's download serves it, upload-signed with the beta.7 key.
-   The owner's Android phone was moved to it the same day (backup file in
-   Downloads, restored by the owner from Settings › Backup).
-0b. **Hat-trick rewards** (below): steps 1 to 3 deployed and tried on real
-    data 2026-12-01; step 4 built the same day. To go live: paste the rules,
-    deploy the Functions and the API server, deploy the website, and ship a
-    new app build (beta.9) for news and claims. `AWARDS_FROM` was left set to
-    2026-12-01 after the trial: the owner decides whether it stays.
-    Before the website's match pages show the badges, the owner redeploys
-    the API server (`sh cloud/api/deploy.sh`), which builds the stored copies.
+0. **Try the gifts for real:** turn on BNP Scorer news on the Android
+   phone (the offer on Matches › Everyone, or Settings › Reminders and
+   alerts), approve a hat-trick in the admin console and see the
+   announcement push arrive (never yet tried with real FCM); claim it from
+   the winner's profile and see the claim in the console; mark it sent and
+   check the claim is deleted. The two test matches (hoo6qm4r…,
+   hoo6w4kb…) are still published: saving them again re-lists their
+   hat-tricks. `AWARDS_FROM` is still 2026-12-01: the owner decides
+   whether it stays.
 1. **Before the Play Store:**
    - a private contact for privacy requests (a role address such as
      privacy@, the owner's call) in `site/privacy.html` "Contact"; Play also

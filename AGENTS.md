@@ -20,7 +20,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
-- **Hat-trick awards, step 4: announce, Hall of fame, claim (2026-12-01).**
+- **Hat-trick awards, step 4: announce, Hall of fame, claim; beta.9 released (2026-12-01).**
   Built to the approved mockup and the owner's calls (the gift in the push;
   news on for phones that already allow notifications, offered once to the
   rest; a full delivery address; the Hall of fame on the website too).
@@ -43,6 +43,10 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   release. **Released 2026-12-01** as GitHub Release `v0.9.0-beta.9`
   (target 34b77e8, Latest), the first built and upload-signed on the Mac
   (key in `~/.bnp/`); the website's download serves it, same key as beta.8.
+  Installed the same day over beta.8 on the owner's Android phone (data
+  kept) and as a Personal Team build on the iPhone. Not yet tried: the
+  real announcement push, a claim from the app. Next: docs/ROADMAP.md
+  "Next, in order" item 0.
 - **Hat-trick awards, step 3: the admin console (2026-12-01).** Built to the
   approved mockup in `cloud/admin-worker/static` (logic in `review.mjs`, 12
   tests; Worker serves the files with a strict content policy, 10 door

@@ -6,7 +6,8 @@
 
 Everything below up to beta.8: hat-tricks (badges, burst, gold rings,
 follower alerts), BNP's hat-trick gifts with the Hall of fame, BNP Scorer
-news and the winner's claim.
+news and the winner's claim. Released on GitHub the same day, the first
+release built and signed on the Mac.
 
 ### Added
 - **Hat-trick gifts announced and claimed** (step 4): approving a gift adds

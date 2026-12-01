@@ -175,11 +175,11 @@ class PersonPageScreen extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Expanded(child: _Tile(value: done == null ? '–' : '$done', label: 'Matches ${role.did}')),
+                    Expanded(child: HeaderTile(value: done == null ? '–' : '$done', label: 'Matches ${role.did}')),
                     const SizedBox(width: 8),
-                    Expanded(child: _Tile(value: '$overs${readAll || counted == null ? '' : '+'}', label: 'Overs ${role.did}')),
+                    Expanded(child: HeaderTile(value: '$overs${readAll || counted == null ? '' : '+'}', label: 'Overs ${role.did}')),
                     const SizedBox(width: 8),
-                    Expanded(child: _Tile(value: last == null ? '–' : doneAgo(last, now), label: 'Last ${role.did}')),
+                    Expanded(child: HeaderTile(value: last == null ? '–' : doneAgo(last, now), label: 'Last ${role.did}')),
                   ],
                 ),
               ],
@@ -284,8 +284,8 @@ class PersonPageScreen extends ConsumerWidget {
 }
 
 /// A big number on the dark header.
-class _Tile extends StatelessWidget {
-  const _Tile({required this.value, required this.label});
+class HeaderTile extends StatelessWidget {
+  const HeaderTile({super.key, required this.value, required this.label});
 
   final String value;
   final String label;

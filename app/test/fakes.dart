@@ -420,6 +420,15 @@ class FakeCloudCups implements CloudCups {
   }
 
   @override
+  Stream<List<PublishedTournament>> tournamentsBy(String ownerUid, {int limit = 50}) async* {
+    List<PublishedTournament> theirs() => tournaments.values.where((t) => t.ownerUid == ownerUid).take(limit).toList();
+    yield theirs();
+    await for (final _ in _changes.stream) {
+      yield theirs();
+    }
+  }
+
+  @override
   Stream<PublishedTournament?> watchTournament(String id) async* {
     PublishedTournament? current() {
       if (unreadable.contains(id)) throw const FormatException('Cannot read this tournament');

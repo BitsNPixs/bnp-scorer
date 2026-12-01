@@ -39,6 +39,10 @@ abstract interface class CloudCups {
   /// cannot be read.
   Stream<PublishedTournament?> watchTournament(String id);
 
+  /// The cups one organiser published, at most [limit], in no set order
+  /// (one equality filter, so no extra index); the caller sorts.
+  Stream<List<PublishedTournament>> tournamentsBy(String ownerUid, {int limit = 50});
+
   Future<void> publishSchedule(ScheduledMatch schedule, Scorer owner);
 
   Future<void> unpublishSchedule(String id);
@@ -91,6 +95,15 @@ class FirestoreCloudCups implements CloudCups {
         final data = doc.data();
         return data == null ? null : parsePublishedTournament(data);
       });
+
+  @override
+  Stream<List<PublishedTournament>> tournamentsBy(String ownerUid, {int limit = 50}) => _tournaments
+      .where('ownerUid', isEqualTo: ownerUid)
+      .limit(limit)
+      .snapshots()
+      .map((query) => [
+            for (final doc in query.docs) ?_tryParse(doc.id, doc.data(), parsePublishedTournament),
+          ]);
 
   @override
   Future<void> publishSchedule(ScheduledMatch schedule, Scorer owner) {

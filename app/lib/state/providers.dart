@@ -11,6 +11,7 @@ import '../data/accounts.dart';
 import '../data/app_links.dart';
 import '../data/app_settings.dart';
 import '../data/cloud_cups.dart';
+import '../data/pavilion_organisers.dart';
 import '../data/cloud_matches.dart';
 import '../data/cloud_teams.dart';
 import '../data/device_contacts.dart';
@@ -241,6 +242,24 @@ final publicUpcomingProvider = Provider.autoDispose<List<UpcomingMatch>>((ref) {
     DateTime.now(),
   );
 });
+
+/// How many recent cups the Pavilion's Organisers are drawn from.
+const organiserCupWindow = 200;
+
+/// Who runs cups, from the most recent published ones, most recently active
+/// first. Empty without the cloud.
+final organisersProvider = StreamProvider.autoDispose<List<Organiser>>(
+  (ref) =>
+      ref.watch(cloudCupsProvider)?.recentTournaments(limit: organiserCupWindow).map(organisersOf) ??
+      Stream.value(const []),
+  retry: _noRetry,
+);
+
+/// Every cup one organiser published, newest first, live.
+final organiserCupsProvider = StreamProvider.autoDispose.family<List<PublishedTournament>, String>(
+  (ref, uid) => ref.watch(cloudCupsProvider)?.tournamentsBy(uid).map(newestCupsFirst) ?? Stream.value(const []),
+  retry: _noRetry,
+);
 
 /// One published tournament as it changes. Null once unpublished.
 final publishedTournamentProvider = StreamProvider.autoDispose.family<PublishedTournament?, String>(

@@ -24,6 +24,7 @@ import '../widgets/scoring_sheets.dart';
 import '../widgets/surface_panel.dart';
 import 'backup_screen.dart';
 import 'grounds_screen.dart';
+import 'organisers_screen.dart';
 import 'people_screen.dart';
 import 'places_screen.dart';
 import 'player_profile_screen.dart';
@@ -195,6 +196,12 @@ class _Pavilion extends StatelessWidget {
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const PlacesScreen(kind: PlaceKind.box)),
         ),
+      ),
+      _PavilionTile(
+        icon: Icons.emoji_events_outlined,
+        title: 'Organisers',
+        subtitle: 'Who runs cups',
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OrganisersScreen())),
       ),
     ];
     return Column(

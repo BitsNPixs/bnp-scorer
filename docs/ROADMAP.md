@@ -59,6 +59,12 @@ lapses after about 7 days; no push on iOS).
    to deploy:** paste `firestore.rules` (admins read `reports`),
    `firebase deploy --only functions`, and `npx wrangler deploy` in
    `cloud/admin-worker`.
+2c. **Pavilion Organisers, built 2026-12-01:** a sixth Pavilion tile. Nobody
+   lists themselves: organisers come from the latest 200 published cups
+   (`organisersOf`), a deleted account's cups left out, each with their
+   towns, cups run, teams and latest cup; an organiser's page reads all
+   their cups (`CloudCups.tournamentsBy`, one equality filter, no index).
+   No rules change. Needs a new app build.
 2b. **Cup details, built 2026-12-01** ("Teams and cups" step 2): checked in
    tests, the rules emulator (8 cases) and real-font renders; **owner to
    paste `firestore.rules`** (it now checks a cup's town, logo and ball;

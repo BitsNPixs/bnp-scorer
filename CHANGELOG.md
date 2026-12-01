@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- **Pavilion Organisers:** a sixth Pavilion tile listing everyone who runs
+  published cups, searchable by name or town, with how many cups they ran;
+  an organiser's page shows cups run, teams and their latest cup (On now,
+  Soon, or how long ago), and every cup to watch. Built from the cups
+  themselves, so nothing is typed or listed by hand; a deleted account's
+  cups are left out. `organisersOf`, `Organiser`, `CloudCups.tournamentsBy`.
 - **Cup details:** a town, a ball (tennis, leather or other) and a logo on
   New tournament, and in **Cup details** (the Prizes tab's edit page,
   renamed from "Prizes, fee and rules") for cups already made. Shown on the

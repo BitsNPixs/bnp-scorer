@@ -440,8 +440,27 @@ site. Two locks, both needed:
    bnp-admin); `ADMIN_EMAILS` with `npx wrangler secret put ADMIN_EMAILS`
    from `cloud/admin-worker` (comma separated; never in the repo).
 
-Adding an admin: their address in the **BNP admins** policy and in
-`ADMIN_EMAILS`. Deploy: `cd cloud/admin-worker && npm ci && npx tsc
+**The console** (`static/`: `console.html`, `console.css`, `console.mjs`,
+and `review.mjs`, its tested logic; bundled as text by the Worker's Text
+rule) lists hat-trick awards in tabs (To review, Approved, Rejected,
+Withdrawn) with their trust checks, and reviews them. After the door, an
+admin signs in to Firebase with Google once per device; Firestore lets only
+accounts with the **`admin` custom claim** read `awards` and their
+`history`, and Approve / Reject / Gift sent go through the callable
+Function **`reviewAward`** (`cloud/functions/src/review.ts`), which checks
+the claim, that the match is finished (from `matchViews`), that the move is
+allowed, and adds a history entry. No browser writes awards.
+
+Adding an admin, three places: their address in the **BNP admins** policy
+and in `ADMIN_EMAILS`, and the claim:
+
+```sh
+cd cloud/functions
+gcloud auth application-default login      # once, as a project owner
+node scripts/admin.mjs grant someone@example.com   # or: revoke, list
+```
+
+They sign out and in on the admin site to pick it up. Deploy: `cd cloud/admin-worker && npm ci && npx tsc
 --noEmit && npx vitest run && npx wrangler deploy` (wrangler signed in to
 the BitsNPixs account). Deploys keep Access. The Firebase web app "BNP
 Admin" and the site's address in Firebase Auth's authorized domains let

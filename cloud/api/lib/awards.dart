@@ -12,7 +12,10 @@ const awardVersion = 1;
 
 /// Fields the admin page owns. The server sets [status] once, to `pending`,
 /// when it creates an award, and never touches any of these again.
-const reviewFields = {'status', 'gift', 'reviewedBy', 'reviewedAt', 'giftSent', 'note'};
+const reviewFields = {'status', 'gift', 'reviewedBy', 'reviewedAt', 'giftSent', 'giftSentAt', 'reason', 'note'};
+
+/// The most balls an award's ball row holds, from its first to its third.
+const maxBallRow = 12;
 
 /// An award nobody has reviewed yet: the only kind the server may delete.
 const pendingStatus = 'pending';
@@ -46,10 +49,15 @@ class StoredAward {
     required this.status,
     required this.sourceUpdateTime,
     required this.updateTime,
+    this.withdrawn = false,
   });
 
   final String id;
   final String? status;
+
+  /// Marked withdrawn after review, so a hat-trick that comes back (a redo)
+  /// and one taken back again are each told once in the history.
+  final bool withdrawn;
 
   /// The save of the match it was last written from.
   final String? sourceUpdateTime;
@@ -71,6 +79,10 @@ abstract interface class AwardStore {
 
   /// Deletes [id] if it is still as [seen]; otherwise leaves it.
   Future<void> deleteAward(String id, {required String seenUpdateTime});
+
+  /// Adds an entry to [id]'s history (`awards/{id}/history`), which the
+  /// admin site shows and nobody edits.
+  Future<void> addHistory(String id, Json entry);
 
   /// Whether a player profile has been claimed by its player, who confirmed
   /// their mobile number (`players/{id}.ownerUid`).
@@ -129,9 +141,11 @@ class Awards {
       };
       if (seen == null) {
         await _store.createAward(id, {...fields, 'status': pendingStatus, 'createdAt': now});
+        await _store.addHistory(id, {'action': 'found', 'at': now});
         _log({'message': 'award found', 'awardId': id, 'kind': h.kind.name});
       } else {
         await _store.updateAward(id, fields);
+        if (seen.withdrawn) await _store.addHistory(id, {'action': 'restored', 'at': now});
       }
     }
     for (final seen in stored.values) {
@@ -155,6 +169,9 @@ class Awards {
       await _store.deleteAward(seen.id, seenUpdateTime: seen.updateTime);
       _log({'message': 'award withdrawn', 'awardId': seen.id, 'deleted': true});
     } else {
+      if (!seen.withdrawn) {
+        await _store.addHistory(seen.id, {'action': matchGone ? 'matchDeleted' : 'withdrawn', 'at': now});
+      }
       await _store.updateAward(seen.id, {
         'withdrawn': true,
         'matchGone': matchGone,
@@ -163,6 +180,27 @@ class Awards {
       });
       _log({'message': 'award withdrawn', 'awardId': seen.id, 'deleted': false});
     }
+  }
+
+  static List<Json> _ballRow(InningsState innings, HatTrick h) {
+    final overs = innings.overs;
+    final part = h.balls.toSet();
+    final row = <Json>[];
+    for (var o = h.balls.first.over; o <= h.balls.last.over; o++) {
+      final balls = overs[o].balls;
+      final from = o == h.balls.first.over ? h.balls.first.ball : 0;
+      final to = o == h.balls.last.over ? h.balls.last.ball : balls.length - 1;
+      for (var b = from; b <= to; b++) {
+        row.add({'label': balls[b].label, 'kind': balls[b].kind.name, 'part': part.contains((over: o, ball: b))});
+      }
+    }
+    // Sixes spread over two overs can be far apart: keep the three and
+    // what is nearest them.
+    if (row.length <= maxBallRow) return row;
+    return [
+      for (final (i, ball) in row.indexed)
+        if (ball['part'] == true || i < 2 || i >= row.length - 2) ball,
+    ].take(maxBallRow).toList();
   }
 
   static bool _newer(String? stored, String ours) {
@@ -193,6 +231,9 @@ class Awards {
       'over': h.overNumber,
       // For sixes, who bowled them (two names when the sixes spanned bowlers).
       'offBowlers': h.kind == HatTrickKind.sixes ? [for (final id in bowlers) playerName(setup, id)] : <String>[],
+      // The balls from the first of the three to the third, as the over strip
+      // labels them; `part` marks the three.
+      'balls': _ballRow(innings, h),
       'ownerUid': match['ownerUid'],
       'ownerName': match['ownerName'] as String? ?? 'A scorer',
       'matchCreatedAt': match['createdAt'],

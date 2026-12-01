@@ -394,6 +394,20 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Hat-trick awards (docs/ROADMAP.md "Hat-trick rewards"): the server
+    // (cloud/api) writes what happened, the reviewAward Function the review.
+    // Admins (the `admin` custom claim, cloud/functions/scripts/admin.mjs)
+    // may read them on the admin site; no app or browser writes them.
+    match /awards/{awardId} {
+      allow read: if request.auth != null && request.auth.token.admin == true;
+      allow write: if false;
+
+      match /history/{entryId} {
+        allow read: if request.auth != null && request.auth.token.admin == true;
+        allow write: if false;
+      }
+    }
+
     // Everything else is closed until a later step opens it on purpose.
     match /{document=**} {
       allow read, write: if false;

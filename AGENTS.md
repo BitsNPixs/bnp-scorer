@@ -20,6 +20,19 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Hat-trick awards, step 3: the admin console (2026-12-01).** Built to the
+  approved mockup in `cloud/admin-worker/static` (logic in `review.mjs`, 12
+  tests; Worker serves the files with a strict content policy, 10 door
+  tests) and deployed to `bnp-admin.bitsnpixs.workers.dev`. Reviews go
+  through the callable Function `reviewAward` (`cloud/functions/src/review.ts`,
+  11 tests): admin claim, match finished from `matchViews`, allowed moves
+  only, a history entry each. `firestore.rules`: admins read `awards` and
+  their `history`, nobody writes. The admin claim is granted with
+  `cloud/functions/scripts/admin.mjs`. The API server now stores each
+  award's ball row and adds history for found / withdrawn / restored /
+  match deleted. Checked in the Firebase emulators (17 end-to-end checks)
+  and a local preview; **the owner still deploys the rules, Functions and
+  API server, and grants the claim** (README "Admin site").
 - **Hat-trick awards, step 3: the admin site's sign-in proven (2026-12-01).**
   Owner's call: a dedicated private admin site, never on the public
   website, on BitsNPixs's Cloudflare account (not the personal `quikfly-api`
@@ -565,7 +578,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Hat-tricks: find, mark, word | engine `hatTricksOf`, `hatTricksIn`, `hatTrickBalls`, `HatTrick`, `HatTrickKind`, `BallAt` (`hat_tricks.dart`), `BallSummary.bowlerWicket` / `isWide`, `PlayerStats.hatTrickSixes` / `hatTrickWickets`; `HatTrickPill`, `hatTrickPillText`, `nameWithHatTricks`, `hatTrickKindsByPlayer` (`widgets/hat_trick.dart`); `BallChip(marked:)`, `AppColors.gold`; `ScoreHeader.hatTrickBurstDuration`; `matchView['hatTricks']`; site `hatTrickPills` |
 | Umpires on a match: pick, store, show | engine `Umpire`, `MatchSetup.umpires`, `umpireIds`, `maxUmpires`; `UmpireField` (`widgets/umpire_field.dart`), `MatchUmpires` (`widgets/match_umpires.dart`); `matchView['umpires']`; site `umpiresLine` |
 | Pavilion academies and box cricket & nets | `PlaceKind`, `PlaceTag`, `Place`, `placeIdOf`, `DuplicatePlace`, `CloudPlaces`, `FirestoreCloudPlaces`, `maxPlaceText`, `maxPlaceAddress`, `maxPlacePhotos` (`data/pavilion_places.dart`); `cloudPlacesProvider`, `placeSearchProvider`, `placeProvider`; `PlacesScreen`, `PlaceCard`, `placeIcon`, `placeLine` (`screens/places_screen.dart`), `PlacePageScreen`, `openPlace`, `placeShareText`, `placeReportReasons` (`screens/place_page_screen.dart`), `PlaceEditScreen`; `GroundPhoto(icon:)`; `FakeCloudPlaces` in tests |
-| The admin site's door: Access token check, admin list, one plain refusal | `handle`, `admins`, `teamKeys`, `Deps`, `Refusal` (`cloud/admin-worker/src/index.ts`); the proof page `page` (`src/page.ts`); signed test tokens in `test/door.test.ts` |
+| The admin site's door: Access token check, admin list, one plain refusal | `handle`, `admins`, `teamKeys`, `Deps`, `Refusal`, `contentPolicy` (`cloud/admin-worker/src/index.ts`); signed test tokens in `test/door.test.ts` |
+| The admin console: tabs, trust checks, words, review | `tabs`, `awardsIn`, `chipsOf`, `whatLine`, `historyText`, `canApprove`, `reasons` (`cloud/admin-worker/static/review.mjs`), the page `static/console.mjs`; Function `reviewAward` with `parseReview`, `planReview`, `rejectReasons` (`cloud/functions/src/review.ts`); claim script `cloud/functions/scripts/admin.mjs` |
 | Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |

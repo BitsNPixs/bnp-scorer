@@ -82,6 +82,11 @@ void main() {
         'innings': 1,
         'over': 1,
         'offBowlers': ['Dev'],
+        'balls': [
+          {'label': '6', 'kind': 'six', 'part': true},
+          {'label': '6', 'kind': 'six', 'part': true},
+          {'label': '6', 'kind': 'six', 'part': true},
+        ],
         'ownerUid': 'u1',
         'ownerName': 'Aswin',
         'matchCreatedAt': '2026-12-20T10:00:00.000Z',
@@ -201,6 +206,58 @@ void main() {
       expect(store.awards['m2-sixes-a1-i1-o0b2']!['matchGone'], isTrue);
       expect(store.awards['m2-sixes-a1-i1-o0b2']!['withdrawn'], isTrue);
     });
+  });
+
+  group('history', () {
+    test('found once; a reviewed one taken back and restored is told each time', () async {
+      matches.save('m1', hatTrickDoc(), '2026-12-20T10:05:00Z');
+      await projector().project('m1');
+      matches.save('m1', hatTrickDoc(singles: 1), '2026-12-20T10:06:00Z');
+      await projector().project('m1');
+      expect(store.history[id]!.map((e) => e['action']), ['found'], reason: 'a later ball is not news');
+      store.review(id, {'status': 'approved'});
+      matches.save('m1', hatTrickDoc(sixes: 2), '2026-12-20T10:07:00Z');
+      await projector().project('m1');
+      matches.save('m1', hatTrickDoc(sixes: 2, singles: 1), '2026-12-20T10:08:00Z');
+      await projector().project('m1');
+      matches.save('m1', hatTrickDoc(), '2026-12-20T10:09:00Z');
+      await projector().project('m1');
+      expect(store.history[id]!.map((e) => e['action']), ['found', 'withdrawn', 'restored']);
+      expect(store.history[id]!.first['at'], '2026-12-20T12:00:00.000Z');
+    });
+
+    test('a deleted match is told on a reviewed award', () async {
+      matches.save('m1', hatTrickDoc(), '2026-12-20T10:05:00Z');
+      await projector().project('m1');
+      store.review(id, {'status': 'approved'});
+      matches.matches.remove('m1');
+      await projector().project('m1');
+      expect(store.history[id]!.map((e) => e['action']), ['found', 'matchDeleted']);
+    });
+  });
+
+  test('the ball row runs from the first six to the third, the others unmarked', () async {
+    // Asha: 6, wide, 6, 6. The wide sits between and is not part of it.
+    final doc = hatTrickDoc(sixes: 0);
+    final setup = MatchSetup.fromJson(doc['setup']! as Json);
+    final at = DateTime.utc(2026, 12, 20);
+    final events = [
+      for (final e in doc['events']! as List<Object?>) MatchEvent.fromJson(e! as Json),
+      BallBowled(id: 'x1', at: at, runsOffBat: 6, boundary: true),
+      BallBowled(id: 'x2', at: at, extra: ExtraType.wide),
+      BallBowled(id: 'x3', at: at, runsOffBat: 6, boundary: true),
+      BallBowled(id: 'x4', at: at, runsOffBat: 6, boundary: true),
+    ];
+    final state = ScoringEngine.replay(setup, events);
+    await Awards(store, from: awardsFromSetting('2026-12-15'))
+        .sync('m1', doc, state, sourceUpdateTime: '2026-12-20T10:05:00Z');
+    final balls = store.awards.values.single['balls']! as List<Object?>;
+    expect([for (final b in balls) ((b! as Json)['label'], (b as Json)['part'])], [
+      ('6', true),
+      ('Wd', false),
+      ('6', true),
+      ('6', true),
+    ]);
   });
 
   test('a rebuild finds hat-tricks in matches already published', () async {

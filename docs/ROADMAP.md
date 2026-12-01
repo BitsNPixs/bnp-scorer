@@ -38,9 +38,9 @@ phone runs beta.8 since 2026-12-01; the iPhone an older Personal Team build.
    the website's download serves it, upload-signed with the beta.7 key.
    The owner's Android phone was moved to it the same day (backup file in
    Downloads, restored by the owner from Settings › Backup).
-0b. **Hat-trick rewards** (below): steps 1 and 2 built 2026-12-01; step 3's
-    sign-in proof works on the owner's Mac and phone; next the admin
-    console's mockup.
+0b. **Hat-trick rewards** (below): steps 1 to 3 built 2026-12-01. To go
+    live: paste `firestore.rules`, `firebase deploy --only functions`,
+    `sh cloud/api/deploy.sh`, grant the admin claim; then step 4.
     Before the website's match pages show the badges, the owner redeploys
     the API server (`sh cloud/api/deploy.sh`), which builds the stored copies.
 1. **Before the Play Store:**
@@ -112,8 +112,12 @@ Steps:
    Approve / Reject / Gift sent go through a callable Function
    (`reviewAward`) that checks the move and keeps a history. **Proof done
    2026-12-01:** door, token check and Firebase Google sign-in on the
-   admin address all work on the owner's Mac and phone. Next: the mockup
-   without a public sign-in screen, then the console.
+   admin address all work on the owner's Mac and phone. **Console built
+   2026-12-01** to the approved mockup and deployed; `reviewAward`, the
+   rules and the API server's ball row and history wait for the owner's
+   deploys (README "Admin site"). Checked against the Firebase emulators
+   (17 checks) and in a local preview with stand-ins; not yet used on real
+   awards (none exist until `AWARDS_FROM` is set).
 4. **Announce and claim:** approving sends a push to every phone through an
    FCM topic (signed in or not; a Settings switch turns it off), a Hall of
    fame strip on Matches and the website, and a Claim your gift button on

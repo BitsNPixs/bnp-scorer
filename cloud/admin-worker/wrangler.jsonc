@@ -13,6 +13,9 @@
   "account_id": "cbf6041917eb06e3da7125d0da44a27f",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // The console's page, styles and scripts, bundled as text and served by
+  // the Worker after the door (src/index.ts).
+  "rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.css", "**/*.mjs"], "fallthrough": true }],
   "vars": {
     // The Zero Trust team and this Access application's audience tag, which
     // a token must name. Not secrets: they say whom to trust, not how.

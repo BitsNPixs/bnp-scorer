@@ -151,6 +151,7 @@ class FakeAwardStore implements AwardStore {
               status: value['status'] as String?,
               sourceUpdateTime: value['sourceUpdateTime'] as String?,
               updateTime: _times[key]!,
+              withdrawn: value['withdrawn'] == true,
             ),
       ];
 
@@ -174,6 +175,12 @@ class FakeAwardStore implements AwardStore {
     awards.remove(id);
     _times.remove(id);
   }
+
+  /// Each award's history, oldest first.
+  final history = <String, List<Json>>{};
+
+  @override
+  Future<void> addHistory(String id, Json entry) async => (history[id] ??= []).add(entry);
 
   @override
   Future<bool> playerClaimed(String playerId) async => claimed.contains(playerId);

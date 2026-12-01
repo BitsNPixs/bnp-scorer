@@ -60,7 +60,7 @@ describe("the door", () => {
     const res = await handle(get("/", await token({ email: "OWNER@example.com" })), env, deps);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
-    expect(await res.text()).toContain("BNP Scorer admin");
+    expect(await res.text()).toContain("<title>BNP Scorer admin</title>");
     const me = await handle(get("/api/whoami", await token({ email: "second@example.com" })), env, deps);
     expect(await me.json()).toEqual({ email: "second@example.com" });
   });
@@ -111,6 +111,31 @@ describe("the door", () => {
     const res = await handle(get("/", jwt), env, deps);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("x-frame-options")).toBe("DENY");
+  });
+
+  it("serves the console's files to an admin, each with the content policy", async () => {
+    const jwt = await token();
+    for (const [path, type] of [
+      ["/", "text/html"],
+      ["/console.css", "text/css"],
+      ["/console.js", "text/javascript"],
+      ["/review.js", "text/javascript"],
+    ]) {
+      const res = await handle(get(path, jwt), env, deps);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get("content-type")).toContain(type);
+      const policy = res.headers.get("content-security-policy") ?? "";
+      expect(policy).toContain("default-src 'none'");
+      expect(policy).toContain("frame-ancestors 'none'");
+      expect(policy).not.toContain("unsafe-inline");
+    }
+    expect(await (await handle(get("/console.js", jwt), env, deps)).text()).toContain('from "./review.js"');
+  });
+
+  it("serves none of them without the door", async () => {
+    for (const path of ["/console.css", "/console.js", "/review.js"]) {
+      expect(await refusedFor(get(path))).toBe("no-token");
+    }
   });
 
   it("reads the admin list leniently", () => {

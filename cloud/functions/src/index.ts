@@ -23,6 +23,7 @@ import {
   type TeamDoc,
 } from "./activity.js";
 import { deleteAccount } from "./account.js";
+import { type AwardDoc, parseReview, planReview, ReviewError } from "./review.js";
 import { cloudMessaging, cupsWithMatch, firestoreAccounts, firestoreDevices, firestorePeople } from "./adapters.js";
 import { asksForTest, type DeviceDoc, newHighlight, sendHighlight, sendToDevices, sendToUsers, testNotice } from "./push.js";
 
@@ -146,4 +147,41 @@ export const deleteMyAccount = onCall({ timeoutSeconds: 300 }, async (request) =
   const done = await deleteAccount(firestoreAccounts(getFirestore(), getAuth()), uid);
   logger.info("account deleted", done);
   return { deleted: true };
+});
+
+/**
+ * The admin site's Approve, Reject and Gift sent (review.ts). Only an
+ * account with the `admin` custom claim (scripts/admin.mjs) may call it.
+ * The award and the server's copy of its match are read in one
+ * transaction, so a review never acts on a hat-trick an undo just took
+ * back; every review adds an entry to the award's history.
+ */
+export const reviewAward = onCall(async (request) => {
+  const auth = request.auth;
+  if (!auth) throw new HttpsError("unauthenticated", "Sign in again.");
+  if (auth.token.admin !== true) throw new HttpsError("permission-denied", "Only BNP admins can review.");
+  try {
+    const review = parseReview(request.data);
+    const db = getFirestore();
+    const awardRef = db.collection("awards").doc(review.awardId);
+    const done = await db.runTransaction(async (tx) => {
+      const award = await tx.get(awardRef);
+      const data = award.exists ? (award.data() as AwardDoc) : null;
+      const matchId = typeof data?.matchId === "string" ? data.matchId : null;
+      const view = matchId ? await tx.get(db.collection("matchViews").doc(matchId)) : null;
+      const plan = planReview(data, review, {
+        matchFinished: view?.get("stage") === "finished",
+        by: { uid: auth.uid, email: typeof auth.token.email === "string" ? auth.token.email : null },
+        now: new Date().toISOString(),
+      });
+      tx.update(awardRef, plan.update);
+      tx.create(awardRef.collection("history").doc(), plan.history);
+      return plan.history.action;
+    });
+    logger.info("award reviewed", { awardId: review.awardId, action: done, by: auth.uid });
+    return { ok: true, action: done };
+  } catch (e) {
+    if (e instanceof ReviewError) throw new HttpsError(e.code, e.message);
+    throw e;
+  }
 });

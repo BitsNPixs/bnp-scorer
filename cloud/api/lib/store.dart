@@ -176,6 +176,7 @@ class FirestoreAwardStore implements AwardStore {
               status: fields['status'] as String?,
               sourceUpdateTime: fields['sourceUpdateTime'] as String?,
               updateTime: doc.updateTime!,
+              withdrawn: fields['withdrawn'] == true,
             );
           }(),
     ];
@@ -200,6 +201,11 @@ class FirestoreAwardStore implements AwardStore {
         delete: _name(id),
         currentDocument: Precondition(updateTime: seenUpdateTime),
       ));
+
+  @override
+  Future<void> addHistory(String id, Json entry) async {
+    await _docs.createDocument(Document(fields: typedFields(entry)), '$_root/$awardsCollection/$id', 'history');
+  }
 
   @override
   Future<bool> playerClaimed(String playerId) async {

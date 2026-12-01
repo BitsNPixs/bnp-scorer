@@ -28,6 +28,12 @@
   which itself verifies Access's signed token and an admin list before
   showing anything. Firebase's Google sign-in works on it on a computer and
   a phone. The photos Worker is pinned to the account it lives on.
+- **The admin console** (step 3): hat-trick awards in tabs with their trust
+  checks, a review screen with the ball row, Approve (only once the match
+  is finished), Reject with a reason and note, Gift sent, and a history
+  nobody can edit. Reviews go through the new `reviewAward` Function; only
+  accounts with the admin claim read awards (`firestore.rules`). The server
+  keeps each award's ball row and history. Waits for the owner's deploys.
 
 ## 0.9.0-beta.8 (build 9), 2026-11-30
 

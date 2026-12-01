@@ -7,7 +7,10 @@
 // wrong, and the page stays shut, even if Access were switched off.
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 
-import { page } from "./page";
+import consoleJs from "../static/console.mjs";
+import consoleCss from "../static/console.css";
+import consoleHtml from "../static/console.html";
+import reviewJs from "../static/review.mjs";
 
 export interface Env {
   /** Comma-separated admin emails, a Worker secret. Unset: nobody gets in. */
@@ -36,6 +39,31 @@ const SECURITY = {
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
   "x-content-type-options": "nosniff",
+};
+
+/**
+ * What the console may load and talk to: its own files, Google's Firebase
+ * library and sign-in, Firestore, and the reviewAward Function. Nothing
+ * else runs, even if text from an award were ever treated as markup.
+ */
+export const contentPolicy = [
+  "default-src 'none'",
+  "script-src 'self' https://www.gstatic.com https://apis.google.com",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://asia-south1-bnp-scorer.cloudfunctions.net",
+  "frame-src https://bnp-scorer.firebaseapp.com https://accounts.google.com",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+/** The console's files by path, after the door. */
+const files: Record<string, { body: string; type: string }> = {
+  "/": { body: consoleHtml, type: "text/html; charset=utf-8" },
+  "/console.css": { body: consoleCss, type: "text/css; charset=utf-8" },
+  "/console.js": { body: consoleJs, type: "text/javascript; charset=utf-8" },
+  "/review.js": { body: reviewJs, type: "text/javascript; charset=utf-8" },
 };
 
 /** Cloudflare's signing keys for a team, fetched once and kept. */
@@ -95,8 +123,11 @@ export async function handle(request: Request, env: Env, deps: Deps = defaults):
   if (allowed.size === 0) return refuse("no-admins", deps.log);
   if (!allowed.has(email)) return refuse("not-admin", deps.log);
   const path = new URL(request.url).pathname;
-  if (request.method === "GET" && path === "/") {
-    return new Response(page, { headers: { ...SECURITY, "content-type": "text/html; charset=utf-8" } });
+  const file = request.method === "GET" ? files[path] : undefined;
+  if (file) {
+    return new Response(file.body, {
+      headers: { ...SECURITY, "content-type": file.type, "content-security-policy": contentPolicy },
+    });
   }
   if (request.method === "GET" && path === "/api/whoami") {
     return Response.json({ email }, { headers: SECURITY });

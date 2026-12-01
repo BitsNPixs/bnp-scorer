@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.9.0-beta.10 (build 11), 2026-12-01
+
+Everything below up to beta.9: hand over scoring, cup details (logo, town,
+ball), Pavilion Organisers, the iOS icon, contact picker and invite links,
+and reported listings in the admin console (server side).
+
 ### Added
 - **iOS:** the BNP Scorer ball as the app icon (every size, written by the
   icon generator as RGB with no alpha, as the App Store needs), the phone's

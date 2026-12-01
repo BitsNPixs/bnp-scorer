@@ -20,6 +20,10 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **0.9.0-beta.10 (build 11) built 2026-12-01** on the Mac, upload-signed
+  (same key as beta.9), with the five pieces below; notes in
+  `docs/releases/0.9.0-beta.10.md`. Not released: handing over needs the
+  new rules pasted first.
 - **iOS polish (2026-12-01), piece 5 of the five; all five done.** App
   icon from `paintLogo` (`tool/generate_app_icon_test.dart` writes the
   AppIcon set as RGB PNGs, `rgbPng`; checked in `test/app_icon_test.dart`

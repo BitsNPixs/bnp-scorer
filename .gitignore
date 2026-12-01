@@ -40,3 +40,11 @@ dist/
 # Claude session transcripts that landed here on the Mac. The repo is
 # public: never commit them.
 app/ios/Runner/f95aebbb-7489-4cbb-bb53-c5075ad99bbe/
+
+# The system diagram's interactive copy and build receipts (rebuilt from
+# docs/diagrams/system.architecture.json; docs/ARCHITECTURE.md)
+docs/diagrams/*.html
+docs/diagrams/*.delivery.json
+docs/diagrams/*.finalize.json
+docs/diagrams/*.finalize-summary.json
+docs/diagrams/*.browser-check.json

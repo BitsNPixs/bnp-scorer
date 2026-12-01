@@ -1,0 +1,713 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "BNP Scorer: the whole system",
+  "output": "docs/diagrams/system.html",
+  "quality_profile": "showcase",
+  "locale": "en",
+  "repository": {
+   "url": "https://github.com/BitsNPixs/bnp-scorer.git",
+   "revision": "b20123361835a4a20ed3fb15ac75d7a0828fbabf",
+   "provider": "github",
+   "link_mode": "web"
+  }
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "people",
+   "type": "external",
+   "label": "Scorers and players",
+   "sublabel": "and followers, on phones",
+   "icon": "person",
+   "pos": [
+    40,
+    240
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "app",
+   "type": "frontend",
+   "label": "BNP Scorer app",
+   "sublabel": "Flutter, Riverpod, works offline",
+   "tag": "app/",
+   "explanation": "The scorer taps a ball; the live match notifier asks the engine to validate it, keeps the new event in the match's log and saves the record. When the scorer is signed in, the same save also publishes the match to Firestore in the background.",
+   "sources": [
+    {
+     "path": "app/lib/state/live_match.dart",
+     "line": 131,
+     "end_line": 157,
+     "label": "validate, commit, save"
+    },
+    {
+     "path": "app/lib/data/syncing_match_repository.dart",
+     "line": 36,
+     "end_line": 41,
+     "label": "save also publishes"
+    }
+   ],
+   "pos": [
+    320,
+    240
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "engine",
+   "type": "backend",
+   "label": "cricket_engine",
+   "sublabel": "all cricket rules, replays events",
+   "tag": "pure Dart",
+   "explanation": "A match is its setup plus an ordered list of events. Every score, table and stat is worked out by replaying them; nothing derived is stored. The phone and the server run this same package.",
+   "sources": [
+    {
+     "path": "packages/cricket_engine/lib/src/engine.dart",
+     "line": 20,
+     "end_line": 31,
+     "label": "ScoringEngine.replay / apply"
+    }
+   ],
+   "pos": [
+    320,
+    90
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "matchview",
+   "type": "backend",
+   "label": "match_view",
+   "sublabel": "match wording and API JSON",
+   "tag": "pure Dart",
+   "sources": [
+    {
+     "path": "packages/match_view/lib/src/view.dart",
+     "line": 31,
+     "end_line": 65,
+     "label": "matchCard, matchView"
+    }
+   ],
+   "pos": [
+    40,
+    90
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "local",
+   "type": "database",
+   "label": "On-phone storage",
+   "sublabel": "matches, teams, cups as JSON",
+   "sources": [
+    {
+     "path": "app/lib/data/local_match_repository.dart",
+     "line": 8,
+     "end_line": 28
+    }
+   ],
+   "pos": [
+    40,
+    390
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "auth",
+   "type": "security",
+   "label": "Firebase Auth",
+   "sublabel": "Google or mobile number",
+   "sources": [
+    {
+     "path": "app/lib/data/accounts.dart",
+     "line": 143,
+     "end_line": 182
+    }
+   ],
+   "pos": [
+    640,
+    90
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "firestore",
+   "type": "database",
+   "label": "Cloud Firestore",
+   "sublabel": "matches, teams, cups, Pavilion",
+   "tag": "rules guard every write",
+   "explanation": "Signed-in scorers write only their own matches, teams, cups and listings. matchCards, matchViews, awards, hallOfFame and awardClaims refuse every app and browser write: only the server and the Functions write them.",
+   "sources": [
+    {
+     "path": "firestore.rules",
+     "line": 56,
+     "end_line": 75,
+     "label": "matches: own writes only"
+    },
+    {
+     "path": "firestore.rules",
+     "line": 447,
+     "end_line": 455,
+     "label": "stored copies: server only"
+    }
+   ],
+   "pos": [
+    640,
+    240
+   ],
+   "size": [
+    170,
+    220
+   ]
+  },
+  {
+   "id": "projector",
+   "type": "backend",
+   "label": "bnp-api-projector",
+   "sublabel": "Cloud Run, private, re-scores",
+   "tag": "cloud/api",
+   "explanation": "One image runs as two Cloud Run services chosen by ROLE. This private one is called on every match write, replays the match with cricket_engine, stores ready-to-read copies and keeps hat-trick award candidates in step.",
+   "sources": [
+    {
+     "path": "cloud/api/lib/projector.dart",
+     "line": 45,
+     "end_line": 90,
+     "label": "project, store copies, awards"
+    },
+    {
+     "path": "cloud/api/lib/projection.dart",
+     "line": 26,
+     "end_line": 56,
+     "label": "replay with the engine"
+    },
+    {
+     "path": "cloud/api/deploy.sh",
+     "line": 62,
+     "end_line": 69,
+     "label": "trigger on matches/{id}"
+    }
+   ],
+   "pos": [
+    1000,
+    240
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "bnp-api",
+   "sublabel": "Cloud Run, public, read-only",
+   "tag": "GET /v1/...",
+   "sources": [
+    {
+     "path": "cloud/api/lib/api.dart",
+     "line": 76,
+     "end_line": 91,
+     "label": "routes"
+    },
+    {
+     "path": "cloud/api/bin/server.dart",
+     "line": 25,
+     "end_line": 52,
+     "label": "ROLE picks the service"
+    }
+   ],
+   "pos": [
+    1000,
+    390
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "functions",
+   "type": "backend",
+   "label": "Firebase Functions",
+   "sublabel": "asia-south1: alerts, reviews",
+   "tag": "cloud/functions",
+   "explanation": "Document triggers send alerts (match moments, team activity, cup updates) and keep the Hall of fame. Callable Functions do what rules cannot allow from a phone or browser: reviewAward, reviewReport, claimGift, deleteMyAccount.",
+   "sources": [
+    {
+     "path": "cloud/functions/src/index.ts",
+     "line": 63,
+     "end_line": 72,
+     "label": "matchHighlight trigger"
+    },
+    {
+     "path": "cloud/functions/src/index.ts",
+     "line": 146,
+     "end_line": 198,
+     "label": "callables"
+    },
+    {
+     "path": "cloud/functions/src/index.ts",
+     "line": 236,
+     "end_line": 261,
+     "label": "Hall of fame, announce"
+    }
+   ],
+   "pos": [
+    640,
+    540
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "fcm",
+   "type": "messagebus",
+   "label": "Cloud Messaging",
+   "sublabel": "FCM push, Android today",
+   "sources": [
+    {
+     "path": "cloud/functions/src/adapters.ts",
+     "line": 27,
+     "end_line": 33
+    }
+   ],
+   "pos": [
+    640,
+    690
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "fans",
+   "type": "external",
+   "label": "Fans in a browser",
+   "sublabel": "no app, no sign-in",
+   "icon": "person",
+   "pos": [
+    1300,
+    240
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "site",
+   "type": "frontend",
+   "label": "Website",
+   "sublabel": "live scores, match pages",
+   "tag": "site/",
+   "sources": [
+    {
+     "path": "site/matches.js",
+     "line": 285,
+     "end_line": 321,
+     "label": "API fetch, live listen"
+    }
+   ],
+   "pos": [
+    1300,
+    390
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "admin",
+   "type": "external",
+   "label": "BNP admin",
+   "sublabel": "reviews awards and reports",
+   "icon": "person",
+   "pos": [
+    1300,
+    690
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "door",
+   "type": "security",
+   "label": "bnp-admin Worker",
+   "sublabel": "checks Cloudflare Access token",
+   "tag": "else plain 404",
+   "sources": [
+    {
+     "path": "cloud/admin-worker/src/index.ts",
+     "line": 96,
+     "end_line": 136,
+     "label": "token, admin list, files"
+    }
+   ],
+   "pos": [
+    1000,
+    690
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "console",
+   "type": "frontend",
+   "label": "Admin console",
+   "sublabel": "awards, claims, reports",
+   "sources": [
+    {
+     "path": "cloud/admin-worker/static/console.mjs",
+     "line": 94,
+     "end_line": 95,
+     "label": "review callables"
+    },
+    {
+     "path": "cloud/admin-worker/static/console.mjs",
+     "line": 158,
+     "end_line": 176,
+     "label": "reads awards, reports"
+    }
+   ],
+   "pos": [
+    1000,
+    540
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "photos",
+   "type": "backend",
+   "label": "bnp-photos Worker",
+   "sublabel": "verifies Firebase ID token",
+   "tag": "cloud/photos-worker",
+   "sources": [
+    {
+     "path": "cloud/photos-worker/src/index.ts",
+     "line": 45,
+     "end_line": 48,
+     "label": "sign-in check"
+    },
+    {
+     "path": "cloud/photos-worker/src/index.ts",
+     "line": 86,
+     "end_line": 91,
+     "label": "store, return address"
+    }
+   ],
+   "pos": [
+    40,
+    540
+   ],
+   "size": [
+    170,
+    70
+   ]
+  },
+  {
+   "id": "r2",
+   "type": "database",
+   "label": "R2 bucket",
+   "sublabel": "photos and logos",
+   "sources": [
+    {
+     "path": "cloud/photos-worker/wrangler.jsonc",
+     "line": 15,
+     "end_line": 16
+    }
+   ],
+   "pos": [
+    40,
+    690
+   ],
+   "size": [
+    170,
+    70
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Shared Dart packages (phone and server)",
+   "wraps": [
+    "matchview",
+    "engine"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Firebase project bnp-scorer",
+   "wraps": [
+    "auth",
+    "firestore",
+    "functions",
+    "fcm"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Cloud Run, one image, two roles",
+   "wraps": [
+    "projector",
+    "api"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Cloudflare, BitsNPixs account",
+   "wraps": [
+    "console",
+    "door"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Cloudflare, personal account",
+   "wraps": [
+    "photos",
+    "r2"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "people-app",
+   "from": "people",
+   "to": "app",
+   "label": "score, watch",
+   "variant": "emphasis"
+  },
+  {
+   "id": "app-engine",
+   "from": "app",
+   "to": "engine",
+   "label": "apply, replay"
+  },
+  {
+   "id": "app-view",
+   "from": "app",
+   "to": "matchview",
+   "label": "wording"
+  },
+  {
+   "id": "app-local",
+   "from": "app",
+   "to": "local",
+   "label": "save each ball"
+  },
+  {
+   "id": "app-auth",
+   "from": "app",
+   "to": "auth",
+   "label": "sign in",
+   "variant": "security"
+  },
+  {
+   "id": "app-firestore",
+   "from": "app",
+   "to": "firestore",
+   "label": "publish, live reads",
+   "variant": "emphasis"
+  },
+  {
+   "id": "firestore-projector",
+   "from": "firestore",
+   "to": "projector",
+   "label": "match written",
+   "variant": "dashed"
+  },
+  {
+   "id": "projector-engine",
+   "from": "projector",
+   "to": "engine",
+   "label": "re-score",
+   "fromSide": "top",
+   "toSide": "top",
+   "via": [
+    [
+     1085,
+     50
+    ],
+    [
+     405,
+     50
+    ]
+   ]
+  },
+  {
+   "id": "projector-firestore",
+   "from": "projector",
+   "to": "firestore",
+   "label": "cards, views, awards"
+  },
+  {
+   "id": "api-firestore",
+   "from": "api",
+   "to": "firestore",
+   "label": "read copies"
+  },
+  {
+   "id": "site-api",
+   "from": "site",
+   "to": "api",
+   "label": "GET /v1/matches",
+   "variant": "emphasis"
+  },
+  {
+   "id": "site-firestore",
+   "from": "site",
+   "to": "firestore",
+   "label": "listen: matchViews",
+   "variant": "dashed"
+  },
+  {
+   "id": "fans-site",
+   "from": "fans",
+   "to": "site",
+   "label": "open a match link"
+  },
+  {
+   "id": "firestore-functions",
+   "from": "firestore",
+   "to": "functions",
+   "label": "document triggers",
+   "variant": "dashed"
+  },
+  {
+   "id": "functions-firestore",
+   "from": "functions",
+   "to": "firestore",
+   "label": "reviews, Hall of fame"
+  },
+  {
+   "id": "functions-fcm",
+   "from": "functions",
+   "to": "fcm",
+   "label": "send alerts"
+  },
+  {
+   "id": "fcm-app",
+   "from": "fcm",
+   "to": "app",
+   "label": "push",
+   "variant": "dashed"
+  },
+  {
+   "id": "app-functions",
+   "from": "app",
+   "to": "functions",
+   "label": "claim gift, delete account"
+  },
+  {
+   "id": "admin-door",
+   "from": "admin",
+   "to": "door",
+   "label": "one-time code",
+   "variant": "security"
+  },
+  {
+   "id": "door-console",
+   "from": "door",
+   "to": "console",
+   "label": "serves"
+  },
+  {
+   "id": "console-firestore",
+   "from": "console",
+   "to": "firestore",
+   "label": "read awards, reports",
+   "variant": "security"
+  },
+  {
+   "id": "console-functions",
+   "from": "console",
+   "to": "functions",
+   "label": "reviewAward, reviewReport"
+  },
+  {
+   "id": "app-photos",
+   "from": "app",
+   "to": "photos",
+   "label": "PUT photo + ID token"
+  },
+  {
+   "id": "photos-r2",
+   "from": "photos",
+   "to": "r2",
+   "label": "put, get"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "The one idea",
+   "items": [
+    "A match = setup + ordered events",
+    "Scores, tables, stats are replayed, never stored",
+    "Same engine on the phone and the server"
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "One ball's journey",
+   "items": [
+    "App validates and saves it on the phone",
+    "Signed in: publishes to Firestore",
+    "Projector re-scores, stores cards and views",
+    "Website and followers see it in seconds"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "Who may write",
+   "items": [
+    "Scorers: only their own documents",
+    "Stored copies and awards: server only",
+    "Reviews and gifts: Functions only",
+    "Admin site: Access code + admin claim"
+   ]
+  },
+  {
+   "dot": "slate",
+   "title": "Not drawn",
+   "items": [
+    "Teams, cups, Pavilion listings use the app-Firestore path",
+    "Match reminders are made on the phone",
+    "iOS gets no push until an APNs key"
+   ]
+  }
+ ]
+}

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Docs
+- **The whole system on one page:** `docs/diagrams/system.svg`, at the top of
+  `docs/ARCHITECTURE.md` and linked from the README: the app, the shared
+  Dart packages, Firebase, the two Cloud Run services, the website and both
+  Cloudflare Workers, with who calls whom. Generated with Archify from
+  `docs/diagrams/system.architecture.json`, each box pinned to its source
+  lines; the rebuild commands are in `docs/ARCHITECTURE.md`.
+
 ## 0.9.0-beta.10 (build 11), 2026-12-01
 
 Everything below up to beta.9: hand over scoring, cup details (logo, town,

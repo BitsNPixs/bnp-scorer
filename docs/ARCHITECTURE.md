@@ -3,6 +3,31 @@
 How BNP Scorer works, for anyone extending it. Rules for changing it are in
 `AGENTS.md`.
 
+## The whole system on one page
+
+![BNP Scorer: the app, Firebase, Cloud Run, the website and Cloudflare](diagrams/system.svg)
+
+A match is its setup plus an ordered list of events; the phone and the
+server both replay them with `cricket_engine`, so nothing derived is stored
+by hand. Teams, cups and Pavilion listings use the same app to Firestore
+path and are not drawn separately.
+
+The picture is generated, never edited by hand. Its source is
+`docs/diagrams/system.architecture.json`; after changing a part of the
+system, edit that file and rebuild with [Archify](https://github.com/tt-a1i/archify)
+(`<archify>` is where its skill is installed, such as
+`~/.claude/skills/archify`), from the repo root:
+
+```sh
+node <archify>/bin/archify.mjs finalize architecture docs/diagrams/system.architecture.json docs/diagrams/system.html --repo-root . --quality showcase
+node <archify>/bin/export-svg.mjs docs/diagrams/system.html docs/diagrams/system.svg auto
+```
+
+`system.html` is the interactive copy (click a box for its source lines); it
+and the build receipts beside it are not kept in git. The source lines it
+links to are pinned to a commit (`meta.repository.revision`): move the pin
+when the cited code moves.
+
 ## Repository layout
 
 ```

@@ -17,6 +17,7 @@ Offline-first: scoring works with no network and every match is stored on the de
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | **Start here** (people and coding agents): rules, current status, reuse map, gotchas |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Product context, stack decisions, next phases, open issues |
+| [docs/diagrams/system.svg](docs/diagrams/system.svg) | The whole system on one page: app, Firebase, Cloud Run, website, Cloudflare |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Engine, events, rules implemented, app state, screens, design system, tests |
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
 | [CLAUDE.md](CLAUDE.md) | Imports AGENTS.md for Claude Code |

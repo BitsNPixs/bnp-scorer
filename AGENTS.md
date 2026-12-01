@@ -16,6 +16,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 2. `docs/ROADMAP.md`: product context, decisions, **what to do next**, open issues.
    `docs/PLAYER_PROFILES.md`: the registered-players work, step by step.
 3. `docs/ARCHITECTURE.md`: how the engine, events, state, storage and UI fit.
+   It opens with the whole system on one page (`docs/diagrams/system.svg`,
+   generated from `system.architecture.json`; update it when a service,
+   store or the path between them changes, never by hand).
 4. `README.md`: setup and verify commands.
 5. `CHANGELOG.md`: what changed and what is unverified.
 

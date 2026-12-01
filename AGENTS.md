@@ -26,7 +26,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   Release `v0.9.0-beta.10` (target f275a15, Latest) after the owner pasted
   the rules (checked live through the Rules API) and deployed the
   Functions; the admin console redeployed; the website's download serves
-  it, same key as beta.9.
+  it, same key as beta.9. Installed on the owner's Android phone the same
+  night (`adb install -r`, data kept); the iPhone still has beta.9.
 - **iOS polish (2026-12-01), piece 5 of the five; all five done.** App
   icon from `paintLogo` (`tool/generate_app_icon_test.dart` writes the
   AppIcon set as RGB PNGs, `rgbPng`; checked in `test/app_icon_test.dart`

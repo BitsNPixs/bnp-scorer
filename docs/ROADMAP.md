@@ -31,6 +31,8 @@
 the iOS polish below; their rules, Functions and admin console are
 deployed. Still to try on phones: handing over (two phones), cup details,
 Organisers, and on the iPhone the contact picker and an invite link.
+The owner's Android phone runs beta.10; the iPhone still has beta.9 (its
+beta.10 build is made; install when it is plugged in).
 
 Done on 2026-12-01: hat-trick rewards steps 1 to 4, all deployed (rules,
 Functions, API, website); the six test awards from the owner's trial were

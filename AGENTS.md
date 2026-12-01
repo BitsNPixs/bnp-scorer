@@ -20,6 +20,20 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Hat-trick awards, step 3: the admin site's sign-in proven (2026-12-01).**
+  Owner's call: a dedicated private admin site, never on the public
+  website, on BitsNPixs's Cloudflare account (not the personal `quikfly-api`
+  one). `cloud/admin-worker` (Worker `bnp-admin`, account pinned) behind
+  Cloudflare Access (one-time code, policy "BNP admins" by exact email);
+  the Worker verifies Access's signed token with `jose` and an
+  `ADMIN_EMAILS` secret and answers everything else with one plain 404
+  (10 Vitest tests). Firebase web app "BNP Admin" registered and the address
+  added to Firebase Auth's authorized domains. Proven on the owner's Mac and
+  phone: door, token check, Firebase Google sign-in. Lessons: the Worker's
+  Access must be **All traffic**; `ctx.access` came through empty, so the
+  documented token check is used instead; deploys keep Access. Setup:
+  README "Admin site". The photos Worker is pinned to the personal account
+  until it moves. Next: the console's mockup, without a public sign-in.
 - **Hat-trick awards, step 2 (2026-12-01): the server lists candidates.**
   `cloud/api/lib/awards.dart` (`Awards`, `AwardStore`, `awardIdOf`,
   `awardsFromSetting`, `reviewFields`) and `FirestoreAwardStore`
@@ -551,6 +565,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Hat-tricks: find, mark, word | engine `hatTricksOf`, `hatTricksIn`, `hatTrickBalls`, `HatTrick`, `HatTrickKind`, `BallAt` (`hat_tricks.dart`), `BallSummary.bowlerWicket` / `isWide`, `PlayerStats.hatTrickSixes` / `hatTrickWickets`; `HatTrickPill`, `hatTrickPillText`, `nameWithHatTricks`, `hatTrickKindsByPlayer` (`widgets/hat_trick.dart`); `BallChip(marked:)`, `AppColors.gold`; `ScoreHeader.hatTrickBurstDuration`; `matchView['hatTricks']`; site `hatTrickPills` |
 | Umpires on a match: pick, store, show | engine `Umpire`, `MatchSetup.umpires`, `umpireIds`, `maxUmpires`; `UmpireField` (`widgets/umpire_field.dart`), `MatchUmpires` (`widgets/match_umpires.dart`); `matchView['umpires']`; site `umpiresLine` |
 | Pavilion academies and box cricket & nets | `PlaceKind`, `PlaceTag`, `Place`, `placeIdOf`, `DuplicatePlace`, `CloudPlaces`, `FirestoreCloudPlaces`, `maxPlaceText`, `maxPlaceAddress`, `maxPlacePhotos` (`data/pavilion_places.dart`); `cloudPlacesProvider`, `placeSearchProvider`, `placeProvider`; `PlacesScreen`, `PlaceCard`, `placeIcon`, `placeLine` (`screens/places_screen.dart`), `PlacePageScreen`, `openPlace`, `placeShareText`, `placeReportReasons` (`screens/place_page_screen.dart`), `PlaceEditScreen`; `GroundPhoto(icon:)`; `FakeCloudPlaces` in tests |
+| The admin site's door: Access token check, admin list, one plain refusal | `handle`, `admins`, `teamKeys`, `Deps`, `Refusal` (`cloud/admin-worker/src/index.ts`); the proof page `page` (`src/page.ts`); signed test tokens in `test/door.test.ts` |
 | Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
@@ -621,6 +636,8 @@ cd cloud/functions && npm ci && npx tsc --noEmit && npx vitest run
 # API server; the image builds from the repo root (deploy: sh cloud/api/deploy.sh)
 cd cloud/api && dart pub get && dart analyze && dart test
 docker build -f cloud/api/Dockerfile -t bnp-api .
+# admin Worker (BitsNPixs's Cloudflare account; README "Admin site")
+cd cloud/admin-worker && npm ci && npx tsc --noEmit && npx vitest run && npx wrangler deploy --dry-run
 # photos Worker (run from an uppercase D: path on Windows, or Vitest loads twice)
 cd cloud/photos-worker && npm ci && npx tsc --noEmit && npx vitest run && npx wrangler deploy --dry-run
 # website match pages (their logic; needs Node, no packages)

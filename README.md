@@ -418,11 +418,44 @@ No app can read or write `awards` (the rules' closing catch-all); the
 admin page (step 3) will open it to admins. Field names are a storage
 format: add, never rename.
 
+## Admin site (Cloudflare Worker behind Access)
+
+`cloud/admin-worker` is BNP's private admin site, on **BitsNPixs's
+Cloudflare account** (pinned by `account_id` in its `wrangler.jsonc`), at
+`https://bnp-admin.bitsnpixs.workers.dev`. It is never linked from the public
+site. Two locks, both needed:
+
+1. **Cloudflare Access** answers first. Zero Trust team
+   `empty-rain-da7b.cloudflareaccess.com`; login method **One-time PIN**
+   (a code by email); the Worker's Access is set to **All traffic** (not
+   "Previews only") with the reusable policy **BNP admins**: Include →
+   **Emails** → each admin's exact address. ("Email domain" / "Emails
+   ending in" take a domain; never put `gmail.com` there.)
+2. **The Worker** verifies the token Access signs for each request
+   (`Cf-Access-Jwt-Assertion`: Cloudflare's key, issuer `ACCESS_TEAM_DOMAIN`,
+   audience `ACCESS_AUD`, not expired), then that the email is in the
+   `ADMIN_EMAILS` secret. Anything else gets the same plain 404. Settings:
+   `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in `wrangler.jsonc` (not secrets;
+   the AUD tag is under Zero Trust › Access controls › Applications ›
+   bnp-admin); `ADMIN_EMAILS` with `npx wrangler secret put ADMIN_EMAILS`
+   from `cloud/admin-worker` (comma separated; never in the repo).
+
+Adding an admin: their address in the **BNP admins** policy and in
+`ADMIN_EMAILS`. Deploy: `cd cloud/admin-worker && npm ci && npx tsc
+--noEmit && npx vitest run && npx wrangler deploy` (wrangler signed in to
+the BitsNPixs account). Deploys keep Access. The Firebase web app "BNP
+Admin" and the site's address in Firebase Auth's authorized domains let
+admins sign in to Firebase there. The refusal reason is in the Worker's log
+only: `npx wrangler tail bnp-admin`.
+
 ## Photos (Cloudflare R2)
 
 Player photos (and, next, team logos) live in the R2 bucket `bnp-photos`
 behind the Worker in `cloud/photos-worker`, which checks each upload's
-Firebase sign-in token. The app never holds R2 keys.
+Firebase sign-in token. The app never holds R2 keys. Both are still on the
+owner's personal Cloudflare account (`quikfly-api`), pinned there by
+`account_id` so a deploy signed in to BitsNPixs's account fails instead of
+creating a stray copy; moving them to BitsNPixs is planned.
 
 1. In the Cloudflare dashboard, enable R2 (a payment method is asked for;
    the free tier is 10 GB with free downloads).

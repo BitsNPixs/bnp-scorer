@@ -1,0 +1,26 @@
+// BNP Scorer admin (docs/ROADMAP.md "Hat-trick rewards", step 3). Its own
+// site, never linked from the public one. Cloudflare Access stands at the
+// door (switched on for this Worker in the dashboard, policy "BNP admins"),
+// and the Worker itself checks the token Access signs for each request, then
+// that the email is in the ADMIN_EMAILS secret (`npx wrangler secret put
+// ADMIN_EMAILS`, comma separated). The repo is public, so no address is
+// written here.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bnp-admin",
+  // BitsNPixs's Cloudflare account, pinned so a deploy can never land on any
+  // other account wrangler happens to be signed in to. Not a secret.
+  "account_id": "cbf6041917eb06e3da7125d0da44a27f",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // The Zero Trust team and this Access application's audience tag, which
+    // a token must name. Not secrets: they say whom to trust, not how.
+    "ACCESS_TEAM_DOMAIN": "https://empty-rain-da7b.cloudflareaccess.com",
+    "ACCESS_AUD": "bf2e2e0c01510010f0ccb6686eff7809ed5b6394106b68463224870073514289"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}

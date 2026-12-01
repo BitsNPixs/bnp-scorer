@@ -4,6 +4,11 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "bnp-photos",
+  // Still on the personal account where the bucket and the live Worker are
+  // (bnp-photos.quikfly-api.workers.dev, built into the app). Pinned so a
+  // deploy signed in to BitsNPixs's account fails instead of creating a stray
+  // Worker there; moving to BitsNPixs is planned separately.
+  "account_id": "f02c5f5e1c1eb9bffe34b1e8a6652ed3",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-19",
   "compatibility_flags": ["nodejs_compat"],

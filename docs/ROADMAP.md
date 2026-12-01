@@ -38,8 +38,9 @@ phone runs beta.8 since 2026-12-01; the iPhone an older Personal Team build.
    the website's download serves it, upload-signed with the beta.7 key.
    The owner's Android phone was moved to it the same day (backup file in
    Downloads, restored by the owner from Settings › Backup).
-0b. **Hat-trick rewards** (below): steps 1 and 2 built 2026-12-01; next
-    step 3, the admin page.
+0b. **Hat-trick rewards** (below): steps 1 and 2 built 2026-12-01; step 3's
+    sign-in proof works on the owner's Mac and phone; next the admin
+    console's mockup.
     Before the website's match pages show the badges, the owner redeploys
     the API server (`sh cloud/api/deploy.sh`), which builds the stored copies.
 1. **Before the Play Store:**
@@ -54,6 +55,11 @@ phone runs beta.8 since 2026-12-01; the iPhone an older Personal Team build.
 3. **Two-phone tries still owed:** team search and linked copies across two
    accounts, team and tournament alerts, cups and schedules on the real
    Firestore, number sign-in, add by number, invites and joins.
+3b. **Move photos to BitsNPixs's Cloudflare account:** the `bnp-photos`
+    Worker and R2 bucket are on the owner's personal account, and the app has
+    `bnp-photos.quikfly-api.workers.dev` built in. Copy the bucket, deploy
+    there, change the app's default address, keep the old one working until
+    phones update. Before the Play Store.
 4. **Features, the owner picks the order:** Pavilion Organisers (from
    published cups); cup details after CricHeroes' form (logo, town, ball
    type; "Teams and cups" step 2); website stage 5 (the app reads the stored
@@ -95,9 +101,19 @@ Steps:
    (`AWARDS_FROM`) count; off until then (README "API server"). Before
    setting it, the privacy policy should say published matches are checked
    for hat-trick gifts (with step 4's wording).
-3. **Admin web page** (website stage 6, later also for reports): Google
-   sign-in, admins listed in the rules; pending hat-tricks with the match
-   link and checks; type the gift, Approve or Reject, tick "Gift sent".
+3. **Admin site** (later also for reports). Owner's calls (2026-12-01): a
+   dedicated private site, not a page on the public website, on BitsNPixs's
+   Cloudflare account; reject with a reason from a list plus a note;
+   Approve only once the match is finished, enforced by the server.
+   Design: Cloudflare Access (one-time code, policy **BNP admins**) in front
+   of a Worker that verifies Access's signed token and an admin list
+   (README "Admin site"); data stays in Firebase: admins carry a Firebase
+   custom claim `admin`, Firestore lets only them read `awards`, and
+   Approve / Reject / Gift sent go through a callable Function
+   (`reviewAward`) that checks the move and keeps a history. **Proof done
+   2026-12-01:** door, token check and Firebase Google sign-in on the
+   admin address all work on the owner's Mac and phone. Next: the mockup
+   without a public sign-in screen, then the console.
 4. **Announce and claim:** approving sends a push to every phone through an
    FCM topic (signed in or not; a Settings switch turns it off), a Hall of
    fame strip on Matches and the website, and a Claim your gift button on

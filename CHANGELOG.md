@@ -23,6 +23,11 @@
   the owner sets `AWARDS_FROM`; only matches created from that date count.
   `deploy.sh` now keeps the projector's settings between deploys. Checked
   in tests and against the Firestore emulator; not deployed.
+- **The admin site's sign-in** (step 3's proof): `cloud/admin-worker`, a
+  private Worker on BitsNPixs's Cloudflare account behind Cloudflare Access,
+  which itself verifies Access's signed token and an admin list before
+  showing anything. Firebase's Google sign-in works on it on a computer and
+  a phone. The photos Worker is pinned to the account it lives on.
 
 ## 0.9.0-beta.8 (build 9), 2026-11-30
 

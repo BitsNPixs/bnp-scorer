@@ -2,6 +2,7 @@
 /// are never stored: replay the matches and call [computeStats] again.
 library;
 
+import 'hat_tricks.dart';
 import 'models.dart';
 import 'state.dart';
 
@@ -185,6 +186,8 @@ class PlayerStats {
     required this.fielding,
     required this.mvpPoints,
     required this.playerOfMatchAwards,
+    this.hatTrickSixes = 0,
+    this.hatTrickWickets = 0,
   });
 
   final String playerId;
@@ -199,6 +202,10 @@ class PlayerStats {
   final FieldingStats fielding;
   final int mvpPoints;
   final int playerOfMatchAwards;
+
+  /// Hat-tricks of sixes and of wickets ([hatTricksOf] has the rules).
+  final int hatTrickSixes;
+  final int hatTrickWickets;
 }
 
 enum MatchOutcome { won, lost, tied, noResult }
@@ -452,6 +459,15 @@ StatsBook computeStats(Iterable<MatchState> matches, {Iterable<Team> entrants = 
 
     matchPoints(match).forEach((id, points) => players[id]?.mvpPoints += points);
     players[playerOfTheMatch(match)]?.playerOfMatchAwards += 1;
+    for (final hatTrick in hatTricksIn(match)) {
+      final player = players[hatTrick.playerId];
+      if (player == null) continue;
+      if (hatTrick.kind == HatTrickKind.sixes) {
+        player.hatTrickSixes++;
+      } else {
+        player.hatTrickWickets++;
+      }
+    }
 
     for (final innings in match.innings) {
       final batting = setup.teamById(innings.battingTeamId);
@@ -526,6 +542,8 @@ class _PlayerBuilder {
 
   int mvpPoints = 0;
   int playerOfMatchAwards = 0;
+  int hatTrickSixes = 0;
+  int hatTrickWickets = 0;
 
   void addInnings(BatterScore score) {
     innings++;
@@ -604,6 +622,8 @@ class _PlayerBuilder {
         fielding: FieldingStats(catches: catches, stumpings: stumpings, runOuts: runOuts),
         mvpPoints: mvpPoints,
         playerOfMatchAwards: playerOfMatchAwards,
+        hatTrickSixes: hatTrickSixes,
+        hatTrickWickets: hatTrickWickets,
       );
 }
 

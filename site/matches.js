@@ -185,12 +185,29 @@
     return names.length ? names.join(', ') : null;
   }
 
+  /**
+   * The hat-trick pills for each player in one innings: "6-6-6" for three
+   * sixes in a row, "HAT-TRICK" for three wickets (the app's words). Copies
+   * made before hat-tricks existed have none.
+   */
+  function hatTrickPills(match, inningsNumber) {
+    var pills = {};
+    (match.hatTricks || []).forEach(function (h) {
+      if (!h || h.innings !== inningsNumber || typeof h.playerId !== 'string') return;
+      var label = h.kind === 'sixes' ? '6-6-6' : h.kind === 'wickets' ? 'HAT-TRICK' : null;
+      if (!label) return;
+      var list = pills[h.playerId] || (pills[h.playerId] = []);
+      if (list.indexOf(label) < 0) list.push(label);
+    });
+    return pills;
+  }
+
   var helpers = {
     matchIdFrom: matchIdFrom, ago: ago, stateLabel: stateLabel, trustedLogo: trustedLogo,
     initials: initials, plural: plural, whereLine: whereLine, sides: sides, thisOver: thisOver,
     rowOf: rowOf, extrasText: extrasText, rate: rate, groupMatches: groupMatches,
     refreshMs: refreshMs, tabsOf: tabsOf, stateOf: stateOf, viewFromCopy: viewFromCopy,
-    mayReplace: mayReplace, umpiresLine: umpiresLine,
+    mayReplace: mayReplace, umpiresLine: umpiresLine, hatTrickPills: hatTrickPills,
   };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = helpers;
@@ -412,13 +429,25 @@
     return t;
   }
 
-  function scorecard(innings) {
+  /** A player's name with any hat-trick pills after it. */
+  function nameWithPills(className, name, labels) {
+    var who = el('span', className, name);
+    (labels || []).forEach(function (label) {
+      who.appendChild(doc.createTextNode(' '));
+      who.appendChild(el('span', 'hat-trick' + (label === '6-6-6' ? ' sixes' : ''), label));
+    });
+    return who;
+  }
+
+  function scorecard(match, innings) {
     var panel = el('div', 'panel');
     var atCrease = innings.atCrease || {};
+    var pills = hatTrickPills(match, innings.number);
     panel.appendChild(table('Batting · ' + innings.team, ['Batter', 'R', 'B', '4s', '6s', 'SR'],
       innings.batters.map(function (b) {
         var live = b.id === atCrease.strikerId || b.id === atCrease.nonStrikerId;
-        var first = el('th', 'first', null, el('span', 'who' + (live ? ' in' : ''), b.name), el('span', 'how', b.howOut));
+        var first = el('th', 'first', null, nameWithPills('who' + (live ? ' in' : ''), b.name, pills[b.id]),
+          el('span', 'how', b.howOut));
         first.scope = 'row';
         return [first, b.runs, b.balls, b.fours, b.sixes, rate(b.strikeRate)];
       })));
@@ -434,7 +463,7 @@
     if (innings.bowlers.length) {
       panel.appendChild(table('Bowling', ['Bowler', 'O', 'M', 'R', 'W', 'Econ'],
         innings.bowlers.map(function (f) {
-          var first = el('th', 'first', null, el('span', 'who', f.name));
+          var first = el('th', 'first', null, nameWithPills('who', f.name, pills[f.id]));
           first.scope = 'row';
           return [first, f.overs, f.maidens, f.runs, f.wickets, rate(f.economy)];
         })));
@@ -546,7 +575,7 @@
         });
         out.push(bar);
         var open = tabs.filter(function (t) { return t.key === chosen; })[0];
-        out.push(open.key === 'overs' ? oversPanel(match) : scorecard(match.innings[open.innings]));
+        out.push(open.key === 'overs' ? oversPanel(match) : scorecard(match, match.innings[open.innings]));
       }
       out.push(el('p', 'by', 'Scored by ' + match.ownerName + ' with BNP Scorer · last ball ' +
         ago(match.sourceUpdateTime, Date.now())));

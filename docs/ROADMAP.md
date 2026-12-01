@@ -32,12 +32,15 @@ Scorers, Umpires with umpires on New match, Academies, Box cricket & nets),
 all deployed and tried on the owner's Android phone; Delete my account
 tried from the iPhone. Version bumped to **0.9.0-beta.8 (build 9)** with
 notes in `docs/releases/0.9.0-beta.8.md` (commit bd0858d). The owner's
-phone runs a Mac-debug build; the iPhone an older Personal Team build.
+phone runs beta.8 since 2026-12-01; the iPhone an older Personal Team build.
 
 0. **Beta.8 released (2026-12-01)** as GitHub Release `v0.9.0-beta.8`;
    the website's download serves it, upload-signed with the beta.7 key.
-   Left: move the owner's Android phone to it (it runs a Mac-debug build:
-   backup, uninstall, install, restore).
+   The owner's Android phone was moved to it the same day (backup file in
+   Downloads, restored by the owner from Settings › Backup).
+0b. **Hat-trick rewards** (below), step 1 built 2026-12-01; next step 2.
+    Before the website's match pages show the badges, the owner redeploys
+    the API server (`sh cloud/api/deploy.sh`), which builds the stored copies.
 1. **Before the Play Store:**
    - a private contact for privacy requests (a role address such as
      privacy@, the owner's call) in `site/privacy.html` "Contact"; Play also
@@ -59,6 +62,43 @@ phone runs a Mac-debug build; the iPhone an older Personal Team build.
    icon, Swift sides of the contact picker and join link.
 6. **Check on a phone what is only tested in renders:** AGENTS.md "Current
    status" lists it.
+
+## Hat-trick rewards (planned 2026-12-01)
+BNP gives a special gift to a player who hits three sixes in a row or takes
+three wickets in a row, and the app announces it. Owner's decisions:
+- **BNP gives the gifts**, not each organiser; the gift may differ each time.
+- **Rules** (checked against the MCC Laws, 2017 Code 3rd ed. 2022, which do
+  not define a hat-trick; see `packages/cricket_engine/lib/src/hat_tricks.dart`):
+  wickets are the bowler's wickets on that bowler's consecutive deliveries,
+  across overs; wides and no-balls without the bowler's wicket are skipped,
+  a stumping or hit wicket off a wide counts, a run out breaks it. Sixes are
+  sixes over the boundary on the batter's own consecutive balls faced,
+  across overs; the partner's balls do not break it, a wide is skipped
+  (Law 22.4: it cannot be hit), a six off a no-ball counts (Law 21.16) and
+  a no-ball not hit for six breaks it. Super Overs are left out.
+- Pills read **"6-6-6"** for a batter and **"HAT-TRICK"** for a bowler; the
+  wickets alert says "Three in three".
+- **Review on an admin web page** before a gift is confirmed.
+- **Push to every user** once approved.
+
+Steps:
+1. **Spot and celebrate (done 2026-12-01):** engine `hatTricksOf`, moments
+   `hatTrickSixes` / `hatTrickWickets`, the HAT-TRICK! burst, gold rings,
+   scorecard pills (app and website), profile chips, tiles and list,
+   follower alerts, `hatTricks` in `matchView`.
+2. **Server finds candidates:** the projector (`cloud/api`) writes a pending
+   `awards/{matchId_kind_player_innings_over}` when a re-scored match has a
+   hat-trick, with trust checks (signed-in scorer, the player's confirmed
+   number, umpire named, overs). Only the server writes it.
+3. **Admin web page** (website stage 6, later also for reports): Google
+   sign-in, admins listed in the rules; pending hat-tricks with the match
+   link and checks; type the gift, Approve or Reject, tick "Gift sent".
+4. **Announce and claim:** approving sends a push to every phone through an
+   FCM topic (signed in or not; a Settings switch turns it off), a Hall of
+   fame strip on Matches and the website, and a Claim your gift button on
+   the winner's profile (only the player who confirmed their number) that
+   sends contact details privately to admins. A terms page, privacy policy
+   and Data safety updates. iOS push still waits for the APNs key.
 
 ## Pavilion (planned 2026-11-30)
 

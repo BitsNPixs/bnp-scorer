@@ -23,6 +23,9 @@ class ScoreHeader extends StatefulWidget {
   /// How long a FOUR!, SIX! or WICKET! burst stays on screen.
   static const burstDuration = Duration(milliseconds: 1100);
 
+  /// A HAT-TRICK! burst stays longer: it is rarer, and names the player.
+  static const hatTrickBurstDuration = Duration(milliseconds: 1800);
+
   @override
   State<ScoreHeader> createState() => _ScoreHeaderState();
 }
@@ -35,6 +38,9 @@ class _ScoreHeaderState extends State<ScoreHeader> with SingleTickerProviderStat
 
   /// The ball being celebrated, while the burst plays.
   BallKind? _burstKind;
+
+  /// The hat-trick that ball completed, if it did.
+  HatTrick? _hatTrick;
 
   static int _ballCount(InningsState inn) =>
       inn.completedOvers.fold<int>(0, (n, over) => n + over.length) + inn.currentOver.length;
@@ -53,7 +59,13 @@ class _ScoreHeaderState extends State<ScoreHeader> with SingleTickerProviderStat
     final kind = _lastBall(after)?.kind;
     if (kind != BallKind.four && kind != BallKind.six && kind != BallKind.wicket) return;
     if (reduceMotion(context)) return;
-    setState(() => _burstKind = kind);
+    final made = hatTricksOf(after);
+    final hatTrick = made.length > hatTricksOf(before).length ? made.last : null;
+    _burst.duration = hatTrick == null ? ScoreHeader.burstDuration : ScoreHeader.hatTrickBurstDuration;
+    setState(() {
+      _burstKind = kind;
+      _hatTrick = hatTrick;
+    });
     _burst.forward(from: 0);
   }
 
@@ -164,7 +176,12 @@ class _ScoreHeaderState extends State<ScoreHeader> with SingleTickerProviderStat
           ),
           if (kind != null)
             Positioned.fill(
-              child: _Burst(kind: kind, progress: _burst),
+              child: _Burst(
+                kind: kind,
+                progress: _burst,
+                hatTrick: _hatTrick,
+                playerName: _hatTrick == null ? null : playerName(state.setup, _hatTrick!.playerId),
+              ),
             ),
         ],
       ),
@@ -307,16 +324,21 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.progress != progress;
 }
 
-/// FOUR!, SIX! or WICKET! springing out over the scoreboard.
+/// FOUR!, SIX! or WICKET! springing out over the scoreboard; HAT-TRICK!
+/// with what kind and who, when the ball completed one.
 class _Burst extends StatelessWidget {
-  const _Burst({required this.kind, required this.progress});
+  const _Burst({required this.kind, required this.progress, this.hatTrick, this.playerName});
 
   final BallKind kind;
   final Animation<double> progress;
+  final HatTrick? hatTrick;
+  final String? playerName;
 
   @override
   Widget build(BuildContext context) {
+    final hatTrick = this.hatTrick;
     final (label, color) = switch (kind) {
+      _ when hatTrick != null => ('HAT-TRICK!', hatTrick.kind == HatTrickKind.sixes ? AppColors.six : AppColors.wicket),
       BallKind.four => ('FOUR!', AppColors.four),
       BallKind.six => ('SIX!', AppColors.six),
       _ => ('WICKET!', AppColors.wicket),
@@ -350,26 +372,69 @@ class _Burst extends StatelessWidget {
             ),
           );
         },
-        child: Text(
-          label,
-          style: AppFonts.display(
-            TextStyle(
-              fontSize: 64,
-              height: 1,
-              fontWeight: FontWeight.w900,
-              fontStyle: FontStyle.italic,
-              color: Colors.white,
-              letterSpacing: 1,
-              shadows: [
-                Shadow(color: color, blurRadius: 24),
-                Shadow(color: color, blurRadius: 6),
-              ],
-            ),
-          ),
-        ),
+        child: hatTrick == null ? _word(label, color) : _hatTrickWords(context, hatTrick, color),
       ),
     );
   }
+
+  static Widget _word(String label, Color color) => Text(
+        label,
+        style: AppFonts.display(
+          TextStyle(
+            fontSize: 64,
+            height: 1,
+            fontWeight: FontWeight.w900,
+            fontStyle: FontStyle.italic,
+            color: Colors.white,
+            letterSpacing: 1,
+            shadows: [
+              Shadow(color: color, blurRadius: 24),
+              Shadow(color: color, blurRadius: 6),
+            ],
+          ),
+        ),
+      );
+
+  /// HAT-TRICK!, what kind in the burst's colour, and the player's name.
+  Widget _hatTrickWords(BuildContext context, HatTrick hatTrick, Color color) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        // Scaled down rather than cut off on a narrow screen.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _word('HAT-TRICK!', color),
+              Text(
+                hatTrick.kind == HatTrickKind.sixes ? 'THREE SIXES IN A ROW' : 'THREE WICKETS IN A ROW',
+                style: AppFonts.display(
+                  TextStyle(
+                    fontSize: 28,
+                    height: 1.1,
+                    fontWeight: FontWeight.w900,
+                    fontStyle: FontStyle.italic,
+                    color: color,
+                    letterSpacing: 1,
+                    shadows: const [Shadow(color: Color(0x88000000), offset: Offset(0, 2))],
+                  ),
+                ),
+              ),
+              if (playerName != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(color: const Color(0xCC000000), borderRadius: BorderRadius.circular(999)),
+                  child: Text(
+                    playerName!,
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
 }
 
 class _StatsRow extends StatelessWidget {

@@ -781,6 +781,8 @@ class _InningsBuilder {
       scoreAfter: runs,
       // The wicket on this ball is recorded just after this summary is made.
       wicketsAfter: wickets + (e.wicket?.type.countsAsWicket ?? false ? 1 : 0),
+      bowlerWicket: e.wicket?.type.creditedToBowler ?? false,
+      isWide: e.extra == ExtraType.wide,
     );
   }
 

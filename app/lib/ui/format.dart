@@ -164,6 +164,12 @@ String matchLinkText(MatchState state, String link) => [
     case MomentKind.fiveWickets:
       final f = inn.bowlers.where((b) => b.playerId == moment.playerId).firstOrNull;
       return (title: 'FIVE-FOR! $name ${f == null ? '' : '${f.wickets}/${f.runs}'}'.trim(), body: score);
+    case MomentKind.hatTrickSixes:
+      final bowlers = _hatTrickBowlers(state, moment);
+      final off = bowlers.length == 1 ? ' off ${playerName(setup, bowlers.single)}' : '';
+      return (title: 'Hat-trick of sixes! $name', body: '6, 6, 6$off. $score');
+    case MomentKind.hatTrickWickets:
+      return (title: 'Hat-trick! $name', body: 'Three in three. $score');
     case MomentKind.inningsBreak:
       return (
         title: 'Innings break: ${setup.teamById(inn.battingTeamId).name} ${scoreLine(inn)} (${inn.oversText} ov)',
@@ -178,6 +184,15 @@ String matchLinkText(MatchState state, String link) => [
         ].join(' · '),
       );
   }
+}
+
+/// Who bowled the latest hat-trick of sixes [moment] names: one bowler, or
+/// more when the sixes came off two.
+Set<String> _hatTrickBowlers(MatchState state, MatchMoment moment) {
+  final made = hatTricksIn(state)
+      .lastWhere((h) => h.kind == HatTrickKind.sixes && h.playerId == moment.playerId);
+  final overs = state.innings[made.inningsNumber - 1].overs;
+  return {for (final at in made.balls) ?overs[at.over].balls[at.ball].bowlerId};
 }
 
 /// The longest highlight text firestore.rules accepts; longer would refuse

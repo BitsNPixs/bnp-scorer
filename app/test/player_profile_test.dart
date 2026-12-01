@@ -44,6 +44,7 @@ void main() {
     FakePlayerDirectory? directory,
     FakeAccounts? accounts,
     TextShares? shares,
+    List<MatchRecord> extra = const [],
   }) async {
     // 360 dp wide, like the smallest phones the app is tested at.
     tester.view
@@ -52,6 +53,9 @@ void main() {
     addTearDown(tester.view.reset);
     final repo = InMemoryMatchRepository();
     if (seeded) await seedDemoMatches(repo, now: _now);
+    for (final record in extra) {
+      await repo.save(record);
+    }
     await tester.pumpWidget(ProviderScope(
       overrides: [
         matchRepositoryProvider.overrideWithValue(repo),
@@ -337,6 +341,80 @@ void main() {
     await tester.tap(bowlerName);
     await settle(tester);
     expect(find.byType(PlayerProfileScreen), findsOneWidget);
+  });
+
+  group('hat-tricks', () {
+    final at = DateTime.utc(2026, 11, 5);
+    BallBowled hit(String id, int runs) => BallBowled(id: id, at: at, runsOffBat: runs, boundary: true);
+    BallBowled bowled(String id, String out) =>
+        BallBowled(id: id, at: at, wicket: Wicket(type: DismissalType.bowled, batterOutId: out));
+
+    /// One over a side: Asha hits Bilal for 6, 6, 6, Bilal then takes three
+    /// in three (all out, four a side), and Bazaar Strikers chase 18 down.
+    final finished = sampleRecord(overs: 1, events: [
+      OpenersSelected(id: 'o1', at: at, strikerId: 'a1', nonStrikerId: 'a2'),
+      BowlerChanged(id: 'b1', at: at, bowlerId: 'b1'),
+      hit('s1', 6),
+      hit('s2', 6),
+      hit('s3', 6),
+      bowled('w1', 'a1'),
+      NewBatter(id: 'n3', at: at, batterId: 'a3'),
+      bowled('w2', 'a3'),
+      NewBatter(id: 'n4', at: at, batterId: 'a4'),
+      bowled('w3', 'a4'),
+      OpenersSelected(id: 'o2', at: at, strikerId: 'b1', nonStrikerId: 'b2'),
+      BowlerChanged(id: 'b2', at: at, bowlerId: 'a1'),
+      hit('c1', 6),
+      hit('c2', 6),
+      hit('c3', 4),
+      hit('c4', 4),
+    ]);
+
+    Future<void> scrollToText(WidgetTester tester, String text) async {
+      await tester.dragUntilVisible(find.text(text), find.byType(CustomScrollView).first, const Offset(0, -200));
+      await settle(tester);
+    }
+
+    test('the sample match is finished, with one of each', () {
+      final state = ScoringEngine.replay(finished.setup, finished.events);
+      expect(state.isCompleted, isTrue);
+      expect(hatTricksIn(state).map((h) => (h.kind, h.playerId)), [
+        (HatTrickKind.sixes, 'a1'),
+        (HatTrickKind.wickets, 'b1'),
+      ]);
+    });
+
+    testWidgets('a batter with three sixes in a row gets a gold chip, a tile and a row that opens the match',
+        (tester) async {
+      await pump(tester, 'a1', seeded: false, extra: [finished]);
+      expect(find.text('6-6-6 × 1'), findsOneWidget);
+      expect(find.text('Hat-trick × 1'), findsNothing);
+
+      await scrollToText(tester, '6-6-6');
+      expect(find.text('Hat-tricks'), findsNothing, reason: 'no tile of zeros');
+      await scrollToText(tester, 'Hat-trick of sixes');
+      expect(find.text('v Bazaar Strikers, over 1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Hat-trick of sixes'));
+      await settle(tester);
+      expect(find.byType(ScoringScreen), findsOneWidget, reason: 'a match on this phone opens to score');
+    });
+
+    testWidgets('the bowler gets the wickets kind', (tester) async {
+      await pump(tester, 'b1', seeded: false, extra: [finished]);
+      expect(find.text('Hat-trick × 1'), findsOneWidget);
+      expect(find.text('6-6-6 × 1'), findsNothing);
+      await scrollToText(tester, 'Hat-trick of wickets');
+      expect(find.text('v Ammapet Kings, over 1'), findsOneWidget);
+    });
+
+    testWidgets('a player without one shows none of it', (tester) async {
+      await pump(tester, 'a2', seeded: false, extra: [finished]);
+      expect(find.textContaining(' × '), findsNothing);
+      await scrollToText(tester, 'Player of the Match');
+      expect(find.textContaining('Hat-trick'), findsNothing);
+    });
   });
 
   testWidgets('a player with no finished match says so on every tab', (tester) async {

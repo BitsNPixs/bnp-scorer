@@ -2,11 +2,14 @@ import 'package:bnp_scorer/data/demo_data.dart';
 import 'package:bnp_scorer/data/match_record.dart';
 import 'package:bnp_scorer/theme/app_theme.dart';
 import 'package:bnp_scorer/ui/format.dart';
+import 'package:bnp_scorer/widgets/hat_trick.dart';
 import 'package:bnp_scorer/widgets/innings_scorecard.dart';
 import 'package:bnp_scorer/widgets/result_hero.dart';
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes.dart';
 
 const _settle = Duration(milliseconds: 400);
 final _now = DateTime.utc(2026, 11, 6);
@@ -173,6 +176,68 @@ void main() {
     for (var i = 1; i < centres.length; i++) {
       expect(centres[i] - centres[i - 1], closeTo(104, 0.5), reason: 'wicket ${i + 1}');
     }
+  });
+
+  group('hat-trick pills', () {
+    final at = DateTime.utc(2026, 11, 5);
+    BallBowled six(String id) => BallBowled(id: id, at: at, runsOffBat: 6, boundary: true);
+    BallBowled bowled(String id, String out) =>
+        BallBowled(id: id, at: at, wicket: Wicket(type: DismissalType.bowled, batterOutId: out));
+
+    /// Asha hits Bilal for 6, 6, 6, then Bilal bowls three in three.
+    MatchRecord bothKinds() => sampleRecord(events: [
+          OpenersSelected(id: 'o', at: at, strikerId: 'a1', nonStrikerId: 'a2'),
+          BowlerChanged(id: 'b', at: at, bowlerId: 'b1'),
+          six('s1'),
+          six('s2'),
+          six('s3'),
+          bowled('w1', 'a1'),
+          NewBatter(id: 'n3', at: at, batterId: 'a3'),
+          bowled('w2', 'a3'),
+          NewBatter(id: 'n4', at: at, batterId: 'a4'),
+          bowled('w3', 'a4'),
+        ]);
+
+    Finder rowOf(Finder name) => find.ancestor(of: name, matching: find.byType(Row)).first;
+
+    testWidgets('6-6-6 by the batter and HAT-TRICK by the bowler, small and in their rows', (tester) async {
+      await pump(tester, bothKinds());
+      final batterPill = inFirstTab(find.byWidgetPredicate((w) => w is HatTrickPill && w.kind == HatTrickKind.sixes));
+      expect(batterPill, findsOneWidget);
+      expect(find.descendant(of: batterPill, matching: find.text('6-6-6')), findsOneWidget);
+      expect(
+        find.descendant(of: rowOf(batterPill), matching: find.textContaining('Asha')),
+        findsWidgets,
+        reason: 'the pill sits in Asha\'s row',
+      );
+
+      await scrollTo(tester, inFirstTab(find.text('HAT-TRICK')));
+      final bowlerPill = inFirstTab(find.byWidgetPredicate((w) => w is HatTrickPill && w.kind == HatTrickKind.wickets));
+      expect(bowlerPill, findsOneWidget);
+      expect(
+        find.descendant(of: rowOf(bowlerPill), matching: find.textContaining('Bilal')),
+        findsWidgets,
+        reason: 'the pill sits in Bilal\'s row',
+      );
+      for (final pill in [batterPill, bowlerPill]) {
+        final size = tester.getSize(pill);
+        expect(size.height, lessThan(24), reason: 'a pill, not a bar: $size');
+        expect(size.width, lessThan(120), reason: 'sized to its label: $size');
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('no pills without a hat-trick', (tester) async {
+      await pump(tester, sampleRecord(events: [
+        OpenersSelected(id: 'o', at: at, strikerId: 'a1', nonStrikerId: 'a2'),
+        BowlerChanged(id: 'b', at: at, bowlerId: 'b1'),
+        six('s1'),
+        six('s2'),
+        BallBowled(id: 'd', at: at),
+        six('s3'),
+      ]));
+      expect(find.byType(HatTrickPill), findsNothing);
+    });
   });
 
   testWidgets('the best bowling figures are marked, once', (tester) async {

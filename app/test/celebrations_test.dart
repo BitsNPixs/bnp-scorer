@@ -1,6 +1,7 @@
 import 'package:bnp_scorer/screens/scoring_screen.dart';
 import 'package:bnp_scorer/state/providers.dart';
 import 'package:bnp_scorer/theme/app_theme.dart';
+import 'package:bnp_scorer/widgets/over_strip.dart';
 import 'package:bnp_scorer/widgets/score_header.dart';
 import 'package:bnp_scorer/widgets/scoring_sheets.dart';
 import 'package:bnp_scorer/widgets/stadium_effects.dart';
@@ -129,6 +130,60 @@ void main() {
       await tapKey(tester, 'FOUR');
       expect(find.text('FOUR!'), findsNothing);
       expect(find.text('4s 1 · 6s 0 · SR 400.0'), findsOneWidget, reason: 'the ball still counts');
+    });
+  });
+
+  group('hat-trick burst', () {
+    List<MatchEvent> sixes(int count, String tag) => [
+          for (var i = 0; i < count; i++) BallBowled(id: '$tag-$i', at: _at, runsOffBat: 6, boundary: true),
+        ];
+
+    testWidgets('the third six in a row is a HAT-TRICK! naming the batter, longer than a SIX!', (tester) async {
+      await pumpScoring(tester, [..._start('a1', 'a2', 'b1', 'i1'), ...sixes(2, 'i1')]);
+      await tapKey(tester, 'SIX');
+      expect(find.text('HAT-TRICK!'), findsOneWidget);
+      expect(find.text('THREE SIXES IN A ROW'), findsOneWidget);
+      expect(find.text('SIX!'), findsNothing, reason: 'the hat-trick replaces the six');
+      expect(
+        find.descendant(of: find.byType(ScoreHeader), matching: find.text('Asha')),
+        findsOneWidget,
+        reason: 'the batter is named in the burst',
+      );
+      final card = tester.getRect(find.byType(ScoreHeader));
+      for (final word in ['HAT-TRICK!', 'THREE SIXES IN A ROW']) {
+        final rect = tester.getRect(find.text(word));
+        expect(card.contains(rect.topLeft) && card.contains(rect.bottomRight), isTrue, reason: '$word $rect in $card');
+      }
+      // Still up when a SIX! would have gone, gone after its own time.
+      await waitOutBurst(tester);
+      expect(find.text('HAT-TRICK!'), findsOneWidget);
+      await tester.pump(ScoreHeader.hatTrickBurstDuration);
+      expect(find.text('HAT-TRICK!'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the three balls are ringed in gold in the over strip, the same size', (tester) async {
+      await pumpScoring(tester, [..._start('a1', 'a2', 'b1', 'i1'), ..._singles(1, 'i1'), ...sixes(3, 'i1x')]);
+      final chips = tester.widgetList<BallChip>(find.descendant(of: find.byType(OverStrip), matching: find.byType(BallChip))).toList();
+      expect([for (final c in chips) c.marked], [false, true, true, true]);
+      final sizes = {
+        for (final e in find.descendant(of: find.byType(OverStrip), matching: find.byType(BallChip)).evaluate())
+          tester.getSize(find.byWidget(e.widget)),
+      };
+      expect(sizes, hasLength(1), reason: 'a ring does not change a chip size: $sizes');
+    });
+
+    testWidgets('a fourth six in a row is a plain SIX!: the count starts again', (tester) async {
+      await pumpScoring(tester, [..._start('a1', 'a2', 'b1', 'i1'), ...sixes(3, 'i1')]);
+      await tapKey(tester, 'SIX');
+      expect(find.text('SIX!'), findsOneWidget);
+      expect(find.text('HAT-TRICK!'), findsNothing);
+    });
+
+    testWidgets('reduced motion skips it', (tester) async {
+      await pumpScoring(tester, [..._start('a1', 'a2', 'b1', 'i1'), ...sixes(2, 'i1')], reduceMotion: true);
+      await tapKey(tester, 'SIX');
+      expect(find.text('HAT-TRICK!'), findsNothing);
     });
   });
 

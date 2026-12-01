@@ -100,11 +100,20 @@ class BallSummary {
     this.shotZone,
     this.scoreAfter = 0,
     this.wicketsAfter = 0,
+    this.bowlerWicket = false,
+    this.isWide = false,
   });
 
   final String label;
   final BallKind kind;
   final bool isLegal;
+
+  /// A wicket on this ball that went to the bowler (bowled, caught, lbw,
+  /// stumped, hit wicket), as against a run out or a retirement.
+  final bool bowlerWicket;
+
+  /// A wide, which the striker does not face (a no-ball they do).
+  final bool isWide;
 
   /// Everything this ball added to the total, extras included.
   final int runs;

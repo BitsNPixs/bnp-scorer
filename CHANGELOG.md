@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Added
+- **Hat-tricks**, step 1 of the hat-trick rewards (docs/ROADMAP.md): three
+  sixes in a row by a batter or three wickets in a row by a bowler, counted
+  as cricket counts a hat-trick (across overs; wides skipped; a stumping off
+  a wide counts; a run out breaks it; see `hat_tricks.dart` for every rule
+  and the Laws behind it). Found from the balls already recorded, so old
+  matches show theirs too. A HAT-TRICK! burst on the score card naming the
+  player (1.8 s, skipped with reduced motion), the three balls ringed in
+  gold in the over strip and the Overs tab, a "6-6-6" or "HAT-TRICK" pill on
+  the scorecard in the app and on the website, gold chips, Awards tiles and
+  a list on the player's profile, and an alert to the match's followers
+  ("Hat-trick of sixes! …", "Hat-trick! … Three in three."). The match
+  view gains `hatTricks`; the website shows it once the API server is
+  redeployed. Not yet seen on a phone.
+
 ## 0.9.0-beta.8 (build 9), 2026-11-30
 
 Everything below up to beta.7: New match's team picker and playing eleven,

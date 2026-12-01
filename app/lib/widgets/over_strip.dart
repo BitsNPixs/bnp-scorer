@@ -22,6 +22,7 @@ class OverStrip extends StatelessWidget {
     final remaining = showingLast ? 0 : inn.ballsPerOver - legal;
     final bowlerId = inn.bowlerId ?? (showingLast ? inn.lastOverBowlerId : null);
     final overNumber = inn.completedOvers.length + (showingLast ? 0 : 1);
+    final marked = hatTrickBalls(inn);
 
     return SurfacePanel(
       child: Column(
@@ -56,7 +57,7 @@ class OverStrip extends StatelessWidget {
                       curve: Curves.easeOutBack,
                       builder: (context, scale, child) =>
                           Transform.scale(scale: scale, child: child),
-                      child: BallChip(ball: balls[i]),
+                      child: BallChip(ball: balls[i], marked: marked.contains((over: overNumber - 1, ball: i))),
                     ),
                   ),
                 for (var i = 0; i < remaining; i++)
@@ -74,10 +75,13 @@ class OverStrip extends StatelessWidget {
 }
 
 class BallChip extends StatelessWidget {
-  const BallChip({super.key, required this.ball, this.size = 40});
+  const BallChip({super.key, required this.ball, this.size = 40, this.marked = false});
 
   final BallSummary ball;
   final double size;
+
+  /// One of a hat-trick's three balls: ringed in gold, the same size.
+  final bool marked;
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +102,7 @@ class BallChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(size / 2),
+        border: marked ? Border.all(color: AppColors.gold, width: 3, strokeAlign: BorderSide.strokeAlignInside) : null,
       ),
       // Sized to the label, so a chip in a Wrap does not fill the whole line.
       child: Center(

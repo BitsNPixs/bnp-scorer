@@ -283,6 +283,21 @@ void main() {
     expect(matchCard(ScoringEngine.replay(withUmpires, const [])).containsKey('umpires'), isFalse);
   });
 
+  test('the view lists hat-tricks, and the card does not', () {
+    final play = Play()
+      ..openers('a1', 'a2')
+      ..bowler('b1')
+      ..runs(6)
+      ..wide()
+      ..runs(6)
+      ..runs(6);
+    expect(play.view['hatTricks'], [
+      {'kind': 'sixes', 'playerId': 'a1', 'name': 'Asha', 'innings': 1, 'over': 1},
+    ]);
+    expect(Play().view['hatTricks'], isEmpty);
+    expect(play.card.containsKey('hatTricks'), isFalse);
+  });
+
   test('the view holds everything the card does', () {
     final play = Play()
       ..firstInnings()

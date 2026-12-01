@@ -35,6 +35,7 @@ class _OversTimelineState extends State<OversTimeline> {
     final innings = state.innings;
     final index = _inningsIndex ?? innings.length - 1;
     final overs = innings[index].overs;
+    final marked = hatTrickBalls(innings[index]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,7 +64,7 @@ class _OversTimelineState extends State<OversTimeline> {
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (_, i) {
                     final number = overs.length - i;
-                    return _OverRow(setup: setup, number: number, over: overs[number - 1]);
+                    return _OverRow(setup: setup, number: number, over: overs[number - 1], marked: marked);
                   },
                 ),
         ),
@@ -73,11 +74,14 @@ class _OversTimelineState extends State<OversTimeline> {
 }
 
 class _OverRow extends StatelessWidget {
-  const _OverRow({required this.setup, required this.number, required this.over});
+  const _OverRow({required this.setup, required this.number, required this.over, required this.marked});
 
   final MatchSetup setup;
   final int number;
   final OverSummary over;
+
+  /// The innings' hat-trick balls, ringed in gold.
+  final Set<BallAt> marked;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +120,12 @@ class _OverRow extends StatelessWidget {
                   spacing: 3,
                   runSpacing: 3,
                   children: [
-                    for (final ball in over.balls) BallChip(ball: ball, size: _chipSize),
+                    for (var i = 0; i < over.balls.length; i++)
+                      BallChip(
+                        ball: over.balls[i],
+                        size: _chipSize,
+                        marked: marked.contains((over: number - 1, ball: i)),
+                      ),
                   ],
                 ),
               ],

@@ -13,6 +13,8 @@ packages/cricket_engine/        Pure Dart scoring engine (no Flutter)
   lib/src/state.dart            Immutable derived state: MatchState, InningsState, …
   lib/src/engine.dart           ScoringEngine.replay / apply, allowedDismissals
   lib/src/stats.dart            computeStats, MVP points, Player of the Match
+  lib/src/moments.dart          momentOf: the big moments followers are told
+  lib/src/hat_tricks.dart       hatTricksOf: three sixes or wickets in a row
   lib/src/tournament.dart       Tournament, Fixture, fixture generation, progressOf
   test/                         Rules, stats, tournament and no-result suites
 packages/match_view/            Pure Dart: how a match reads to people

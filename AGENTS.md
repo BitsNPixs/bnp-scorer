@@ -20,6 +20,20 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Hat-tricks, step 1 of the hat-trick rewards (2026-12-01).** Planned
+  with the owner (docs/ROADMAP.md "Hat-trick rewards": BNP gives the gifts,
+  an admin web page reviews them, approval pushes to every user). Built to
+  the approved mockup: engine `hatTricksOf` / `hatTricksIn` /
+  `hatTrickBalls` (`hat_tricks.dart`, rules checked against the MCC Laws),
+  `BallSummary.bowlerWicket` and `isWide`, moments `hatTrickSixes` and
+  `hatTrickWickets`, `PlayerStats.hatTrickSixes` / `hatTrickWickets`; the
+  HAT-TRICK! burst, gold rings (`BallChip.marked`, `AppColors.gold`),
+  `HatTrickPill` on scorecards, profile chips, tiles and list, follower
+  alerts, `matchView['hatTricks']` and the website's pills
+  (`hatTrickPills`). 226 engine, 17 match view, 41 API, 683 app and 24
+  site tests pass; real-font renders checked at 360 dp in both themes.
+  **Not yet on a phone.** The website shows the pills once the owner
+  redeploys the API server. Next: step 2, the server finds candidates.
 - **Pavilion step 4, Academies and Box cricket & nets (2026-11-30); the
   Pavilion's five tiles all work now.** Built to the approved mockup, with
   academy facilities from the owner's CricHeroes reference.
@@ -523,6 +537,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Saved squads | `TeamRepository`, `mergeIntoSquad`, `refreshedCopy` (`data/team_repository.dart`) |
 | Pavilion grounds: model, cloud, screens, suggestions, reports | `Ground`, `Pitch`, `Facility`, `groundIdOf`, `DuplicateGround`, `CloudGrounds`, `FirestoreCloudGrounds` (`data/grounds.dart`); `cloudGroundsProvider`, `groundSearchProvider`, `groundProvider`, `groundMatchesProvider`; `GroundsScreen`, `GroundPhoto` (`screens/grounds_screen.dart`), `GroundEditScreen`, `openGround`, `GroundPageScreen`, `groundShareText`, `showReportSheet`, `reportReasons` (`screens/ground_page_screen.dart`); `GroundSuggestions` (`widgets/ground_suggestions.dart`); `CloudMatches.byGround`; search words `searchTokensFor`, `tokensMatch`, `firstSearchWord` (`data/cloud_teams.dart`); `FakeCloudGrounds` in tests |
 | Pavilion scorers and umpires: listings, screens, numbers from real matches, hiding a match | `PavilionRole`, `PersonListing`, `CloudPeople`, `FirestoreCloudPeople`, `maxPersonText`, `maxPersonNote`, `maxHiddenMatches` (`data/pavilion_people.dart`); `cloudPeopleProvider`, `peopleSearchProvider`, `personListingProvider`, `personMatchesProvider`, `matchesDoneProvider`, `PersonKey`; `PeopleScreen`, `PersonCard`, `ChargeFilter`, `openPersonForm`, `shownCount`, `personPlaces`, `personCharge` (`screens/people_screen.dart`), `PersonPageScreen`, `openPerson`, `doneAgo`, `personShareText`, `personReportReasons` (`screens/person_page_screen.dart`), `PersonEditScreen`; `CloudMatches.byOwner`, `countByOwner`, `byUmpire`, `countByUmpire`; `showReportSheet(..., reasons:)`; `FakeCloudPeople` in tests |
+| Hat-tricks: find, mark, word | engine `hatTricksOf`, `hatTricksIn`, `hatTrickBalls`, `HatTrick`, `HatTrickKind`, `BallAt` (`hat_tricks.dart`), `BallSummary.bowlerWicket` / `isWide`, `PlayerStats.hatTrickSixes` / `hatTrickWickets`; `HatTrickPill`, `hatTrickPillText`, `nameWithHatTricks`, `hatTrickKindsByPlayer` (`widgets/hat_trick.dart`); `BallChip(marked:)`, `AppColors.gold`; `ScoreHeader.hatTrickBurstDuration`; `matchView['hatTricks']`; site `hatTrickPills` |
 | Umpires on a match: pick, store, show | engine `Umpire`, `MatchSetup.umpires`, `umpireIds`, `maxUmpires`; `UmpireField` (`widgets/umpire_field.dart`), `MatchUmpires` (`widgets/match_umpires.dart`); `matchView['umpires']`; site `umpiresLine` |
 | Pavilion academies and box cricket & nets | `PlaceKind`, `PlaceTag`, `Place`, `placeIdOf`, `DuplicatePlace`, `CloudPlaces`, `FirestoreCloudPlaces`, `maxPlaceText`, `maxPlaceAddress`, `maxPlacePhotos` (`data/pavilion_places.dart`); `cloudPlacesProvider`, `placeSearchProvider`, `placeProvider`; `PlacesScreen`, `PlaceCard`, `placeIcon`, `placeLine` (`screens/places_screen.dart`), `PlacePageScreen`, `openPlace`, `placeShareText`, `placeReportReasons` (`screens/place_page_screen.dart`), `PlaceEditScreen`; `GroundPhoto(icon:)`; `FakeCloudPlaces` in tests |
 | Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |

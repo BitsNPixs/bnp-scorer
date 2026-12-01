@@ -67,6 +67,18 @@ Json matchView(MatchState state) {
     'playerOfTheMatch': best == null ? null : {'id': best, 'name': playerName(setup, best)},
     // Names only: who umpired, as the scorer entered them; empty when nobody.
     'umpires': [for (final u in setup.umpires) u.name],
+    // Three sixes or three wickets in a row ([hatTricksOf] has the rules),
+    // in the order they came; the website marks the player on the scorecard.
+    'hatTricks': [
+      for (final h in hatTricksIn(state))
+        {
+          'kind': h.kind.name,
+          'playerId': h.playerId,
+          'name': playerName(setup, h.playerId),
+          'innings': h.inningsNumber,
+          'over': h.overNumber,
+        },
+    ],
     'innings': [
       for (final innings in state.innings)
         {

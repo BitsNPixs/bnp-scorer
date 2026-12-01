@@ -3,6 +3,7 @@
 /// and publishes them, and a Cloud Function sends them on.
 library;
 
+import 'hat_tricks.dart';
 import 'state.dart';
 
 enum MomentKind {
@@ -17,6 +18,11 @@ enum MomentKind {
   /// A bowler took a fifth wicket in the innings.
   fiveWickets,
 
+  /// A batter hit a third six in a row, or a bowler took a third wicket in
+  /// a row ([hatTricksOf] has the rules).
+  hatTrickSixes,
+  hatTrickWickets,
+
   /// The first innings is over; the chase is next.
   inningsBreak,
   result,
@@ -27,7 +33,8 @@ class MatchMoment {
 
   final MomentKind kind;
 
-  /// The batter out or on a milestone, or the bowler with five.
+  /// The batter out, on a milestone or with three sixes, or the bowler
+  /// with five or three in three.
   final String? playerId;
 
   @override
@@ -46,7 +53,8 @@ int _balls(InningsState innings) =>
 /// The moment [after] adds to [before], when it is one event further on, or
 /// null for an ordinary ball, an undo or a correction. When one event makes
 /// several (the last wicket ends the innings), the biggest is told: result,
-/// innings break, five wickets, hundred, fifty, wicket, then the start.
+/// hat-trick, innings break, five wickets, hundred, fifty, wicket, then the
+/// start.
 MatchMoment? momentOf(MatchState before, MatchState after) {
   if (after.eventCount != before.eventCount + 1) return null;
   if (after.isCompleted && !before.isCompleted) return const MatchMoment(MomentKind.result);
@@ -56,6 +64,15 @@ MatchMoment? momentOf(MatchState before, MatchState after) {
   final number = before.innings.length;
   final was = before.innings[number - 1];
   final now = after.innings[number - 1];
+
+  final hatTricks = hatTricksOf(now);
+  if (hatTricks.length > hatTricksOf(was).length) {
+    final made = hatTricks.last;
+    return MatchMoment(
+      made.kind == HatTrickKind.sixes ? MomentKind.hatTrickSixes : MomentKind.hatTrickWickets,
+      playerId: made.playerId,
+    );
+  }
 
   if (now.isComplete && !was.isComplete && number == 1) return const MatchMoment(MomentKind.inningsBreak);
 

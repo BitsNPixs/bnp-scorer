@@ -361,6 +361,10 @@ h1.page-title {
 .sheet .who { display: block; font-weight: 600; }
 .sheet .who.in::after { content: " ●"; color: var(--neon); font-size: 10px; vertical-align: middle; }
 .sheet .how { display: block; color: var(--muted); font-size: 13px; }
+/* Hat-trick pills, as in the app: purple for 6-6-6, gold for a bowler's. */
+.hat-trick { display: inline-block; padding: 1px 6px; border-radius: 8px; background: #ffc53d; color: var(--night);
+  font-size: 11px; font-weight: 800; letter-spacing: .04em; vertical-align: middle; white-space: nowrap; }
+.hat-trick.sixes { background: var(--six); color: #fff; }
 
 .line {
   display: flex;

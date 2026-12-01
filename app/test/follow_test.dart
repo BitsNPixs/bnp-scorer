@@ -104,6 +104,46 @@ void main() {
       expect(result.body, 'Ammapet Kings 10/0 (1 ov) · Bazaar Strikers 11/0 (0.3 ov)');
     });
 
+    test('a hat-trick of sixes names the batter and the bowler', () {
+      final m = _Match()
+        ..start()
+        ..runs(6)
+        ..runs(6);
+      expect(matchHighlight(m.record), isNull, reason: 'two sixes are not news');
+      m.runs(6);
+      final h = matchHighlight(m.record)!;
+      expect(h.kind, 'hatTrickSixes');
+      expect(h.title, 'Hat-trick of sixes! Asha');
+      expect(h.body, '6, 6, 6 off Bilal. Ammapet Kings 18/0 (0.3 ov) v Bazaar Strikers');
+    });
+
+    test('sixes off two bowlers name neither', () {
+      final m = _Match()..start();
+      for (final r in [0, 0, 0, 0, 6, 6]) {
+        m.runs(r); // Asha's 6, 6 end Bilal's over
+      }
+      m.bowler('b2');
+      m.runs(1); // Arun's single gives Asha the strike back
+      m.runs(6);
+      final h = matchHighlight(m.record)!;
+      expect(h.kind, 'hatTrickSixes');
+      expect(h.body, '6, 6, 6. Ammapet Kings 19/0 (1.2 ov) v Bazaar Strikers');
+    });
+
+    test('a hat-trick of wickets is told instead of the wicket, even when it ends the innings', () {
+      final m = _Match()..start();
+      m.caught('b2');
+      m.add(NewBatter(id: 'n3', at: DateTime.utc(2026), batterId: 'a3'));
+      m.caught('b2');
+      m.add(NewBatter(id: 'n4', at: DateTime.utc(2026), batterId: 'a4'));
+      m.caught('b2'); // four a side: the third wicket is all out
+      expect(m.state.innings.first.isComplete, isTrue);
+      final h = matchHighlight(m.record)!;
+      expect(h.kind, 'hatTrickWickets');
+      expect(h.title, 'Hat-trick! Bilal');
+      expect(h.body, startsWith('Three in three. Ammapet Kings 0/3'));
+    });
+
     test('long text is clipped to what the rules accept', () {
       expect(clip('abcdef', 10), 'abcdef');
       expect(clip('abcdefghijkl', 5), 'abcd…');

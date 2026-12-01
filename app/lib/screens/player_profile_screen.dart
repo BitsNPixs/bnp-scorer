@@ -226,6 +226,14 @@ class _CareerView {
 
   CareerMatch matchOf(PlayerMatchLine line) => played[lines.indexOf(line)];
 
+  /// The player's hat-tricks in finished matches, newest first, each with
+  /// its match line. The same matches as [stats] counts.
+  late final List<(PlayerMatchLine, HatTrick)> hatTricks = [
+    for (final line in lines.reversed)
+      for (final h in hatTricksIn(matchOf(line).state).reversed)
+        if (h.playerId == playerId) (line, h),
+  ];
+
   /// The role set in the player's latest match.
   PlayerRole? get role {
     if (lines.isEmpty) return null;
@@ -370,6 +378,18 @@ class _Hero extends StatelessWidget {
                       icon: TeamBadge(name: team, size: 18),
                       label: team,
                     ),
+                  if ((view.stats?.hatTrickSixes ?? 0) > 0)
+                    _HeroChip(
+                      icon: const Icon(Icons.sports_cricket_rounded, size: 18, color: AppColors.gold),
+                      label: '6-6-6 × ${view.stats!.hatTrickSixes}',
+                      gold: true,
+                    ),
+                  if ((view.stats?.hatTrickWickets ?? 0) > 0)
+                    _HeroChip(
+                      icon: const Icon(Icons.gps_fixed_rounded, size: 18, color: AppColors.gold),
+                      label: 'Hat-trick × ${view.stats!.hatTrickWickets}',
+                      gold: true,
+                    ),
                   if (profile != null && profile.claimed)
                     const _HeroChip(
                       icon: Icon(Icons.verified_rounded, size: 18, color: AppColors.neon),
@@ -391,15 +411,22 @@ class _Hero extends StatelessWidget {
 }
 
 class _HeroChip extends StatelessWidget {
-  const _HeroChip({required this.icon, required this.label});
+  const _HeroChip({required this.icon, required this.label, this.gold = false});
 
   final Widget icon;
   final String label;
 
+  /// Edged in gold, for a hat-trick.
+  final bool gold;
+
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(999)),
+    decoration: BoxDecoration(
+      color: Colors.white12,
+      borderRadius: BorderRadius.circular(999),
+      border: gold ? Border.all(color: AppColors.gold, width: 1.5) : null,
+    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -419,6 +446,78 @@ class _HeroChip extends StatelessWidget {
 }
 
 const _noMatches = StatsEmpty(message: 'No finished matches yet.');
+
+/// Each hat-trick: what kind, against whom, in which over; a tap opens the
+/// match.
+class _HatTrickList extends ConsumerWidget {
+  const _HatTrickList({required this.view});
+
+  final _CareerView view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return SurfacePanel(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: SectionLabel('Hat-tricks')),
+          for (final (line, h) in view.hatTricks)
+            InkWell(
+              key: ValueKey('hat-trick:${line.matchId}:${h.inningsNumber}:${h.overNumber}:${h.kind.name}'),
+              onTap: () => _openMatch(context, ref, view.matchOf(line)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: h.kind == HatTrickKind.sixes ? AppColors.six : AppColors.wicket,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(h.kind == HatTrickKind.sixes ? '6' : 'W', style: scoreStyle(18, color: Colors.white)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            h.kind == HatTrickKind.sixes ? 'Hat-trick of sixes' : 'Hat-trick of wickets',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            'v ${line.opponentName}, over ${h.overNumber}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      shortDate(view.matchOf(line).record.createdAt.toLocal()),
+                      style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+}
 
 class _InfoTab extends ConsumerWidget {
   const _InfoTab({required this.view, required this.name, required this.profile, required this.cloudMissed});
@@ -492,8 +591,19 @@ class _InfoTab extends ConsumerWidget {
           const SizedBox(height: 12),
           StatGrid(
             title: 'Awards',
-            stats: [('MVP points', '${stats.mvpPoints}'), ('Player of the Match', '${stats.playerOfMatchAwards}')],
+            stats: [
+              ('MVP points', '${stats.mvpPoints}'),
+              ('Player of the Match', '${stats.playerOfMatchAwards}'),
+              // Only once there is one: no tiles of zeros. Short labels, as
+              // on the pills, so they fit a third of a phone.
+              if (stats.hatTrickSixes > 0) ('6-6-6', '${stats.hatTrickSixes}'),
+              if (stats.hatTrickWickets > 0) ('Hat-tricks', '${stats.hatTrickWickets}'),
+            ],
           ),
+          if (view.hatTricks.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _HatTrickList(view: view),
+          ],
           const SizedBox(height: 12),
           StatGrid(
             title: 'Fielding',

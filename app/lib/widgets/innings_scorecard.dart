@@ -5,6 +5,7 @@ import '../screens/player_profile_screen.dart';
 import '../theme/app_theme.dart';
 import '../ui/format.dart';
 import '../ui/motion.dart';
+import 'hat_trick.dart';
 import 'result_hero.dart';
 import 'surface_panel.dart';
 
@@ -63,6 +64,7 @@ class _BattingCard extends StatelessWidget {
     final inn = innings;
     final scheme = Theme.of(context).colorScheme;
     final top = _topRuns(inn);
+    final hatTricks = hatTrickKindsByPlayer(inn);
     final batted = {for (final b in inn.batters) b.playerId};
     final yetToBat = [
       for (final p in setup.teamById(inn.battingTeamId).players)
@@ -96,6 +98,7 @@ class _BattingCard extends StatelessWidget {
               batter: b,
               atCrease: b.playerId == inn.strikerId || b.playerId == inn.nonStrikerId,
               topRuns: top,
+              sixesHatTrick: hatTricks[b.playerId]?.contains(HatTrickKind.sixes) ?? false,
             ),
           const SizedBox(height: 6),
           Row(
@@ -138,12 +141,21 @@ class _BattingCard extends StatelessWidget {
 }
 
 class _BatterRow extends StatelessWidget {
-  const _BatterRow({required this.setup, required this.batter, required this.atCrease, required this.topRuns});
+  const _BatterRow({
+    required this.setup,
+    required this.batter,
+    required this.atCrease,
+    required this.topRuns,
+    this.sixesHatTrick = false,
+  });
 
   final MatchSetup setup;
   final BatterScore batter;
   final bool atCrease;
   final int topRuns;
+
+  /// Hit three sixes in a row this innings: a "6-6-6" pill by the name.
+  final bool sixesHatTrick;
 
   @override
   Widget build(BuildContext context) {
@@ -167,8 +179,9 @@ class _BatterRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      nameWithHatTricks(
                         taggedPlayerName(setup, b.playerId),
+                        [if (sixesHatTrick) HatTrickKind.sixes],
                         style: text.bodyMedium?.copyWith(fontWeight: atCrease || isTop ? FontWeight.w800 : FontWeight.w600),
                       ),
                       Text(
@@ -398,6 +411,7 @@ class _BowlingCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final bestId = _bestId;
+    final hatTricks = hatTrickKindsByPlayer(inn);
     return SurfacePanel(
       padding: _tablePadding,
       child: Column(
@@ -436,8 +450,9 @@ class _BowlingCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          nameWithHatTricks(
                             playerName(setup, f.playerId),
+                            [if (hatTricks[f.playerId]?.contains(HatTrickKind.wickets) ?? false) HatTrickKind.wickets],
                             style: text.bodyMedium?.copyWith(
                               fontWeight: f.playerId == bestId || f.playerId == inn.bowlerId
                                   ? FontWeight.w800

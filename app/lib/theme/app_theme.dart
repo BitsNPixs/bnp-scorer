@@ -30,6 +30,10 @@ abstract final class AppColors {
   static const six = Color(0xFF7C4DFF);
   static const wicket = Color(0xFFFF4D5E);
 
+  /// Gold for a hat-trick: the ring on its balls and a bowler's pill. A
+  /// fill with night text, never text on a light surface.
+  static const gold = Color(0xFFFFC53D);
+
   /// Blue, so extras never read as the green of runs off the bat.
   static const extra = Color(0xFF1C72D8);
   static const dot = Color(0xFF9AA3B5);

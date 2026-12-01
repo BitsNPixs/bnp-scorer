@@ -40,6 +40,22 @@ test('umpiresLine names who umpired, or nothing', () => {
   assert.equal(h.umpiresLine({ umpires: [' ', null] }), null);
 });
 
+test('hatTrickPills marks each player once per innings, in the app\'s words', () => {
+  const match = {
+    hatTricks: [
+      { kind: 'sixes', playerId: 'a1', name: 'Asha', innings: 1, over: 1 },
+      { kind: 'sixes', playerId: 'a1', name: 'Asha', innings: 1, over: 2 },
+      { kind: 'wickets', playerId: 'b1', name: 'Bilal', innings: 1, over: 1 },
+      { kind: 'wickets', playerId: 'a1', name: 'Asha', innings: 2, over: 1 },
+      { kind: 'other', playerId: 'x', innings: 1 },
+      null,
+    ],
+  };
+  assert.deepEqual(h.hatTrickPills(match, 1), { a1: ['6-6-6'], b1: ['HAT-TRICK'] });
+  assert.deepEqual(h.hatTrickPills(match, 2), { a1: ['HAT-TRICK'] });
+  assert.deepEqual(h.hatTrickPills({}, 1), {}, 'copies made before hat-tricks existed');
+});
+
 test('only a real match id is taken from the address', () => {
   assert.equal(h.matchIdFrom('?id=hoduxmluoisrh0u9'), 'hoduxmluoisrh0u9');
   assert.equal(h.matchIdFrom('?x=1&id=a_b-9'), 'a_b-9');

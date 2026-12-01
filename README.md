@@ -515,28 +515,33 @@ upload key ("Release signing").
 
 1. Bump `version:` in `app/pubspec.yaml` and `app/lib/data/app_info.dart` together,
    e.g. `0.9.0-beta.7+8` after beta.6 (build 7). The number after `+` must always go up.
-2. Build and copy it out (PowerShell, from `app/`):
+2. Build and copy it out, on the Mac (from `app/`; since beta.9 releases are
+   built there, with the upload key in `~/.bnp/` and `key.properties` naming
+   it by full path):
 
-   ```powershell
+   ```sh
    flutter build apk --release
-   New-Item -ItemType Directory -Force ..\dist | Out-Null
-   Copy-Item build\app\outputs\flutter-apk\app-release.apk ..\dist\bnp-scorer-0.9.0-beta.7.apk
+   mkdir -p ../dist && cp build/app/outputs/flutter-apk/app-release.apk ../dist/bnp-scorer-0.9.0-beta.9.apk
    ```
 
+   On Windows the same in PowerShell: `Copy-Item` to `..\dist\`.
    No `BNP_DEMO`, so testers start empty. No `--obfuscate` either, so the stack
    traces in Settings > Something's not working? stay readable. `dist/` is gitignored.
 3. Check it is signed with the upload key, not the debug key:
-   `apksigner verify --print-certs ..\dist\bnp-scorer-0.9.0-beta.7.apk`
-   (in the Android SDK's `build-tools`) should not say `CN=Android Debug`.
+   `apksigner verify --print-certs ../dist/bnp-scorer-0.9.0-beta.9.apk`
+   (in the Android SDK's `build-tools`) must show `CN=Aswin Blix, OU=Mobile,
+   O=Bits N Pixs` and SHA-256 `58405b24…f512`, never `CN=Android Debug`.
+   The build only reads `keyAlias` spelled exactly so (beta.9 lost a build
+   to `KeyAlias`).
 4. Publish it as a GitHub Release, which the website's "Download for Android"
    button serves. Upload the APK under the fixed name `bnp-scorer.apk` and mark
    the release as latest, **not** pre-release: the button links to
    `releases/latest/download/bnp-scorer.apk`, which skips pre-releases.
 
-   ```powershell
-   Copy-Item ..\dist\bnp-scorer-0.9.0-beta.7.apk $env:TEMP\bnp-scorer.apk
-   gh release create v0.9.0-beta.7 $env:TEMP\bnp-scorer.apk --target <full commit hash> `
-     --title "BNP Scorer 0.9.0-beta.7" --notes-file <notes.md> --latest
+   ```sh
+   cp ../dist/bnp-scorer-0.9.0-beta.9.apk "$TMPDIR/bnp-scorer.apk"
+   gh release create v0.9.0-beta.9 "$TMPDIR/bnp-scorer.apk" --target <full commit hash> \
+     --title "BNP Scorer 0.9.0-beta.9" --notes-file ../docs/releases/0.9.0-beta.9.md --latest
    ```
 
    The repo is public, so a release is public at once: only publish a build

@@ -40,7 +40,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   2026-12-01 (rules, Functions, API; checked live: `hallOfFame` readable,
   `awardClaims` refused, `/v1/hall-of-fame` answers); the test awards
   were deleted first. Version bumped to **0.9.0-beta.9 (build 10)** for
-  release, upload-signed on the Windows machine (README "Beta builds").
+  release. **Released 2026-12-01** as GitHub Release `v0.9.0-beta.9`
+  (target 34b77e8, Latest), the first built and upload-signed on the Mac
+  (key in `~/.bnp/`); the website's download serves it, same key as beta.8.
 - **Hat-trick awards, step 3: the admin console (2026-12-01).** Built to the
   approved mockup in `cloud/admin-worker/static` (logic in `review.mjs`, 12
   tests; Worker serves the files with a strict content policy, 10 door

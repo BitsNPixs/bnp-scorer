@@ -27,6 +27,11 @@
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
 ## Next, in order (as of 2026-12-01, evening)
+**0.9.0-beta.10 (build 11) released 2026-12-01** with items 2 to 2d and
+the iOS polish below; their rules, Functions and admin console are
+deployed. Still to try on phones: handing over (two phones), cup details,
+Organisers, and on the iPhone the contact picker and an invite link.
+
 Done on 2026-12-01: hat-trick rewards steps 1 to 4, all deployed (rules,
 Functions, API, website); the six test awards from the owner's trial were
 deleted first. **0.9.0-beta.9 (build 10) released** the same day as GitHub

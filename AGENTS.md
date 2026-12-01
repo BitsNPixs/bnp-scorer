@@ -22,8 +22,11 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 ## Current status (keep this section up to date)
 - **0.9.0-beta.10 (build 11) built 2026-12-01** on the Mac, upload-signed
   (same key as beta.9), with the five pieces below; notes in
-  `docs/releases/0.9.0-beta.10.md`. Not released: handing over needs the
-  new rules pasted first.
+  `docs/releases/0.9.0-beta.10.md`. **Released 2026-12-01** as GitHub
+  Release `v0.9.0-beta.10` (target f275a15, Latest) after the owner pasted
+  the rules (checked live through the Rules API) and deployed the
+  Functions; the admin console redeployed; the website's download serves
+  it, same key as beta.9.
 - **iOS polish (2026-12-01), piece 5 of the five; all five done.** App
   icon from `paintLogo` (`tool/generate_app_icon_test.dart` writes the
   AppIcon set as RGB PNGs, `rgbPng`; checked in `test/app_icon_test.dart`

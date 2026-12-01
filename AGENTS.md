@@ -545,6 +545,14 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
    change to a screen shown there re-renders the screenshots (README "Website
    and privacy policy"). Owner's rule, 2026-11-18: the site always lists every
    feature in the app.
+   **System diagram:** a change that adds, removes or renames a service, a
+   store (a Firestore collection group, a bucket, on-phone storage), a
+   boundary (an account, a project, who may write) or a path between them
+   also updates `docs/diagrams/system.architecture.json` and rebuilds
+   `docs/diagrams/system.svg` in the same commit (commands in
+   docs/ARCHITECTURE.md "The whole system on one page"). When cited code
+   moves, move the pinned revision and line ranges too. Owner's rule,
+   2026-12-01: the diagram always matches the system.
 9. Don't call a task done until the checks pass. Report clearly anything you
    could not test and why.
 10. If you use sub-agents, they follow these same rules, and you review their
@@ -762,5 +770,6 @@ cd app && flutter pub get && flutter analyze && flutter test && flutter build ap
 ## Definition of done for a change
 Analyze is clean, all tests pass (new tests added), the debug build succeeds,
 docs are updated (incl. "Current status" above and CHANGELOG), the website lists
-any new feature and shows current screens, and the diff is reviewed. Commit
+any new feature and shows current screens, the system diagram matches the
+system (rule 8), and the diff is reviewed. Commit
 messages describe the why.

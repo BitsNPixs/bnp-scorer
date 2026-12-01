@@ -102,6 +102,8 @@ async function start() {
   let stopListing = null;
   let awards = [];
   let reports = [];
+  /** Why reports could not load, shown in their section only. */
+  let reportsError = null;
   let ready = false;
   let user = null;
   /** What is on screen, so a live update never wipes what is being typed. */
@@ -174,6 +176,7 @@ async function start() {
       fs.query(fs.collection(db, "reports"), fs.orderBy("createdAt", "desc"), fs.limit(500)),
       (snapshot) => {
         reports = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        reportsError = null;
         if (!ready) return;
         if (view.page === "list" || view.page === "reports") return route();
         if (view.page === "report") {
@@ -181,7 +184,11 @@ async function start() {
           if (JSON.stringify(groupOf(view.id) ?? null) !== view.json) showReport(view.id, view.note?.value);
         }
       },
-      (e) => show(topBar(user, signOut), message("Could not load reports", String(e?.message ?? e))),
+      (e) => {
+        // Hat-tricks keep working; only the Reports section says so.
+        reportsError = String(e?.message ?? e);
+        if (ready && view.page === "reports") route();
+      },
     );
     show(topBar(user, signOut), message("Loading…", ""));
   });
@@ -253,7 +260,9 @@ async function start() {
       bar.append(a);
     }
     const groups = reportGroups(reports, key);
-    const cards = groups.length
+    const cards = reportsError
+      ? [el("p", "error", `Could not load reports: ${reportsError}`)]
+      : groups.length
       ? groups.map((group) => reportCard(group))
       : [el("p", "empty", key === "open" ? "No open reports. What players report from the Pavilion appears here." : "None.")];
     show(topBar(user, signOut), sections("reports"), bar, ...cards);

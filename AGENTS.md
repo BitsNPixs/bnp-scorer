@@ -23,6 +23,17 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **System diagram (2026-12-01 night).** `docs/diagrams/system.svg`, at the
+  top of `docs/ARCHITECTURE.md` and linked from the README: the whole
+  system on one page (18 boxes: app, shared Dart packages, Firebase, the
+  two Cloud Run services, website, both Cloudflare accounts), generated
+  with the Archify skill from `docs/diagrams/system.architecture.json`,
+  each box pinned to source lines at b201233. Rule 8 keeps it current.
+  Seen in dark and light renders at desktop size; **not yet seen on
+  GitHub (not pushed).** Archify's code analysis reads no Dart: on the
+  TypeScript (Functions, both Workers) it found no errors or cycles, only
+  long functions (the admin console's `start`, 566 lines). Ideas not
+  built: a Firestore ERD, one ball's sequence, match and award lifecycles.
 - **0.9.0-beta.10 (build 11) built 2026-12-01** on the Mac, upload-signed
   (same key as beta.9), with the five pieces below; notes in
   `docs/releases/0.9.0-beta.10.md`. **Released 2026-12-01** as GitHub

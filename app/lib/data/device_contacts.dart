@@ -27,7 +27,7 @@ class DeviceContactsException implements Exception {
 /// without it. The app sees only the contact the user taps; it never reads
 /// the contact list and asks for no permission.
 abstract interface class DeviceContacts {
-  /// False where the picker is not built (iOS for now).
+  /// False where the picker is not built (anything but Android and iOS).
   bool get available;
 
   /// The tapped contact, or null when the user backs out.
@@ -40,7 +40,8 @@ class PlatformDeviceContacts implements DeviceContacts {
   static const _channel = MethodChannel('com.bitsnpixs.bnp_scorer/contacts');
 
   @override
-  bool get available => Platform.isAndroid;
+  // Android: MainActivity.kt. iOS: BnpBridge in AppDelegate.swift.
+  bool get available => Platform.isAndroid || Platform.isIOS;
 
   @override
   Future<PickedContact?> pickContact() async {

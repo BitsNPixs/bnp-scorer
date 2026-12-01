@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -41,6 +42,24 @@ void main() {
         expect(html, contains('<link rel="apple-touch-icon" href="img/icon-512.png"'), reason: page);
         expect(html, contains('<img class="mark" src="img/icon-64.png"'), reason: page);
       }
+    });
+
+    test('iOS has every size its icon set lists, drawn from the logo, with no alpha channel', () {
+      const set = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
+      final contents = jsonDecode(_read('$set/Contents.json')) as Map<String, Object?>;
+      final images = (contents['images']! as List<Object?>).cast<Map<String, Object?>>();
+      expect(images, isNotEmpty);
+      for (final entry in images) {
+        final file = '$set/${entry['filename']}';
+        final points = double.parse((entry['size']! as String).split('x').first);
+        final scale = double.parse((entry['scale']! as String).replaceAll('x', ''));
+        final px = (points * scale).round();
+        expect(_pngSize('../app/$file'), (px, px), reason: file);
+        // Byte 25 is the colour type: 2 is RGB. App Store uploads refuse alpha.
+        expect(File(file).readAsBytesSync()[25], 2, reason: '$file has an alpha channel');
+      }
+      final big = File('$set/Icon-App-1024x1024@1x.png').lengthSync();
+      expect(big, greaterThan(20000), reason: "the logo, not Flutter's default");
     });
 
     test('the manifest uses the adaptive icon, which names all three layers', () {

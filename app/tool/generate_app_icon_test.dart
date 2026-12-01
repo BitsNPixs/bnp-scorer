@@ -1,5 +1,6 @@
 // Draws the BNP Scorer logo as the app icon, the notification icon, the
-// splash mark and the website's icons, and writes them into the Android project and site/img.
+// splash mark and the website's icons, and writes them into the Android
+// project, the iOS project's AppIcon set and site/img.
 // Not part of the test suite (it lives outside test/). Regenerate after
 // changing the art with:
 //
@@ -8,7 +9,9 @@
 // The art itself is `paintLogo` in lib/widgets/logo_mark.dart, which the app
 // also uses for its headers; this file only picks sizes and layers and writes
 // the files.
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:bnp_scorer/widgets/logo_mark.dart';
@@ -38,6 +41,78 @@ Future<void> _write(String path, int size, void Function(Canvas canvas) draw, {d
   file.writeAsBytesSync(bytes!.buffer.asUint8List());
   // ignore: avoid_print
   print('wrote $path (${size}px)');
+}
+
+const _iosIcons = 'ios/Runner/Assets.xcassets/AppIcon.appiconset';
+
+/// The iOS app icon at every size its Contents.json lists: the full logo on
+/// night, square (iOS rounds the corners), and with no alpha channel, which
+/// App Store uploads refuse.
+Future<void> _writeIosIcons() async {
+  final contents = jsonDecode(File('$_iosIcons/Contents.json').readAsStringSync()) as Map<String, Object?>;
+  final written = <String>{};
+  for (final entry in (contents['images']! as List<Object?>).cast<Map<String, Object?>>()) {
+    final filename = entry['filename'] as String?;
+    if (filename == null || !written.add(filename)) continue;
+    final points = double.parse((entry['size']! as String).split('x').first);
+    final scale = double.parse((entry['scale']! as String).replaceAll('x', ''));
+    final size = (points * scale).round();
+    final recorder = ui.PictureRecorder();
+    paintLogo(Canvas(recorder), size / 72, LogoLayer.full, crop: logoSafeZone);
+    final image = await recorder.endRecording().toImage(size, size);
+    final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    File('$_iosIcons/$filename').writeAsBytesSync(rgbPng(rgba!.buffer.asUint8List(), size, size));
+    // ignore: avoid_print
+    print('wrote ios $filename (${size}px)');
+  }
+}
+
+/// A PNG of colour type 2 (RGB, 8 bits, no alpha) from RGBA pixels; any
+/// see-through edge ends up over black, as the pixels come premultiplied.
+Uint8List rgbPng(Uint8List rgba, int width, int height) {
+  final rows = BytesBuilder();
+  for (var y = 0; y < height; y++) {
+    rows.addByte(0); // No filter.
+    for (var x = 0; x < width; x++) {
+      final i = (y * width + x) * 4;
+      rows.add([rgba[i], rgba[i + 1], rgba[i + 2]]);
+    }
+  }
+  final header = ByteData(13)
+    ..setUint32(0, width)
+    ..setUint32(4, height)
+    ..setUint8(8, 8) // Bits per channel.
+    ..setUint8(9, 2); // Colour type: RGB.
+  final png = BytesBuilder()
+    ..add([137, 80, 78, 71, 13, 10, 26, 10])
+    ..add(_chunk('IHDR', header.buffer.asUint8List()))
+    ..add(_chunk('IDAT', Uint8List.fromList(zlib.encode(rows.takeBytes()))))
+    ..add(_chunk('IEND', Uint8List(0)));
+  return png.takeBytes();
+}
+
+Uint8List _chunk(String type, Uint8List data) {
+  final typed = Uint8List.fromList([...ascii.encode(type), ...data]);
+  final out = ByteData(12 + data.length)..setUint32(0, data.length);
+  final bytes = out.buffer.asUint8List()..setRange(4, 4 + typed.length, typed);
+  out.setUint32(8 + data.length, _crc32(typed));
+  return bytes;
+}
+
+final _crcTable = List<int>.generate(256, (n) {
+  var c = n;
+  for (var k = 0; k < 8; k++) {
+    c = (c & 1) != 0 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+  }
+  return c;
+});
+
+int _crc32(Uint8List bytes) {
+  var c = 0xFFFFFFFF;
+  for (final b in bytes) {
+    c = _crcTable[(c ^ b) & 0xFF] ^ (c >>> 8);
+  }
+  return c ^ 0xFFFFFFFF;
 }
 
 void main() {
@@ -92,6 +167,8 @@ void main() {
       // visible, which is exactly the safe zone scaled up. One xxxhdpi image.
       const splash = 288 * 4;
       await _write('drawable-xxxhdpi/splash_icon.png', splash, (c) => paintLogo(c, splash / 108, LogoLayer.foreground));
+
+      await _writeIosIcons();
     });
   });
 }

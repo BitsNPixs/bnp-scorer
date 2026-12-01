@@ -92,8 +92,9 @@ lapses after about 7 days; no push on iOS).
    type; "Teams and cups" step 2); website stage 5 (the app reads the stored
    copies); handing a match to another scorer; reviews and ratings later;
    YouTube / Facebook links on places once someone reviews links.
-5. **iOS:** the paid Apple account (APNs push, TestFlight), the iOS app
-   icon, Swift sides of the contact picker and join link.
+5. **iOS:** the paid Apple account (APNs push, TestFlight). The app icon
+   and the Swift sides of the contact picker and join link are done
+   (2026-12-01); try both on the iPhone.
 6. **Check on a phone what is only tested in renders:** AGENTS.md "Current
    status" lists it.
 
@@ -578,10 +579,9 @@ Done: `app/ios` generated (bundle ID `com.bitsnpixs.bnpscorer`, minimum iOS
 Simulator to the Matches home, phone-only.
 
 Still to do, in order:
-1. App icon and launch screen from `paintLogo`: extend
-   `tool/generate_app_icon_test.dart` to write
-   `ios/Runner/Assets.xcassets` (1024 px, no transparency) and check it in
-   `test/app_icon_test.dart`.
+1. ~~App icon from `paintLogo`~~ Done 2026-12-01: the generator writes
+   every AppIcon size (RGB, no alpha), checked in `test/app_icon_test.dart`
+   and seen in the built app. The launch screen is still Flutter's.
 2. Score a match in the Simulator; check the share sheet (iPad needs a
    share origin, or the app may crash there; or limit the app to iPhone),
    the file picker and the photo picker.
@@ -594,9 +594,12 @@ Still to do, in order:
    Google sign-in, number sign-in (reCAPTCHA page, no APNs on the free
    account) and publishing not yet tried there. APNs needs the paid Apple
    developer account ($99 a year).
-5. Swift sides of the two channels in `MainActivity.kt`: the contact picker
-   (`CNContactPickerViewController`, no permission) and the
-   `bnpscorer://join` link (URL scheme in `Info.plist`).
+5. ~~Swift sides of the two channels~~ Done 2026-12-01: `BnpBridge` in
+   `AppDelegate.swift` (the contact picker, `CNContactPickerViewController`,
+   no permission; links), `SceneDelegate` passing `bnpscorer://` links on
+   and the rest to Flutter, the scheme in `Info.plist`. Built and run in
+   the Simulator, which offers to open a `bnpscorer://join` link in BNP
+   Scorer; tapping through, and the picker, not yet tried on the iPhone.
 6. TestFlight and the App Store: the paid account, privacy labels, and
    account deletion (as for Play).
 

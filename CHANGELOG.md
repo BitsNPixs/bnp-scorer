@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Added
+- **iOS:** the BNP Scorer ball as the app icon (every size, written by the
+  icon generator as RGB with no alpha, as the App Store needs), the phone's
+  contact picker for adding a player by number (no contacts permission),
+  and team invite links (`bnpscorer://join`) opening the app. Built and run
+  in the Simulator; the picker and a tapped link are not yet tried on an
+  iPhone.
 - **Hand over scoring:** a scorer who must leave picks Hand over to another
   scorer in the scoring menu and shows (or sends) an 8-character code, good
   for 15 minutes. On the other phone, signed in, + › Take over a match

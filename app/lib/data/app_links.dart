@@ -34,7 +34,7 @@ class PlatformAppLinks implements AppLinks {
       final link = await _channel.invokeMethod<String>('initialLink');
       return link == null ? null : Uri.tryParse(link);
     } on MissingPluginException {
-      return null; // no bridge on this platform (iOS for now)
+      return null; // no bridge on this platform (Android and iOS have one)
     }
   }
 

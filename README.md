@@ -7,8 +7,9 @@ Offline-first: scoring works with no network and every match is stored on the de
 
 > Status: **v0.1, builds and runs on Android, debug and release.** Release
 > builds are debug-signed until an upload key is set up ("Release signing").
-> iOS builds and runs in the Simulator (2026-11-26), phone-only: no cloud,
-> contact picker or invite links on iOS yet, and not tried on an iPhone.
+> iOS builds and runs in the Simulator and on the owner's iPhone (Personal
+> Team build), with the cloud, the contact picker, invite links and the BNP
+> Scorer icon (2026-12-01); no push on iOS until the APNs key.
 > Run the checks in "Verify" below before building on it.
 
 ## Documentation

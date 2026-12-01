@@ -20,6 +20,14 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **iOS polish (2026-12-01), piece 5 of the five; all five done.** App
+  icon from `paintLogo` (`tool/generate_app_icon_test.dart` writes the
+  AppIcon set as RGB PNGs, `rgbPng`; checked in `test/app_icon_test.dart`
+  and in the built app); contact picker and invite links on iOS
+  (`BnpBridge` in `AppDelegate.swift`, `SceneDelegate`, `Info.plist`
+  scheme; `PlatformDeviceContacts.available` on iOS too). 729 app tests;
+  Simulator build runs; the system offers to open `bnpscorer://` links in
+  the app. **Not tried on the iPhone: the picker and a tapped link.**
 - **Hand a match to another scorer (2026-12-01), piece 4 of the five.**
   `data/match_handover.dart` (`MatchHandovers`, `FirestoreMatchHandovers`,
   `Handover`, `HandoverException`, `newHandoverCode`,
@@ -449,11 +457,14 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   on the owner's Mac (bundle ID `com.bitsnpixs.bnpscorer`, minimum iOS 15,
   plugins through Swift Package Manager, no Podfile); a debug build ran in
   the iPhone 17e Simulator (iOS 27.2) to the Matches home. The contact
-  picker and invite links have no Swift side yet (both fall back quietly). Cloud: the iOS app is in Firebase and its gitignored
+  picker and invite links have their Swift side since 2026-12-01
+  (`BnpBridge` in `AppDelegate.swift`, links through `SceneDelegate`, the
+  `bnpscorer` scheme in `Info.plist`). Cloud: the iOS app is in Firebase and its gitignored
   `GoogleService-Info.plist` is copied in, with the sign-in URL schemes, by
   the Runner build step "Copy Firebase Config" (README "Cloud"); installed
-  on the iPhone, sign-in not yet tried there. The iOS app icon is still Flutter's default: the icon generator
-  writes Android only. A release, signed by the owner's free Personal
+  on the iPhone, sign-in not yet tried there. The iOS app icon comes from `paintLogo` since
+  2026-12-01 (the icon generator writes every size in the AppIcon set as
+  RGB PNGs, no alpha; `test/app_icon_test.dart` checks them). A release, signed by the owner's free Personal
   Team through the gitignored `ios/Flutter/Signing.xcconfig`, was installed
   on an iPhone 16 Pro Max the same day and opens there. See README "Setup" and
   docs/ROADMAP.md "iOS".

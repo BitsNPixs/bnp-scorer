@@ -8,6 +8,7 @@ import '../state/providers.dart';
 import '../state/reminders.dart';
 import '../ui/feedback.dart';
 import '../ui/motion.dart';
+import '../state/upcoming.dart';
 import '../widgets/app_bottom_bar.dart';
 import '../widgets/create_sheet.dart';
 import '../widgets/handover_sheets.dart';
@@ -86,6 +87,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _teamPrefix = 'team:';
   static const _cupPrefix = 'cup:';
 
+  /// A friendly set for later, or moved (`schedule:<id>`): opens its sheet.
+  static const _schedulePrefix = 'schedule:';
+
   /// A hat-trick gift announced (`hall:<awardId>`): opens the Hall of fame.
   static const _hallPrefix = 'hall:';
 
@@ -132,6 +136,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => WatchTournamentScreen(tournamentId: payload.substring(_cupPrefix.length))),
       );
+      return;
+    }
+    if (payload.startsWith(_schedulePrefix)) {
+      _select(0);
+      final found = await ref
+          .read(cloudCupsProvider)
+          ?.schedule(payload.substring(_schedulePrefix.length))
+          .catchError((Object _) => null);
+      if (!mounted) return;
+      if (found == null) {
+        showMessage(context, 'That match has started or was cancelled.');
+      } else {
+        await showUpcomingSheet(context, ref, UpcomingMatch.friendly(found.schedule), watching: true);
+      }
       return;
     }
     if (payload.startsWith(_matchPrefix)) {

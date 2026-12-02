@@ -544,6 +544,15 @@ class FakeCloudCups implements CloudCups {
       yield list();
     }
   }
+
+  /// When true, [schedule] fails, as with no connection.
+  bool failReads = false;
+
+  @override
+  Future<PublishedSchedule?> schedule(String id) async {
+    if (failReads) throw StateError('No connection');
+    return schedules[id];
+  }
 }
 
 /// Records the last text and text file shared through the share sheet, and

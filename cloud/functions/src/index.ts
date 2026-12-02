@@ -29,7 +29,19 @@ import { type AwardDoc, parseReview, planReview, ReviewError } from "./review.js
 import { parseReportReview, planReportReview, removedMatchesCollection, ReportReviewError, reportKinds } from "./reports.js";
 import { announcementOf, ClaimError, type GiftAward, hallEntryOf, newsTopic, parseClaim, planClaim, shouldAnnounce } from "./gifts.js";
 import { cloudMessaging, cupsWithMatch, firestoreAccounts, firestoreDevices, firestoreNotices, firestorePeople } from "./adapters.js";
-import { claimStart, type MatchDoc, peopleOfMatch, resultAudience, startAudiences, startDue } from "./playing.js";
+import {
+  claimStart,
+  type MatchDoc,
+  peopleOfMatch,
+  peopleOfSchedule,
+  resultAudience,
+  scheduleChange,
+  type ScheduleDoc,
+  scheduleNotice,
+  scheduleNoticeKey,
+  startAudiences,
+  startDue,
+} from "./playing.js";
 import { asksForTest, type Audience, type DeviceDoc, newHighlight, sendHighlight, sendToAudiences, sendToDevices, sendToUsers, testNotice } from "./push.js";
 
 initializeApp();
@@ -82,6 +94,33 @@ export const matchStarted = onDocumentCreated("matches/{matchId}", async (event)
     match.ownerUid,
   );
   logger.info("match started", { matchId, ...outcomes });
+});
+
+/**
+ * A friendly set for later, or moved to another time: both squads hear when
+ * and where (playing.ts). Once per time it is set for, and within the
+ * scorer's limit for the day, which it shares with match starts.
+ */
+export const scheduleWritten = onDocumentWritten("schedules/{scheduleId}", async (event) => {
+  const after = event.data?.after.data() as ScheduleDoc | undefined;
+  const scheduleId = event.params.scheduleId;
+  const now = new Date();
+  const change = scheduleChange(event.data?.before.data() as ScheduleDoc | undefined, after, now);
+  if (!change || !after?.ownerUid) return;
+  const db = getFirestore();
+  if (!(await claimStart(firestoreNotices(db), scheduleNoticeKey(scheduleId, after), after.ownerUid, now))) {
+    logger.info("scheduled match not announced", { scheduleId });
+    return;
+  }
+  const outcome = await sendToUsers(
+    firestoreDevices(db),
+    cloudMessaging(getMessaging()),
+    await peopleOfSchedule(firestorePeople(db), after),
+    "team",
+    scheduleNotice(scheduleId, after, change),
+    after.ownerUid,
+  );
+  logger.info("scheduled match", { scheduleId, change, ...outcome });
 });
 
 /**

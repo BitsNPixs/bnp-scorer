@@ -1,3 +1,4 @@
+import 'package:bnp_scorer/data/scheduled_match.dart';
 import 'package:bnp_scorer/data/accounts.dart';
 import 'package:bnp_scorer/data/app_settings.dart';
 import 'package:bnp_scorer/data/match_record.dart';
@@ -260,7 +261,14 @@ void main() {
       }
     }
 
-    Future<void> pump(WidgetTester tester, Widget home, {Scorer? signedIn = _viewer, InMemoryTeamRepository? teams, FakeCloudTeams? cloudTeams}) async {
+    Future<void> pump(
+      WidgetTester tester,
+      Widget home, {
+      Scorer? signedIn = _viewer,
+      InMemoryTeamRepository? teams,
+      FakeCloudTeams? cloudTeams,
+      FakeCloudCups? cups,
+    }) async {
       tester.view
         ..physicalSize = const Size(1080, 2400)
         ..devicePixelRatio = 3;
@@ -285,6 +293,7 @@ void main() {
           matchRepositoryProvider.overrideWithValue(InMemoryMatchRepository()),
           teamRepositoryProvider.overrideWithValue(teams ?? InMemoryTeamRepository()),
           if (cloudTeams != null) cloudTeamsProvider.overrideWithValue(cloudTeams),
+          if (cups != null) cloudCupsProvider.overrideWithValue(cups),
           tournamentRepositoryProvider.overrideWithValue(InMemoryTournamentRepository()),
           scheduleRepositoryProvider.overrideWithValue(InMemoryScheduleRepository()),
         ],
@@ -328,6 +337,42 @@ void main() {
       push.tapInBackground(const PushNotice(title: 'WICKET!', body: '', data: {'open': 'match:m1'}));
       await settle(tester);
       expect(find.byType(WatchMatchScreen), findsOneWidget);
+    });
+
+    testWidgets('tapping a notice of a match set for later opens it, ready to be reminded', (tester) async {
+      final cups = FakeCloudCups();
+      await cups.publishSchedule(
+        ScheduledMatch(
+          id: 's1',
+          teamA: Team(id: 'rs', name: 'Royal Strikers', players: const [Player(id: 'x1', name: 'Asha'), Player(id: 'x2', name: 'Bala')]),
+          teamB: Team(id: 'mk', name: 'Marina Kings', players: const [Player(id: 'y1', name: 'Dev'), Player(id: 'y2', name: 'Esha')]),
+          oversPerInnings: 10,
+          startsAt: DateTime.now().add(const Duration(days: 2)),
+          createdAt: DateTime.now(),
+          venue: 'Main Ground',
+          publishedBy: 'u1',
+        ),
+        _asha,
+      );
+      await pump(tester, const HomeScreen(), cups: cups);
+      push.tapInBackground(const PushNotice(title: 'Royal Strikers v Marina Kings', body: '', data: {'open': 'schedule:s1'}));
+      await settle(tester);
+      expect(find.textContaining('Royal Strikers'), findsWidgets);
+      expect(find.textContaining('Main Ground'), findsWidgets);
+      expect(find.text('Start match'), findsNothing, reason: 'someone else scores it');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a notice of a match that has started or was called off says so', (tester) async {
+      final cups = FakeCloudCups();
+      await pump(tester, const HomeScreen(), cups: cups);
+      push.tapInBackground(const PushNotice(title: 'x', body: '', data: {'open': 'schedule:gone'}));
+      await settle(tester);
+      expect(find.text('That match has started or was cancelled.'), findsOneWidget);
+      cups.failReads = true;
+      push.tapInBackground(const PushNotice(title: 'x', body: '', data: {'open': 'schedule:s1'}));
+      await settle(tester);
+      expect(tester.takeException(), isNull, reason: 'no signal is not a crash');
     });
 
     testWidgets('tapping a hat-trick announcement opens the Hall of fame', (tester) async {

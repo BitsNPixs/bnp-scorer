@@ -49,6 +49,9 @@ abstract interface class CloudCups {
 
   /// Published friendlies starting at [from] or later, soonest first, live.
   Stream<List<PublishedSchedule>> upcomingSchedules({required DateTime from, int limit = 30});
+
+  /// One published friendly, or null once it has started or was called off.
+  Future<PublishedSchedule?> schedule(String id);
 }
 
 class FirestoreCloudCups implements CloudCups {
@@ -125,6 +128,12 @@ class FirestoreCloudCups implements CloudCups {
       .map((query) => [
             for (final doc in query.docs) ?_tryParse(doc.id, doc.data(), parsePublishedSchedule),
           ]);
+
+  @override
+  Future<PublishedSchedule?> schedule(String id) async {
+    final data = (await _schedules.doc(id).get()).data();
+    return data == null ? null : _tryParse(id, data, parsePublishedSchedule);
+  }
 
   static T? _tryParse<T>(String id, Map<String, Object?> data, T Function(Map<String, Object?>) parse) {
     try {

@@ -7,8 +7,13 @@ import {
   matchLine,
   type NoticeLog,
   peopleOfMatch,
+  peopleOfSchedule,
   playingNotice,
   resultAudience,
+  scheduleChange,
+  type ScheduleDoc,
+  scheduleNotice,
+  scheduleNoticeKey,
   startAudiences,
   startDue,
   startsPerDay,
@@ -180,5 +185,62 @@ describe("what they hear", () => {
       kind: "team",
       notice: { title: result.title, body: result.body, data: { open: "match:m1", kind: "result" } },
     });
+  });
+});
+
+describe("a match set for later", () => {
+  const schedule: ScheduleDoc = {
+    teamA: match.setup!.teamA,
+    teamB: match.setup!.teamB,
+    oversPerInnings: 10,
+    startsAt: "2026-12-05T12:30:00.000Z",
+    venue: "Main Ground",
+    ownerUid: "scorer",
+    ownerName: "Vignesh",
+  };
+
+  it("is told when it is new, or moved to another time", () => {
+    expect(scheduleChange(undefined, schedule, now)).toBe("set");
+    expect(scheduleChange(schedule, { ...schedule, startsAt: "2026-12-06T12:30:00.000Z" }, now)).toBe("moved");
+  });
+
+  it("is not told for a new ground alone, a time gone by, one removed or one unreadable", () => {
+    expect(scheduleChange(schedule, { ...schedule, venue: "Other Ground" }, now)).toBeNull();
+    expect(scheduleChange(undefined, { ...schedule, startsAt: "2026-12-01T12:30:00.000Z" }, now), "in the past").toBeNull();
+    expect(scheduleChange(schedule, undefined, now), "started, or called off").toBeNull();
+    expect(scheduleChange(undefined, { ...schedule, startsAt: "soon" }, now)).toBeNull();
+    expect(scheduleChange(undefined, { ...schedule, teamB: undefined }, now)).toBeNull();
+  });
+
+  it("each time it is set for is announced once, within the scorer's day", async () => {
+    const log = new FakeLog();
+    const moved = { ...schedule, startsAt: "2026-12-06T12:30:00.000Z" };
+    expect(scheduleNoticeKey("s1", schedule)).toBe("s:s1:2026-12-05T12:30:00.000Z");
+    expect(await claimStart(log, scheduleNoticeKey("s1", schedule), "scorer", now)).toBe(true);
+    expect(await claimStart(log, scheduleNoticeKey("s1", schedule), "scorer", now), "the same event again").toBe(false);
+    expect(await claimStart(log, scheduleNoticeKey("s1", moved), "scorer", now), "moved: told again").toBe(true);
+    expect(await log.started("s1"), "never mistaken for a match's start").toBe(false);
+    expect(await log.startsSince("scorer", "2026-12-01T00:00:00.000Z"), "both count towards the day").toBe(2);
+  });
+
+  it("goes to both squads' players with an account and the captains of published teams", async () => {
+    const people = new FakePeople(
+      [{ id: "p1", ownerUid: "arun" }, { id: "p3", ownerUid: "chitra" }, { id: "p9", ownerUid: "stranger" }],
+      [{ id: "strikers", ownerUid: "captain" }],
+    );
+    expect((await peopleOfSchedule(people, schedule)).sort()).toEqual(["arun", "captain", "chitra"]);
+    expect(await peopleOfSchedule(people, {})).toEqual([]);
+  });
+
+  it("says who plays, when in India's time, where, and who set it", () => {
+    expect(scheduleNotice("s1", schedule, "set")).toEqual({
+      title: "Royal Strikers v Marina Kings: Sat 5 Dec, 6:00 pm",
+      body: "Vignesh set this match · Main Ground · 10 overs. Tap to see it.",
+      data: { open: "schedule:s1" },
+    });
+    expect(scheduleNotice("s1", { ...schedule, venue: null, oversPerInnings: 1 }, "moved").body).toBe(
+      "Moved by Vignesh · 1 over. Tap to see it.",
+    );
+    expect(scheduleNotice("s1", { startsAt: schedule.startsAt }, "set").body).toBe("A scorer set this match. Tap to see it.");
   });
 });

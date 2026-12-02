@@ -37,8 +37,9 @@ the owner's Android phone. The sign-in SMS that "did not work" there was
 a number on Firebase's test list (no SMS is ever sent to one); a real
 number worked on the iPhone and on another Android phone. Before testers:
 take real numbers off the test list.
-**Report a match (2026-12-02) is built, not deployed:** rules, Functions
-and `npx wrangler deploy` for the admin console, then a new build.
+**Report a match and notices for a match set for later (2026-12-02) are
+built, not deployed:** rules, Functions and `npx wrangler deploy` for the
+admin console, then a new build.
 **Leave a team (2026-12-02) is built, deployed (rules, indexes,
 Functions) and released in beta.12 (build 13)** ("Notifications" step 7).
 The owner installed it on the Android phone from the website the same
@@ -705,6 +706,13 @@ Order of work (each step tested and committed):
    without an account, teams never published, blocking a captain from
    adding someone again, and other scorers' copies of the team (they
    update on Refresh).
+
+8. A match set for later: done in code 2026-12-02. `scheduleWritten` tells
+   both squads of a scheduled friendly when it is set or moved; a tap opens
+   its sheet. Not covered: a friendly called off (removal looks the same as
+   starting it), and a cup's fixtures that already had dates when the cup
+   was first published.
+9. Report a match: done in code 2026-12-02 (see "Next, in order").
 
 **Phase 3: push**
 - See "Notifications" above. Share a match link that opens the live view.

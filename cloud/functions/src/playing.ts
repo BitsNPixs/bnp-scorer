@@ -3,7 +3,7 @@
 // it ended. Who to tell and what to say, from the documents the app already
 // publishes; Firestore comes in through PeopleStore and NoticeLog
 // (adapters.ts), so every rule here is tested with fakes.
-import type { PeopleStore, TeamDoc } from "./activity.js";
+import { indiaTime, type PeopleStore, type TeamDoc } from "./activity.js";
 import { type Audience, type Highlight, highlightNotice, type Notice } from "./push.js";
 
 /** The fields of `matches/{id}` used here; the names are the app's storage format. */
@@ -169,5 +169,69 @@ export function resultAudience(matchId: string, people: MatchPeople, result: Hig
     uids: [...people.eleven, ...people.squads.flatMap((s) => s.uids)],
     kind: "team",
     notice: highlightNotice(matchId, result),
+  };
+}
+
+/** The fields of `schedules/{id}` (a friendly set for later) used here. */
+export interface ScheduleDoc {
+  teamA?: TeamDoc;
+  teamB?: TeamDoc;
+  oversPerInnings?: number;
+  startsAt?: string;
+  venue?: string | null;
+  ownerUid?: string;
+  ownerName?: string;
+}
+
+/**
+ * What a write to `schedules/{id}` tells the two teams: a match "set" (new,
+ * and still to come), or "moved" to another time. Nothing for a change of
+ * ground alone, a match in the past, or one removed (started or called off:
+ * the two cannot be told apart here).
+ */
+export function scheduleChange(
+  before: ScheduleDoc | undefined,
+  after: ScheduleDoc | undefined,
+  now: Date,
+): "set" | "moved" | null {
+  if (!after?.teamA || !after.teamB) return null;
+  const at = Date.parse(after.startsAt ?? "");
+  if (!Number.isFinite(at) || at <= now.getTime()) return null;
+  if (!before) return "set";
+  return before.startsAt === after.startsAt ? null : "moved";
+}
+
+/**
+ * The key a scheduled match's notice is recorded under ([NoticeLog]), so each
+ * time it is set for is announced once and counts towards its scorer's day.
+ */
+export function scheduleNoticeKey(scheduleId: string, schedule: ScheduleDoc): string {
+  return `s:${scheduleId}:${schedule.startsAt ?? ""}`;
+}
+
+/**
+ * Everyone with an account in the two squads of [schedule], and the captains
+ * of those that are published teams. A scheduled match holds whole squads
+ * (the eleven is picked when it starts), so all of them hear.
+ */
+export async function peopleOfSchedule(store: PeopleStore, schedule: ScheduleDoc): Promise<string[]> {
+  const teams = [schedule.teamA, schedule.teamB].filter((t): t is TeamDoc => !!t);
+  const [players, captains] = await Promise.all([
+    store.claimedPlayers(teams.flatMap((t) => (t.players ?? []).map((p) => p.id))),
+    store.ownersOfTeams(teams.map((t) => t.id ?? "")),
+  ]);
+  return [...new Set([...players.map((p) => p.ownerUid), ...captains])];
+}
+
+/** A match set for later, or moved, to both squads; a tap opens it. */
+export function scheduleNotice(scheduleId: string, schedule: ScheduleDoc, change: "set" | "moved"): Notice {
+  const by = schedule.ownerName ?? "A scorer";
+  const overs = schedule.oversPerInnings;
+  const about = [schedule.venue, overs ? `${overs} ${overs === 1 ? "over" : "overs"}` : null].filter(Boolean).join(" · ");
+  const what = change === "set" ? `${by} set this match` : `Moved by ${by}`;
+  return {
+    title: `${schedule.teamA?.name ?? "A team"} v ${schedule.teamB?.name ?? "A team"}: ${indiaTime(schedule.startsAt!)}`,
+    body: `${[what, about].filter(Boolean).join(" · ")}. Tap to see it.`,
+    data: { open: `schedule:${scheduleId}` },
   };
 }

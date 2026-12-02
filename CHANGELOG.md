@@ -13,10 +13,23 @@
   there), because its scorer's phone would otherwise put it back on the
   next save. It stays on the scorer's own phone.
 
+- **A match set for later tells both squads:** when a signed-in scorer
+  schedules a friendly, or moves it to another time, the players of both
+  squads who have confirmed their number, and the captains of published
+  teams, hear "Royal Strikers v Marina Kings: Sat 5 Dec, 6:00 pm" with who
+  set it, the ground and the overs. Under My teams, so phones on beta.10 or
+  later receive it; from this build a tap opens the match's sheet, where
+  Remind me is one switch away (older builds show the notice but a tap
+  opens nothing). New Function `scheduleWritten`; once per time the match is
+  set for, sharing the scorer's 20-a-day limit with match starts. Nothing
+  is sent for a new ground alone, or when the match is removed: starting it
+  and calling it off look the same to the server. Cup fixtures set or moved
+  were already told (`cupFixtures`).
+
 ### To deploy (owner)
 - `firestore.rules` (report kind `match`, `removedMatches`), the Functions
-  (`reviewReport`), and `npx wrangler deploy` in `cloud/admin-worker`. The
-  app side needs a new build.
+  (`reviewReport`, new `scheduleWritten`), and `npx wrangler deploy` in
+  `cloud/admin-worker`. The app side needs a new build.
 
 ### Not yet checked
 - Report a match on a phone, and the admin console's match card in a

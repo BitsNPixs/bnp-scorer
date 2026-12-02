@@ -354,6 +354,10 @@ Mac user; run it in Terminal, not through an agent.
   to join; `teamPlayersAdded` tells players who claimed their profile that
   they are in, when a published team gains them (never on a team's first
   publish, so signing in does not tell a whole squad).
+- `scheduleWritten` tells both squads of a friendly set for later
+  (`schedules/{id}`) when it is set or moved to another time (kind `team`,
+  a tap opens `schedule:<id>`), once per time it is set for, through the
+  same `matchNotices` log and daily limit as `matchStarted`.
 - `teamLeft` runs when a player leaves a team (`teams/{id}/leaves/{playerId}`,
   written by the player under the rules): it takes them off the published
   squad and tells the captain. The captain's phone owns the squad and writes

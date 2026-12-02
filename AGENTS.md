@@ -26,10 +26,10 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 - **0.9.0-beta.12 (build 13) released 2026-12-02** with Leave a team
   (below): built and upload-signed on the Mac (same key as beta.11), GitHub
   Release `v0.9.0-beta.12` (target 43520d8, Latest); the website's download
-  serves it (downloaded and checked: versionCode 13). **Not on the owner's
-  Android phone yet:** it was not connected when the build was made (it has
-  beta.11); install with `adb install -r dist/bnp-scorer-0.9.0-beta.12.apk`
-  when the owner says it is plugged in.
+  serves it (downloaded and checked: versionCode 13). The owner installed
+  it on the Android phone from the website the same day (their word; the
+  phone was not connected to the Mac, so the assistant has not read the
+  version back).
 - **Leave a team (2026-12-02).** Built to the approved mockup and the
   owner's go (no approval; the captain is told; the captain may add them
   again; on the team's page). `teams/{id}/leaves/{playerId}` written by the

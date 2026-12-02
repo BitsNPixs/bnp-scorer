@@ -27,9 +27,13 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   (same key as beta.10), with You're playing, Not me and Tell the team
   below; notes in `docs/releases/0.9.0-beta.11.md`. Installed the same day
   on the owner's Android phone (`adb install -r` over beta.10, data kept;
-  the phone reports versionCode 12). **Not released:** no GitHub Release,
-  so the website's download still serves beta.10. Not opened or tried on
-  the phone by the assistant.
+  the phone reports versionCode 12). **Released 2026-12-02** as GitHub
+  Release `v0.9.0-beta.11` (target d550fd2, Latest); the website's download
+  serves it (downloaded and checked: versionCode 12, same key as beta.10).
+  **Open (2026-12-02):** the owner reports the sign-in SMS code "not
+  working" on the Android phone; the live settings are right (Phone on,
+  India allowed, the upload key registered) and the cause is not found
+  yet.
 - **You're playing, Not me, Tell the team (2026-12-02).** Built to the
   owner's calls (no approval to be picked; the rest of the squad hears too;
   Tell the team comes up by itself) and an approved mockup. Functions

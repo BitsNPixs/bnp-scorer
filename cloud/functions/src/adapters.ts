@@ -1,9 +1,10 @@
 // The real Firestore and Cloud Messaging behind push.ts's interfaces.
-import { FieldPath, type Firestore } from "firebase-admin/firestore";
+import { FieldPath, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import type { Message, Messaging } from "firebase-admin/messaging";
 
 import type { AccountStore } from "./account.js";
-import type { CupDoc, PeopleStore } from "./activity.js";
+import type { ClaimedPlayer, CupDoc, PeopleStore, TeamDoc } from "./activity.js";
+import type { NoticeLog } from "./playing.js";
 import type { Auth } from "firebase-admin/auth";
 import { chunks, type Device, type DeviceDoc, type DeviceStore, type OutgoingMessage, type Sender, type SendResult } from "./push.js";
 
@@ -33,23 +34,63 @@ export function cloudMessaging(messaging: Messaging): Sender {
   };
 }
 
+/** The documents among [ids] in [collection] that exist. */
+async function docsIn(db: Firestore, collection: string, ids: string[]): Promise<QueryDocumentSnapshot[]> {
+  const docs: QueryDocumentSnapshot[] = [];
+  for (const group of chunks([...new Set(ids)].filter(Boolean))) {
+    docs.push(...(await db.collection(collection).where(FieldPath.documentId(), "in", group).get()).docs);
+  }
+  return docs;
+}
+
 /** The `ownerUid` of each document among [ids] in [collection] that has one. */
 async function ownersIn(db: Firestore, collection: string, ids: string[]): Promise<string[]> {
-  const owners: string[] = [];
-  for (const group of chunks([...new Set(ids)].filter(Boolean))) {
-    const snapshot = await db.collection(collection).where(FieldPath.documentId(), "in", group).get();
-    for (const doc of snapshot.docs) {
-      const owner = doc.get("ownerUid");
-      if (typeof owner === "string" && owner) owners.push(owner);
-    }
-  }
-  return owners;
+  return (await docsIn(db, collection, ids)).flatMap((doc) => {
+    const owner = doc.get("ownerUid");
+    return typeof owner === "string" && owner ? [owner] : [];
+  });
 }
 
 export function firestorePeople(db: Firestore): PeopleStore {
   return {
     ownersOfPlayers: (playerIds) => ownersIn(db, "players", playerIds),
     ownersOfTeams: (teamIds) => ownersIn(db, "teams", teamIds),
+    async claimedPlayers(playerIds) {
+      return (await docsIn(db, "players", playerIds)).flatMap((doc): ClaimedPlayer[] => {
+        const owner = doc.get("ownerUid");
+        const hidden = doc.get("hiddenMatchIds");
+        if (typeof owner !== "string" || !owner) return [];
+        return [{ id: doc.id, ownerUid: owner, hiddenMatchIds: Array.isArray(hidden) ? hidden : [] }];
+      });
+    },
+    async teamsById(teamIds) {
+      return (await docsIn(db, "teams", teamIds)).map((doc) => ({ ...(doc.data() as TeamDoc), id: doc.id }));
+    },
+  };
+}
+
+/** `matchNotices/{matchId}`: written here alone, read by nobody else. */
+export function firestoreNotices(db: Firestore): NoticeLog {
+  const notices = db.collection("matchNotices");
+  return {
+    async startsSince(ownerUid, sinceIso) {
+      // Needs the index on ownerUid and startedAt (firestore.indexes.json).
+      const counted = await notices.where("ownerUid", "==", ownerUid).where("startedAt", ">=", sinceIso).count().get();
+      return counted.data().count;
+    },
+    async markStart(matchId, ownerUid, atIso) {
+      try {
+        await notices.doc(matchId).create({ ownerUid, startedAt: atIso });
+        return true;
+      } catch (error) {
+        // 6 is ALREADY_EXISTS: the same event, delivered again.
+        if ((error as { code?: number }).code === 6) return false;
+        throw error;
+      }
+    },
+    async started(matchId) {
+      return (await notices.doc(matchId).get()).exists;
+    },
   };
 }
 

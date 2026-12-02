@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/foundation.dart';
+import 'package:match_view/match_view.dart' show MatchStage;
 
 import 'accounts.dart';
 import 'match_record.dart';
@@ -50,6 +51,11 @@ abstract interface class CloudMatches {
   /// One match as it is scored. Null once it is no longer published; an error
   /// when it cannot be read.
   Stream<PublishedMatch?> watch(String matchId);
+
+  /// The ids of the matches [playerId] is picked in that are not over, as
+  /// the server's copies have them (`matchCards`), latest first, updated
+  /// live. Looks at the player's [limit] most recent matches only.
+  Stream<List<String>> unfinishedOf(String playerId, {int limit = 5});
 
   /// Published matches [playerId] was picked in, up to [limit], in no order.
   /// Matches published before `playerIds` existed are not found.
@@ -125,6 +131,19 @@ class FirestoreCloudMatches implements CloudMatches {
         final data = doc.data();
         return data == null ? null : parsePublishedMatch(data);
       });
+
+  @override
+  Stream<List<String>> unfinishedOf(String playerId, {int limit = 5}) => _db
+      .collection('matchCards')
+      .where('playerIds', arrayContains: playerId)
+      // Needs the index on playerIds and sourceUpdateTime (firestore.indexes.json).
+      .orderBy('sourceUpdateTime', descending: true)
+      .limit(limit)
+      .snapshots()
+      .map((query) => [
+            for (final doc in query.docs)
+              if (doc.data()['stage'] != MatchStage.finished.name) doc.id,
+          ]);
 
   @override
   Future<List<PublishedMatch>> byPlayer(String playerId, {int limit = 100}) async {

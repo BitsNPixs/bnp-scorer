@@ -523,13 +523,69 @@ Future<FoundMatches> _findMatches(
   return (matches: matches, cloudMissed: cloudMissed);
 }
 
-final playerCareerProvider = FutureProvider.autoDispose.family<PlayerCareer, String>(
+/// Every match that names [playerId], those they took off their profile too.
+final _playerMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, String>(
   (ref, playerId) => _findMatches(
     ref,
     onPhone: (setup) => matchPlayerIds(setup).contains(playerId),
     published: (cloud) => cloud.byPlayer(playerId),
     what: playerId,
   ),
+  retry: _noRetry,
+);
+
+/// The matches a player took off their profile ("Not me"): a scorer picked
+/// them for a match they did not play. None without the cloud.
+final hiddenMatchIdsProvider = Provider.autoDispose.family<Set<String>, String>(
+  (ref, playerId) => {...?ref.watch(playerProfileProvider(playerId)).value?.hiddenMatchIds},
+);
+
+/// [found] split by whether its match is in [hidden].
+FoundMatches _whereHidden(FoundMatches found, Set<String> hidden, {required bool isHidden}) => (
+      matches: [
+        for (final m in found.matches)
+          if (hidden.contains(m.record.id) == isHidden) m,
+      ],
+      cloudMissed: found.cloudMissed,
+    );
+
+/// A player's career: the matches that name them, without those they took
+/// off their profile, whoever is looking.
+final playerCareerProvider = FutureProvider.autoDispose.family<PlayerCareer, String>(
+  (ref, playerId) async {
+    final hidden = ref.watch(hiddenMatchIdsProvider(playerId));
+    return _whereHidden(await ref.watch(_playerMatchesProvider(playerId).future), hidden, isHidden: false);
+  },
+  retry: _noRetry,
+);
+
+/// The matches a player took off their profile, for them to put back.
+final hiddenCareerProvider = FutureProvider.autoDispose.family<PlayerCareer, String>(
+  (ref, playerId) async {
+    final hidden = ref.watch(hiddenMatchIdsProvider(playerId));
+    return _whereHidden(await ref.watch(_playerMatchesProvider(playerId).future), hidden, isHidden: true);
+  },
+  retry: _noRetry,
+);
+
+/// The signed-in player's own profile as it changes (the matches they took
+/// off it, say). Null when [myProfileProvider] is.
+final myLiveProfileProvider = Provider.autoDispose<PlayerProfile?>((ref) {
+  final me = ref.watch(myProfileProvider).value;
+  if (me == null) return null;
+  return ref.watch(playerProfileProvider(me.id)).value ?? me;
+});
+
+/// The published matches the signed-in player is picked in that are not
+/// over, by id, latest first. Empty when signed out, without a confirmed
+/// number, or without the cloud.
+final myUnfinishedMatchesProvider = StreamProvider.autoDispose<List<String>>(
+  (ref) {
+    final cloud = ref.watch(cloudMatchesProvider);
+    final me = ref.watch(myProfileProvider).value;
+    if (cloud == null || me == null) return Stream.value(const []);
+    return cloud.unfinishedOf(me.id);
+  },
   retry: _noRetry,
 );
 

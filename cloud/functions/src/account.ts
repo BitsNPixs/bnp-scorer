@@ -35,6 +35,8 @@ export async function deleteAccount(store: AccountStore, uid: string): Promise<R
   for (const collection of ["schedules", "teams", "grounds", "academies", "boxes", "scorers", "umpires", "pushDevices", "players"]) {
     done[collection] = await store.deleteWhere(collection, "ownerUid", uid);
   }
+  // Which matches it announced to their players: only a count for the day's limit.
+  done.matchNotices = await store.deleteWhere("matchNotices", "ownerUid", uid);
   done.phones = await store.deleteWhere("phones", "claimedBy", uid);
   // A gift claim holds the winner's address and number: it goes with them.
   done.awardClaims = await store.deleteWhere("awardClaims", "uid", uid);

@@ -9,6 +9,7 @@ import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../ui/format.dart';
 import '../ui/motion.dart';
+import '../widgets/playing_now.dart';
 import '../widgets/cup_details.dart';
 import '../widgets/hall_of_fame.dart';
 import '../widgets/logo_mark.dart';
@@ -97,6 +98,7 @@ class _MatchesTabState extends ConsumerState<MatchesTab> {
           child: CustomScrollView(
             slivers: [
               const SliverToBoxAdapter(child: _HomeHeader()),
+              if (hasCloud) const SliverToBoxAdapter(child: PlayingNowStrip()),
               if (hasCloud)
                 SliverToBoxAdapter(
                   child: Padding(

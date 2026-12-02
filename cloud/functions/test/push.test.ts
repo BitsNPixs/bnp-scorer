@@ -12,6 +12,7 @@ import {
   type OutgoingMessage,
   type Sender,
   type SendResult,
+  sendToAudiences,
   sendToDevices,
   sendToUsers,
   wants,
@@ -188,3 +189,46 @@ describe("match highlights", () => {
   });
 });
 
+
+describe("sendToAudiences", () => {
+  const first = { title: "You're playing", body: "a" };
+  const second = { title: "Lions are playing now", body: "b" };
+
+  it("a phone hears one thing once: from the first audience that reaches it", async () => {
+    const store = new FakeStore([
+      device("a1", "asha", { team: true }),
+      device("b1", "bala", { team: true }),
+      device("b2", "bala", { cup: true }),
+      device("c1", "chitra", { team: true }),
+      device("s1", "scorer", { team: true }),
+    ]);
+    const sender = new FakeSender();
+    const reached = new Set(["c1"]);
+    const outcomes = await sendToAudiences(
+      store,
+      sender,
+      [
+        { name: "eleven", uids: ["asha", "bala", "chitra", "scorer"], kind: "team", notice: first },
+        { name: "squad", uids: ["asha", "bala"], kind: "team", notice: second },
+        { name: "cup", uids: ["bala"], kind: "cup", notice: second },
+      ],
+      "scorer",
+      reached,
+    );
+    expect(sender.sent.map((m) => [m.token, m.notification.title])).toEqual([
+      ["token-a1", "You're playing"],
+      ["token-b1", "You're playing"],
+      ["token-b2", "Lions are playing now"],
+    ]);
+    expect(outcomes.eleven.sent).toBe(2);
+    expect(outcomes.squad.sent, "both heard already").toBe(0);
+    expect(outcomes.cup.sent, "the phone that only wants cup updates").toBe(1);
+    expect([...reached].sort()).toEqual(["a1", "b1", "b2", "c1"]);
+  });
+
+  it("sends nothing to nobody", async () => {
+    const sender = new FakeSender();
+    expect(await sendToAudiences(new FakeStore([]), sender, [])).toEqual({});
+    expect(sender.batches).toBe(0);
+  });
+});

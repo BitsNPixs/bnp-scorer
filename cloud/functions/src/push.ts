@@ -98,6 +98,23 @@ export interface Outcome {
 }
 
 /**
+ * The phones of [uids] that want [kind], except phones of [skipUid] (whoever
+ * caused it, who already knows) and [skipDevices] (which heard already).
+ */
+async function devicesFor(
+  store: DeviceStore,
+  uids: string[],
+  kind: PushKind,
+  skipUid?: string,
+  skipDevices: ReadonlySet<string> = new Set(),
+): Promise<Device[]> {
+  const people = [...new Set(uids)].filter((uid) => uid && uid !== skipUid);
+  const devices: Device[] = [];
+  for (const group of chunks(people)) devices.push(...(await store.devicesOf(group)));
+  return devices.filter((d) => wants(d.data, kind) && !skipDevices.has(d.id));
+}
+
+/**
  * Sends [notice] to every phone of [uids] that wants [kind], except phones of
  * [skipUid] (whoever caused it, who already knows). Devices whose token is
  * gone are removed, so the list cleans itself.
@@ -111,11 +128,38 @@ export async function sendToUsers(
   skipUid?: string,
   skipDevices: ReadonlySet<string> = new Set(),
 ): Promise<Outcome> {
-  const people = [...new Set(uids)].filter((uid) => uid && uid !== skipUid);
-  if (people.length === 0) return { sent: 0, failed: 0, removed: [] };
-  const devices: Device[] = [];
-  for (const group of chunks(people)) devices.push(...(await store.devicesOf(group)));
-  return sendToDevices(store, sender, devices.filter((d) => wants(d.data, kind) && !skipDevices.has(d.id)), notice);
+  return sendToDevices(store, sender, await devicesFor(store, uids, kind, skipUid, skipDevices), notice);
+}
+
+/** Some people, the switch that lets a notice reach them, and the notice. */
+export interface Audience {
+  /** What the log calls it. */
+  name: string;
+  uids: string[];
+  kind: PushKind;
+  notice: Notice;
+}
+
+/**
+ * Sends each of [audiences] its notice, in order. One thing happened, so a
+ * phone hears it once: from the first audience that reaches it, and not at
+ * all when it is in [reached] already (a follower, say). [reached] gains
+ * every phone sent to.
+ */
+export async function sendToAudiences(
+  store: DeviceStore,
+  sender: Sender,
+  audiences: Audience[],
+  skipUid?: string,
+  reached: Set<string> = new Set(),
+): Promise<Record<string, Outcome>> {
+  const outcomes: Record<string, Outcome> = {};
+  for (const audience of audiences) {
+    const devices = await devicesFor(store, audience.uids, audience.kind, skipUid, reached);
+    outcomes[audience.name] = await sendToDevices(store, sender, devices, audience.notice);
+    for (const d of devices) reached.add(d.id);
+  }
+  return outcomes;
 }
 
 /** Sends [notice] to [devices] as they are, removing any whose token is gone. */

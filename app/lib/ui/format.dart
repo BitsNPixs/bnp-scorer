@@ -156,6 +156,14 @@ String matchLinkText(MatchState state, String link) => [
       state.isCompleted ? 'Full scorecard: $link' : 'Follow it ball by ball: $link',
     ].join('\n');
 
+/// A message for a team's WhatsApp group as its published match starts,
+/// sending everyone to its live page.
+String matchStartingText(MatchSetup setup, String link) => [
+      '\u{1F3CF} ${setup.teamA.name} v ${setup.teamB.name} is starting now',
+      ['${plural(setup.rules.oversPerInnings, 'over')} a side', ?setup.venue].join(' · '),
+      'Follow it ball by ball: $link',
+    ].join('\n');
+
 /// What a match's followers are told about [moment], as a push's title and
 /// body. [state] is the match just after it.
 ({String title, String body}) momentText(MatchMoment moment, MatchState state) {

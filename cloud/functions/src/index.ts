@@ -26,8 +26,9 @@ import { deleteAccount } from "./account.js";
 import { type AwardDoc, parseReview, planReview, ReviewError } from "./review.js";
 import { parseReportReview, planReportReview, ReportReviewError, reportKinds } from "./reports.js";
 import { announcementOf, ClaimError, type GiftAward, hallEntryOf, newsTopic, parseClaim, planClaim, shouldAnnounce } from "./gifts.js";
-import { cloudMessaging, cupsWithMatch, firestoreAccounts, firestoreDevices, firestorePeople } from "./adapters.js";
-import { asksForTest, type DeviceDoc, newHighlight, sendHighlight, sendToDevices, sendToUsers, testNotice } from "./push.js";
+import { cloudMessaging, cupsWithMatch, firestoreAccounts, firestoreDevices, firestoreNotices, firestorePeople } from "./adapters.js";
+import { claimStart, type MatchDoc, peopleOfMatch, resultAudience, startAudiences, startDue } from "./playing.js";
+import { asksForTest, type Audience, type DeviceDoc, newHighlight, sendHighlight, sendToAudiences, sendToDevices, sendToUsers, testNotice } from "./push.js";
 
 initializeApp();
 
@@ -56,30 +57,69 @@ export const pushTest = onDocumentWritten("pushDevices/{deviceId}", async (event
 });
 
 /**
+ * A match published for the first time: the players picked for it hear
+ * "You're playing", and the rest of both squads that their team is playing
+ * (playing.ts). Once per match, never for an old match published late, and
+ * within the scorer's limit for the day.
+ */
+export const matchStarted = onDocumentCreated("matches/{matchId}", async (event) => {
+  const match = event.data?.data() as MatchDoc | undefined;
+  const matchId = event.params.matchId;
+  const now = new Date();
+  if (!match?.ownerUid || !startDue(undefined, match, now)) return;
+  const db = getFirestore();
+  if (!(await claimStart(firestoreNotices(db), matchId, match.ownerUid, now))) {
+    logger.info("match start not announced", { matchId });
+    return;
+  }
+  const people = await peopleOfMatch(firestorePeople(db), matchId, match);
+  const outcomes = await sendToAudiences(
+    firestoreDevices(db),
+    cloudMessaging(getMessaging()),
+    startAudiences(matchId, match, people),
+    match.ownerUid,
+  );
+  logger.info("match started", { matchId, ...outcomes });
+});
+
+/**
  * A ball that made a moment (a wicket, a milestone, the result): its scorer's
  * app published a `highlight` with it, sent here once to the match's
- * followers. Every other write ends at the first check.
+ * followers. Every other write ends at the first check. The result also goes
+ * to the match's players and squads, and a cup match's to both teams; a phone
+ * hears it once, whichever of these it is in.
  */
 export const matchHighlight = onDocumentWritten("matches/{matchId}", async (event) => {
   const after = event.data?.after.data();
   const highlight = newHighlight(event.data?.before.data(), after);
   if (!highlight) return;
+  const matchId = event.params.matchId;
   const db = getFirestore();
   const devices = firestoreDevices(db);
   const sender = cloudMessaging(getMessaging());
   const ownerUid = after?.ownerUid as string | undefined;
-  const { reached, ...outcome } = await sendHighlight(devices, sender, event.params.matchId, ownerUid, highlight);
-  logger.info("match highlight", { matchId: event.params.matchId, kind: highlight.kind, ...outcome });
+  const { reached, ...outcome } = await sendHighlight(devices, sender, matchId, ownerUid, highlight);
+  logger.info("match highlight", { matchId, kind: highlight.kind, ...outcome });
   if (highlight.kind !== "result") return;
-  // A cup match's result also goes to both teams, unless a phone heard it
-  // already as a follower.
-  for (const cup of await cupsWithMatch(db, event.params.matchId)) {
-    const fixture = fixtureOfMatch(cup.data, event.params.matchId);
-    if (!fixture) continue;
-    const people = await peopleOfFixture(firestorePeople(db), cup.data, fixture);
-    const sent = await sendToUsers(devices, sender, people, "cup", cupResultNotice(cup.id, cup.data, fixture, highlight.body), ownerUid, reached);
-    logger.info("cup result", { tournamentId: cup.id, fixtureId: fixture.id, ...sent });
+  const people = firestorePeople(db);
+  const audiences: Audience[] = [];
+  // Only a match whose start was announced: one made before this existed, or
+  // past its scorer's limit for the day, stays quiet at the end too.
+  if (await firestoreNotices(db).started(matchId)) {
+    audiences.push(resultAudience(matchId, await peopleOfMatch(people, matchId, after as MatchDoc), highlight));
   }
+  for (const cup of await cupsWithMatch(db, matchId)) {
+    const fixture = fixtureOfMatch(cup.data, matchId);
+    if (!fixture) continue;
+    audiences.push({
+      name: `cup:${cup.id}`,
+      uids: await peopleOfFixture(people, cup.data, fixture),
+      kind: "cup",
+      notice: cupResultNotice(cup.id, cup.data, fixture, highlight.body),
+    });
+  }
+  const outcomes = await sendToAudiences(devices, sender, audiences, ownerUid, reached);
+  logger.info("match result", { matchId, ...outcomes });
 });
 
 /** A player asks to join a team: its captain hears. */

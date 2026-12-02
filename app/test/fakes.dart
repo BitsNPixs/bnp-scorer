@@ -326,6 +326,23 @@ class FakeCloudMatches implements CloudMatches {
     }
   }
 
+  List<String> _unfinishedOf(String playerId, int limit) {
+    final newest = published.values.where((r) => matchPlayerIds(r.setup).contains(playerId)).toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return [
+      for (final r in newest.take(limit))
+        if (!ScoringEngine.replay(r.setup, r.events).isCompleted) r.id,
+    ];
+  }
+
+  @override
+  Stream<List<String>> unfinishedOf(String playerId, {int limit = 5}) async* {
+    yield _unfinishedOf(playerId, limit);
+    await for (final _ in _changes.stream) {
+      yield _unfinishedOf(playerId, limit);
+    }
+  }
+
   @override
   Future<List<PublishedMatch>> byPlayer(String playerId, {int limit = 100}) async {
     if (failReads) throw StateError('No connection');
@@ -611,7 +628,12 @@ class FakePlayerDirectory implements PlayerDirectory {
     final id = phones[phone];
     final claimed = id == null
         ? seed(me.name, phone, ownerUid: me.uid)
-        : PlayerProfile(id: id, name: players[id]!.name, ownerUid: me.uid);
+        : PlayerProfile(
+            id: id,
+            name: players[id]!.name,
+            ownerUid: me.uid,
+            hiddenMatchIds: players[id]!.hiddenMatchIds,
+          );
     players[claimed.id] = claimed;
     _changes.add(null);
     return claimed;
@@ -621,6 +643,13 @@ class FakePlayerDirectory implements PlayerDirectory {
   Future<void> saveDetails(PlayerProfile profile) async {
     _checkSignal();
     players[profile.id] = profile;
+    _changes.add(null);
+  }
+
+  @override
+  Future<void> setHiddenMatches(String playerId, List<String> matchIds) async {
+    _checkSignal();
+    players[playerId] = players[playerId]!.withHidden(matchIds);
     _changes.add(null);
   }
 

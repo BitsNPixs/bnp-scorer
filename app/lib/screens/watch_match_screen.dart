@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/crease_panel.dart';
 import '../widgets/match_tabs_view.dart';
 import '../widgets/over_strip.dart';
+import '../widgets/playing_now.dart';
 import '../widgets/score_header.dart';
 import '../widgets/share_scorecard_sheet.dart';
 import '../widgets/surface_panel.dart';
@@ -42,6 +43,7 @@ class WatchMatchScreen extends ConsumerWidget {
         return MatchTabsView(
           state: state,
           actions: [
+            NotMeButton(match: published),
             FollowMatchButton(matchId: matchId, ownerUid: published.ownerUid, finished: state.isCompleted),
             IconButton(
               tooltip: 'Share',

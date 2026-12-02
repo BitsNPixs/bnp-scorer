@@ -13,6 +13,17 @@ import 'avatars.dart';
 import 'score_header.dart';
 import 'surface_panel.dart';
 
+/// The innings [teamId] has batted in (or is batting), or null before it
+/// has faced a ball.
+InningsState? inningsOf(MatchState state, String teamId) {
+  for (final inn in state.innings) {
+    if (inn.battingTeamId == teamId && (inn.legalBalls > 0 || inn.runs > 0 || inn.isComplete)) {
+      return inn;
+    }
+  }
+  return null;
+}
+
 /// One match on the home list: tap to open it, long-press to delete it.
 class MatchCard extends ConsumerWidget {
   const MatchCard({super.key, required this.summary, this.tournamentName, this.scoredBy, this.onTap});
@@ -81,17 +92,8 @@ class MatchCard extends ConsumerWidget {
     final stopped = nowOf(summary, ref.watch(clockProvider)()) == MatchNow.stopped;
     final current = state.current;
 
-    InningsState? inningsOf(String teamId) {
-      for (final inn in state.innings) {
-        if (inn.battingTeamId == teamId && (inn.legalBalls > 0 || inn.runs > 0 || inn.isComplete)) {
-          return inn;
-        }
-      }
-      return null;
-    }
-
     Widget teamLine(Team team) {
-      final inn = inningsOf(team.id);
+      final inn = inningsOf(state, team.id);
       final emphasise = winner == team.id || (live && current.battingTeamId == team.id);
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),

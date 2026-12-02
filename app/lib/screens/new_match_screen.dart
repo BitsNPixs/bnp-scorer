@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:cricket_engine/cricket_engine.dart';
@@ -17,6 +18,7 @@ import '../ui/feedback.dart';
 import '../ui/format.dart';
 import '../ui/inputs.dart';
 import '../ui/pickers.dart';
+import '../widgets/tell_team_sheet.dart';
 import '../widgets/avatars.dart';
 import '../widgets/ground_suggestions.dart';
 import '../widgets/overs_picker.dart';
@@ -222,16 +224,11 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
       groundId: _ground?.name == venue ? _ground?.id : null,
       umpires: _umpires,
     );
+    // A signed-in scorer publishes the match for everyone to follow.
+    final publishedBy = ref.read(accountsProvider).current?.uid;
     try {
       await ref.read(matchRepositoryProvider).save(
-            MatchRecord(
-              setup: setup,
-              events: const [],
-              createdAt: now,
-              updatedAt: now,
-              // A signed-in scorer publishes the match for everyone to follow.
-              publishedBy: ref.read(accountsProvider).current?.uid,
-            ),
+            MatchRecord(setup: setup, events: const [], createdAt: now, updatedAt: now, publishedBy: publishedBy),
           );
     } on Object catch (e) {
       if (mounted) {
@@ -264,9 +261,12 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
     ref.invalidate(savedTeamsProvider);
     if (fixture != null) ref.invalidate(tournamentsProvider);
     if (linkError != null) showMessage(context, linkError, isError: true);
-    await Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => ScoringScreen(matchId: setup.id)),
+    final navigator = Navigator.of(context);
+    unawaited(
+      navigator.pushReplacement(MaterialPageRoute<void>(builder: (_) => ScoringScreen(matchId: setup.id))),
     );
+    // Over the scoring screen: a published match has a page to send the team to.
+    if (publishedBy != null) await showTellTeamSheet(navigator.context, setup);
   }
 
   /// Saves the teams, overs and ground for later, without a toss.

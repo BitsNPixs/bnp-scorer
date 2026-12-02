@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+### Added
+- **You're playing:** when a signed-in scorer starts a match, the players
+  picked for it who have confirmed their number hear "You're playing: A v
+  B", the rest of each published squad (and its captain) hear "A are
+  playing now", and all of them get the result. Under the existing My teams
+  switch, so phones on beta.10 with it on receive them; a tap opens the
+  match. Sent by the Functions (`matchStarted`, and the result through
+  `matchHighlight`): once per match (`matchNotices/{id}`, server only),
+  never for an old match published late (a restored backup), and at most
+  20 matches a day per scorer. A phone hears a result once, whether it
+  follows the match, plays in it or is in its cup (`sendToAudiences`).
+- **The match on Matches:** a signed-in player sees the live match they are
+  picked in at the top of Matches, with the score, Watch live and Not me.
+  Found through the server's small match copies (`matchCards`), not by
+  downloading the player's matches.
+- **Not me:** nobody approves being picked, so a scorer at the ground never
+  waits. A player who was picked wrongly taps Not me (on the card, or on
+  the watched match): the match leaves their profile and career for
+  everyone, and they hear nothing more about it. The scorecard is not
+  changed. Hidden matches on their own profile puts one back. Up to 200,
+  kept as `hiddenMatchIds` on their own player profile.
+- **Tell the team:** right after a signed-in scorer taps Start match, a
+  sheet over the scoring screen offers one message for the team's WhatsApp
+  group with the link to the match's live page. Not now skips it; a match
+  that stays on the phone never shows it.
+
+### Changed
+- Settings › Reminders and alerts: My teams now reads "When you are picked
+  for a match, your team plays, a player asks to join, or you are added to
+  a team".
+- Account deletion also removes the record of which of the account's
+  matches were announced.
+
+### To deploy (owner)
+- Paste `firestore.rules` (hidden matches on a player profile;
+  `matchNotices` closed to everyone).
+- `firebase deploy --only firestore:indexes` (two new indexes: a player's
+  recent match copies, a scorer's announcements in a day), then
+  `firebase deploy --only functions`.
+- Push the site for the feature list, the new question and the privacy
+  policy.
+
+### Not yet checked
+- On a phone, and with real pushes (the emulator cannot send them): tried
+  in tests, real-font renders at 360 dp in both themes, and the rules and
+  the Functions' database calls against the Firestore emulator.
+- Not built: a player leaving a team, and reporting a scorer from a match
+  (reports cover Pavilion listings only today).
+
 ### Docs
 - **The whole system on one page:** `docs/diagrams/system.svg`, at the top of
   `docs/ARCHITECTURE.md` and linked from the README: the app, the shared

@@ -183,6 +183,13 @@ service cloud.firestore {
             || (data.homeTown is string && data.homeTown.size() <= 60));
     }
 
+    // "Not me": matches the owner took off their profile, by id. Optional;
+    // capped like an umpire's hidden matches.
+    function hiddenMatchesOk(data) {
+      return !('hiddenMatchIds' in data)
+        || (data.hiddenMatchIds is list && data.hiddenMatchIds.size() <= 200);
+    }
+
     // A profile photo is the owner's own upload to the photos Worker.
     function photoOk(data) {
       return !('photoUrl' in data) || data.photoUrl == null
@@ -199,6 +206,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.id == playerId
         && profileTextOk(request.resource.data)
+        && !('hiddenMatchIds' in request.resource.data)
         && request.resource.data.createdBy == request.auth.uid
         && (request.resource.data.ownerUid == null
             || request.resource.data.ownerUid == request.auth.uid);
@@ -209,6 +217,7 @@ service cloud.firestore {
         && request.resource.data.id == playerId
         && profileTextOk(request.resource.data)
         && photoOk(request.resource.data)
+        && hiddenMatchesOk(request.resource.data)
         && request.resource.data.createdBy == resource.data.createdBy
         && ((resource.data.ownerUid == request.auth.uid
               && request.resource.data.ownerUid == request.auth.uid)
@@ -481,6 +490,13 @@ service cloud.firestore {
     match /awardClaims/{awardId} {
       allow read: if request.auth != null && request.auth.token.admin == true;
       allow write: if false;
+    }
+
+    // Which matches were announced to their players ("You're playing"), so
+    // each is announced once and a scorer's day has a limit. Written and read
+    // by the Functions alone.
+    match /matchNotices/{matchId} {
+      allow read, write: if false;
     }
 
     // Everything else is closed until a later step opens it on purpose.

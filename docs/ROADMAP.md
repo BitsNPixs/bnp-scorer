@@ -26,7 +26,14 @@
 | Photos | — | Cloudflare R2 behind a Worker (`cloud/photos-worker`), image_picker | Owner's choice; free downloads, and the app holds no keys |
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
-## Next, in order (as of 2026-12-01, evening)
+## Next, in order (as of 2026-12-02)
+**You're playing, Not me and Tell the team (2026-12-02) are built, not
+deployed and not on a phone** ("Notifications" step 6). The owner pastes
+the rules and runs `firebase deploy --only firestore:indexes` and
+`firebase deploy --only functions`; then try with two phones (a signed-in
+scorer picking a player who confirmed their number and has My teams on).
+Next after that, to plan with the owner: a player leaving a team.
+
 **0.9.0-beta.10 (build 11) released 2026-12-01** with items 2 to 2d and
 the iOS polish below; their rules, Functions and admin console are
 deployed. Still to try on phones: handing over (two phones), cup details,
@@ -661,6 +668,23 @@ Order of work (each step tested and committed):
    says so). A tap opens the cup. Not covered: "a team is through" as its
    own message (the result says who won), and fixtures dated when a cup is
    first published. Deploy the Functions, then try with two phones.
+
+6. You're playing: done in code 2026-12-02 (owner's calls: no approval
+   step, the rest of the squad hears too, Tell the team comes up by
+   itself). `matchStarted` tells the eleven and each published squad when a
+   match is first published; the result follows through `matchHighlight`.
+   Once per match and at most 20 a day per scorer (`matchNotices`, server
+   only); not for a match made more than six hours before. Not me takes a
+   match off the player's own profile (`hiddenMatchIds`), which the career,
+   the Matches card and the Functions all respect. Matches shows the live
+   match a player is picked in (found through `matchCards`). Tell the team
+   shares the live page's link after Start match. Not covered: a player
+   added after the start (the engine has no such event), scheduled
+   friendlies ("you're picked for Saturday"), a player leaving a team (only
+   the captain's phone can change a squad: needs a leave request the
+   captain's app applies, like join requests), and reporting a scorer from
+   a match (reports cover Pavilion listings only). Deploy the rules, the
+   indexes and the Functions, then try with two phones.
 
 **Phase 3: push**
 - See "Notifications" above. Share a match link that opens the live view.

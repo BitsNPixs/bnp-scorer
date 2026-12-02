@@ -9,6 +9,7 @@ import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../ui/feedback.dart';
 import '../ui/format.dart';
+import '../widgets/playing_now.dart';
 import '../widgets/avatars.dart';
 import '../widgets/edit_profile_sheet.dart';
 import '../widgets/gift_claim_sheet.dart';
@@ -625,6 +626,7 @@ class _InfoTab extends ConsumerWidget {
             ],
           ),
         ],
+        if (mine && profile != null) HiddenMatches(me: profile!),
       ],
     );
   }

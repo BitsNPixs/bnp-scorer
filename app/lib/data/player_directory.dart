@@ -54,6 +54,7 @@ class PlayerProfile {
     this.bowlingType,
     this.homeTown,
     this.photoUrl,
+    this.hiddenMatchIds = const [],
   });
 
   final String id;
@@ -69,6 +70,11 @@ class PlayerProfile {
 
   /// The player's photo in the photos Worker, or null for initials.
   final String? photoUrl;
+
+  /// Matches the owner took off their profile ("Not me"): a scorer picked
+  /// them for a match they did not play. Left out of their career, and they
+  /// hear nothing more about it. At most `maxHiddenMatches`, as the rules say.
+  final List<String> hiddenMatchIds;
 
   bool get claimed => ownerUid != null;
 
@@ -95,6 +101,21 @@ class PlayerProfile {
         bowlingType: bowlingType,
         homeTown: homeTown,
         photoUrl: photo,
+        hiddenMatchIds: hiddenMatchIds,
+      );
+
+  /// The same profile with [matchIds] taken off it.
+  PlayerProfile withHidden(List<String> matchIds) => PlayerProfile(
+        id: id,
+        name: name,
+        ownerUid: ownerUid,
+        role: role,
+        battingStyle: battingStyle,
+        bowlingArm: bowlingArm,
+        bowlingType: bowlingType,
+        homeTown: homeTown,
+        photoUrl: photoUrl,
+        hiddenMatchIds: List.unmodifiable(matchIds),
       );
 
   /// The fields only the owner edits, as stored.
@@ -142,6 +163,9 @@ abstract interface class PlayerDirectory {
 
   /// Saves the owner's own details: name, role, styles and home town.
   Future<void> saveDetails(PlayerProfile profile);
+
+  /// Sets the matches the owner of [playerId] has taken off their profile.
+  Future<void> setHiddenMatches(String playerId, List<String> matchIds);
 }
 
 class FirestorePlayerDirectory implements PlayerDirectory {
@@ -230,6 +254,11 @@ class FirestorePlayerDirectory implements PlayerDirectory {
         () => _players.doc(profile.id).update({...profile.detailsJson(), 'savedAt': FieldValue.serverTimestamp()}),
       );
 
+  @override
+  Future<void> setHiddenMatches(String playerId, List<String> matchIds) => _guard(
+        () => _players.doc(playerId).update({'hiddenMatchIds': matchIds, 'savedAt': FieldValue.serverTimestamp()}),
+      );
+
   Map<String, Object?> _newPlayer(String id, String name, {required String createdBy, String? ownerUid}) => {
         'id': id,
         'name': name,
@@ -275,5 +304,10 @@ PlayerProfile parsePlayerProfile(Map<String, Object?> data) {
     bowlingType: named(BowlingType.values, data['bowlingType']),
     homeTown: data['homeTown'] as String?,
     photoUrl: data['photoUrl'] as String?,
+    hiddenMatchIds: [
+      if (data['hiddenMatchIds'] case final List<Object?> ids)
+        for (final id in ids)
+          if (id is String) id,
+    ],
   );
 }

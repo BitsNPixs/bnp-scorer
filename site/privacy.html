@@ -25,7 +25,8 @@
     photos, picking a contact and team invites, on 26 November 2026 for match reminders and live updates, on
     27 November 2026 for published matches shown on this website, and on 30 November 2026 for teams anyone
     can search for, for grounds, academies, box cricket, scorers and umpires in the Pavilion, and for deleting your account in the app,
-    and on 1 December 2026 for hat-trick gifts, the Hall of fame and BNP Scorer news.</p>
+    on 1 December 2026 for hat-trick gifts, the Hall of fame and BNP Scorer news, and on 2 December 2026
+    for alerts to the players picked for a match and taking a match off your profile.</p>
   </header>
 
   <section>
@@ -149,6 +150,14 @@
     role, batting and bowling style, home town), and the numbers worked out
     from the published matches you played in. It never shows your number or
     email.</p>
+    <p><strong>Matches you take off your profile.</strong> A scorer can pick you
+    for a match without asking, so the match is never kept waiting. If it was
+    not you, tap <em>Not me</em> on the match: your profile then keeps that
+    match's id in a list of matches to leave out, so it is not counted in your
+    career and you get no alerts about it. The list holds match ids only, and
+    is stored with your public profile. The scorecard, which belongs to its
+    scorer, still shows the name they entered. Put a match back from your
+    profile, under <em>Hidden matches</em>.</p>
     <p><strong>A profile photo</strong> is one you pick from your gallery. The
     app shrinks it on your phone and sends only that copy, which is stored by
     Cloudflare (R2) for us and shown to anyone who opens your profile. Remove
@@ -172,6 +181,12 @@
     it. We use it only to send you those updates. Turning every update off, or
     signing out, deletes it and the token. No token is made until you turn one
     on.</p>
+    <p>With <em>My teams</em> on, you are told when a published match that
+    picked your player profile starts and how it ended, and when a team you
+    are in plays. To send each of these once, and to limit how many matches
+    one scorer can announce in a day, our server keeps, for each announced
+    match, its id, the scorer's account id and the time. Nobody but the
+    server reads it, and it is deleted with the scorer's account.</p>
   </section>
 
   <section>
@@ -218,7 +233,7 @@
       <li><strong>Your account:</strong> in the app, <em>Settings › My account › Delete my
         account</em>. It deletes at once your sign-in, your player profile and its photo, your
         number and the code computed from it, any gift claim with your address, the teams, grounds, academies and box cricket you shared with their logos
-        and photos, your scorer and umpire listings, your scheduled matches and your registration for alerts. The matches and
+        and photos, your scorer and umpire listings, your scheduled matches, your registration for alerts and the record of which of your matches were announced to their players. The matches and
         tournaments you published stay public for the players in them, but show "A scorer" or
         "An organiser" instead of your name and are no longer linked to you; reports you sent stay
         without your account id. Everything on your phone stays there. Without the app, ask us

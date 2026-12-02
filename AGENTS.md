@@ -23,6 +23,27 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **You're playing, Not me, Tell the team (2026-12-02).** Built to the
+  owner's calls (no approval to be picked; the rest of the squad hears too;
+  Tell the team comes up by itself) and an approved mockup. Functions
+  `matchStarted` and the result through `matchHighlight`
+  (`cloud/functions/src/playing.ts`, `sendToAudiences` in `push.ts`; 65
+  Functions tests): the eleven and each published squad, kind `team`, once
+  per match and 20 a day per scorer (`matchNotices/{id}`, server only),
+  never for a match made over six hours before. App: `PlayingNowStrip` on
+  Matches (ids from `matchCards` through `CloudMatches.unfinishedOf`),
+  `NotMeButton` on the watched match, `showNotMeSheet`, `HiddenMatches` on
+  the player's own profile (`widgets/playing_now.dart`);
+  `PlayerProfile.hiddenMatchIds`, `PlayerDirectory.setHiddenMatches`;
+  `playerCareerProvider` leaves hidden matches out for everyone;
+  `showTellTeamSheet` after Start match for a published match
+  (`widgets/tell_team_sheet.dart`, `matchStartingText`). 750 app tests;
+  rules emulator 14 cases, the Functions' Firestore calls 12 checks;
+  real-font renders at 360 dp in both themes; debug build passes. **Not
+  deployed (owner: paste the rules, `firebase deploy --only
+  firestore:indexes`, then the Functions); not on a phone; no real push
+  sent.** Not built: a player leaving a team (needs its own design: only
+  the captain's phone changes a squad), reporting a scorer from a match.
 - **System diagram (2026-12-01 night).** `docs/diagrams/system.svg`, at the
   top of `docs/ARCHITECTURE.md` and linked from the README: the whole
   system on one page (18 boxes: app, shared Dart packages, Firebase, the
@@ -694,6 +715,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
 | Hand a live match to another scorer | `MatchHandovers`, `FirestoreMatchHandovers`, `Handover`, `HandoverException`, `newHandoverCode`, `normalizeHandoverCode`, `handoverCodeText`, `handoverFor` (`data/match_handover.dart`); `MatchRecord.handedOverTo`, `handedOver`; `matchHandoversProvider`, `handoverMirrorProvider`, `sameEvents`; `showHandOverSheet`, `showTakeOverSheet`, `handoverMatchLine`, `handoverMessage` (`widgets/handover_sheets.dart`); `FakeMatchHandovers`, `FakeCloudMatches.setOwner` in tests |
+| You're playing: tell a match's players and squads, the card on Matches, Not me, Tell the team | Functions `startDue`, `claimStart`, `NoticeLog`, `peopleOfMatch`, `startAudiences`, `resultAudience`, `playingNotice`, `teamPlayingNotice`, `startsPerDay`, `startWindowMs` (`cloud/functions/src/playing.ts`), `Audience`, `sendToAudiences` (`push.ts`), `PeopleStore.claimedPlayers` / `teamsById`, `firestoreNotices`; app `PlayingNowStrip`, `NotMeButton`, `showNotMeSheet`, `setMatchHidden`, `HiddenMatches`, `sideOf` (`widgets/playing_now.dart`), `inningsOf` (`widgets/match_card.dart`), `showTellTeamSheet` (`widgets/tell_team_sheet.dart`), `matchStartingText` (`ui/format.dart`); `PlayerProfile.hiddenMatchIds` / `withHidden`, `PlayerDirectory.setHiddenMatches`, `CloudMatches.unfinishedOf`; `myLiveProfileProvider`, `myUnfinishedMatchesProvider`, `hiddenMatchIdsProvider`, `hiddenCareerProvider` |
 | Pavilion organisers, from published cups | `Organiser`, `organisersOf`, `searchOrganisers`, `newestCupsFirst`, `activeOf`, `deletedOwnerUid` (`data/pavilion_organisers.dart`); `CloudCups.tournamentsBy`; `organisersProvider`, `organiserCupsProvider`; `OrganisersScreen`, `OrganiserCard`, `OrganiserPageScreen`, `openOrganiser`, `organiserTowns`, `latestCupText` (`screens/organisers_screen.dart`); `HeaderTile` (`screens/person_page_screen.dart`) |
 | A cup's logo, town and ball: show, edit, word | `CupLogo`, `CupLookFields` (`widgets/cup_details.dart`); `cupFacts`, `cupDates` (`ui/format.dart`); engine `BallType`, `Tournament.city` / `logoUrl` / `ballType` / `dateRange` / `withLook` |
 | Read a pasted list or a CSV of teams, add players to a squad | `parsePlayerList`, `parsePlayerLine`, `parseTeamsCsv`, `parseCsv`, `addToSquad`, `planImport` (`data/squad_import.dart`), `showPastePlayersSheet` (`widgets/paste_players_sheet.dart`), `decodeTextFile` (`data/device_files.dart`); the CSV template is `teamsTemplateCsv` (same text as `site/teams-template.csv`, tested) |
@@ -736,6 +758,10 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `matchViews/{id}` are written only by the server (`cloud/api`); their
   field names are a storage and API format too. So are `awards/{id}`'s:
   the server writes what happened, the admin page the review fields.
+  `matchNotices/{id}` (`ownerUid`, `startedAt`) is written by the Functions
+  alone. The app writes the whole match document on every save, so a
+  server's mark on `matches/{id}` would be wiped: keep such marks in their
+  own collection.
 - **Version:** bump `version:` in `app/pubspec.yaml` and `data/app_info.dart`
   together (`test/app_info_test.dart` fails otherwise). The build number must
   rise with every Play upload.

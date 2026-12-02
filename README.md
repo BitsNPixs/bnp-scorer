@@ -321,6 +321,7 @@ uploaded under Firebase > Project settings > Cloud Messaging).
 brew install firebase-cli && firebase login     # once, as the project owner
 cd cloud/functions && npm ci && npx tsc --noEmit && npx vitest run
 cd ../.. && firebase deploy --only functions     # needs the Blaze plan
+firebase deploy --only firestore:indexes         # after firestore.indexes.json changes
 ```
 
 The first deploy (2026-11-26) turned on the Google Cloud services Functions
@@ -339,6 +340,16 @@ Mac user; run it in Terminal, not through an agent.
   first check when there is nothing new. A `result` in a tournament match
   also goes to both teams (kind `cup`), found through the cup's `matchIds`,
   leaving out phones that already heard it as followers.
+- `matchStarted` tells the players picked for a newly published match
+  "You're playing" and the rest of each published squad (with its captain)
+  that their team is playing (kind `team`); the result then reaches the same
+  people through `matchHighlight`. Rules in `src/playing.ts`: only a match
+  made in the last six hours and not over (`startDue`), once per match and
+  at most `startsPerDay` (20) a day per scorer (`claimStart`, kept in the
+  server-only `matchNotices/{matchId}`), never to a player who took the
+  match off their profile (`hiddenMatchIds` on `players/{id}`). A result is
+  heard once per phone across followers, players and cup teams
+  (`sendToAudiences` in `push.ts`).
 - `teamJoinRequest` tells a team's captain (kind `team`) when someone asks
   to join; `teamPlayersAdded` tells players who claimed their profile that
   they are in, when a published team gains them (never on a team's first

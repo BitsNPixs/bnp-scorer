@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   addedNotice,
   addedPlayerIds,
+  type ClaimedPlayer,
   type CupDoc,
   cupResultNotice,
   fixtureNotice,
@@ -12,6 +13,7 @@ import {
   movedFixtures,
   peopleOfFixture,
   type PeopleStore,
+  type TeamDoc,
 } from "../src/activity.js";
 import { type Device, type DeviceStore, type OutgoingMessage, type Sender, type SendResult, sendToUsers } from "../src/push.js";
 
@@ -37,6 +39,12 @@ class FakePeople implements PeopleStore {
   }
   async ownersOfTeams(ids: string[]): Promise<string[]> {
     return ids.flatMap((id) => (this.teams[id] ? [this.teams[id]] : []));
+  }
+  async claimedPlayers(ids: string[]): Promise<ClaimedPlayer[]> {
+    return ids.flatMap((id) => (this.players[id] ? [{ id, ownerUid: this.players[id] }] : []));
+  }
+  async teamsById(ids: string[]): Promise<TeamDoc[]> {
+    return ids.flatMap((id) => (this.teams[id] ? [{ id, ownerUid: this.teams[id] }] : []));
   }
 }
 

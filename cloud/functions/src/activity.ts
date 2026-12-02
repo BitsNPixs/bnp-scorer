@@ -32,11 +32,23 @@ export interface CupDoc {
   fixtures?: FixtureDoc[];
 }
 
+/** A player profile someone claimed with their number (`players/{id}`). */
+export interface ClaimedPlayer {
+  id: string;
+  ownerUid: string;
+  /** Matches the player took off their profile ("Not me"). */
+  hiddenMatchIds?: string[];
+}
+
 export interface PeopleStore {
   /** The accounts that claimed any of [playerIds] (`players/{id}.ownerUid`). */
   ownersOfPlayers(playerIds: string[]): Promise<string[]>;
   /** The owners of the published teams among [teamIds] (`teams/{id}.ownerUid`). */
   ownersOfTeams(teamIds: string[]): Promise<string[]>;
+  /** The claimed profiles among [playerIds]. */
+  claimedPlayers(playerIds: string[]): Promise<ClaimedPlayer[]>;
+  /** The published teams among [teamIds], each with its `id`. */
+  teamsById(teamIds: string[]): Promise<TeamDoc[]>;
 }
 
 /** A join request, to the team's captain; a tap opens the team. */

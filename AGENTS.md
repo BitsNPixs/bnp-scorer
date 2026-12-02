@@ -38,7 +38,10 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   (`data/team_repository.dart`), `CloudTeams.leave` / `leaves` /
   `dismissLeave`. 766 app, 70 Functions tests; rules and both Functions in
   the emulators (25 checks); real-font renders at 360 dp in both themes.
-  **Not deployed, not in a released build, not on a phone.**
+  **Deployed 2026-12-02 on the owner's word** (rules, indexes, twelve
+  Functions with the new `teamLeft`; the console's rules matched the repo's
+  before they were replaced) and pushed. **Not in a released build (needs
+  beta.12), not on a phone.**
 - **0.9.0-beta.11 (build 12) built 2026-12-02** on the Mac, upload-signed
   (same key as beta.10), with You're playing, Not me and Tell the team
   below; notes in `docs/releases/0.9.0-beta.11.md`. Installed the same day

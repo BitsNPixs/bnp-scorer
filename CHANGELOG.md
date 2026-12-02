@@ -25,10 +25,10 @@
 - Account deletion removes the account's leave records with its join
   requests.
 
-### To deploy (owner)
-- `firestore.rules` (the `leaves` records), `firebase deploy --only
-  firestore:indexes` (a collection-group index for account deletion), then
-  the Functions (new `teamLeft`). The app side needs a new build.
+### Deployed (2026-12-02)
+- `firestore.rules` (the `leaves` records), the indexes (a collection-group
+  index for account deletion) and the Functions, with the new `teamLeft`.
+  The app side needs a new build.
 
 ### Not yet checked
 - On a phone, and with real pushes. Tried in tests, real-font renders at

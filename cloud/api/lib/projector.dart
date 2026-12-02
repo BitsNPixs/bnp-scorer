@@ -84,7 +84,7 @@ class Projector {
       _log({'message': 'already newer', 'matchId': match.id});
       return Outcome.alreadyNewer;
     }
-    await _store.writeCopies(match.id, card: copies.card, view: copies.view, seen: seen);
+    await _store.writeCopies(match.id, card: copies.card, view: copies.view, lines: copies.lines, seen: seen);
     // After the copies, so a failure here (sent again by Eventarc) only
     // stores the same copies once more.
     await _awards?.sync(match.id, match.data, copies.state, sourceUpdateTime: match.updateTime);

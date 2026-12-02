@@ -2,7 +2,7 @@
 /// are never stored: replay the matches and call [computeStats] again.
 library;
 
-import 'hat_tricks.dart';
+import 'lines.dart';
 import 'models.dart';
 import 'state.dart';
 
@@ -223,87 +223,14 @@ enum MatchFormat {
 }
 
 /// Up to ten overs is T10, up to twenty is T20, anything longer is 20+.
-MatchFormat formatOf(MatchRules rules) => switch (rules.oversPerInnings) {
+MatchFormat formatOf(MatchRules rules) => formatOfOvers(rules.oversPerInnings);
+
+/// [formatOf] from the overs a side gets.
+MatchFormat formatOfOvers(int oversPerInnings) => switch (oversPerInnings) {
       <= 10 => MatchFormat.t10,
       <= 20 => MatchFormat.t20,
       _ => MatchFormat.long,
     };
-
-/// One player's part in one finished match: enough for recent form, a debut
-/// and a last match. [batting] and [bowling] are null when the player did not
-/// bat or bowl. Dates are not here: the match log carries none, so the app
-/// joins them by [matchId].
-class PlayerMatchLine {
-  const PlayerMatchLine({
-    required this.matchId,
-    required this.teamId,
-    required this.teamName,
-    required this.opponentId,
-    required this.opponentName,
-    required this.venue,
-    required this.format,
-    required this.outcome,
-    required this.batting,
-    required this.bowling,
-  });
-
-  final String matchId;
-  final String teamId;
-  final String teamName;
-  final String opponentId;
-  final String opponentName;
-  final String? venue;
-  final MatchFormat format;
-
-  /// The result from the player's side.
-  final MatchOutcome outcome;
-  final BatterScore? batting;
-  final BowlerFigures? bowling;
-}
-
-/// [playerId]'s line for every finished match they were picked in, in the
-/// order of [matches]. The same matches are left out as in [computeStats]:
-/// unfinished ones and Super Overs.
-List<PlayerMatchLine> playerMatchLines(String playerId, Iterable<MatchState> matches) {
-  final lines = <PlayerMatchLine>[];
-  for (final match in matches) {
-    final result = match.result;
-    if (!_countsForStats(match, result)) continue;
-    final setup = match.setup;
-    final Team own;
-    if (setup.teamA.hasPlayer(playerId)) {
-      own = setup.teamA;
-    } else if (setup.teamB.hasPlayer(playerId)) {
-      own = setup.teamB;
-    } else {
-      continue;
-    }
-    final other = own.id == setup.teamA.id ? setup.teamB : setup.teamA;
-    BatterScore? batting;
-    BowlerFigures? bowling;
-    for (final innings in match.innings) {
-      batting ??= innings.batters.where((b) => b.playerId == playerId).firstOrNull;
-      bowling ??= innings.bowlers.where((b) => b.playerId == playerId).firstOrNull;
-    }
-    lines.add(PlayerMatchLine(
-      matchId: setup.id,
-      teamId: own.id,
-      teamName: own.name,
-      opponentId: other.id,
-      opponentName: other.name,
-      venue: setup.venue,
-      format: formatOf(setup.rules),
-      outcome: _outcomeFor(own.id, result!),
-      batting: batting,
-      bowling: bowling,
-    ));
-  }
-  return lines;
-}
-
-/// Finished, with a result, and not a Super Over.
-bool _countsForStats(MatchState match, MatchResult? result) =>
-    match.isCompleted && result != null && !match.setup.rules.superOver;
 
 MatchOutcome _outcomeFor(String teamId, MatchResult result) => switch (result) {
       MatchResult(kind: ResultKind.noResult) => MatchOutcome.noResult,
@@ -432,41 +359,25 @@ class StatsBook {
 /// Super Overs, which decide a tie but are not part of the record. [entrants] are
 /// listed even if they have not played yet.
 StatsBook computeStats(Iterable<MatchState> matches, {Iterable<Team> entrants = const []}) {
-  final players = <String, _PlayerBuilder>{};
+  final players = <String, PlayerCareerBuilder>{};
   final teams = <String, _TeamBuilder>{
     for (final team in entrants) team.id: _TeamBuilder()..name = team.name,
   };
   var counted = 0;
 
   for (final match in matches) {
-    final result = match.result;
-    if (!_countsForStats(match, result)) continue;
-    result!;
+    final lines = matchLinesOf(match);
+    if (lines == null) continue;
+    final result = match.result!;
     counted++;
     final setup = match.setup;
 
     for (final team in [setup.teamA, setup.teamB]) {
       final record = teams.putIfAbsent(team.id, _TeamBuilder.new)..name = team.name;
       record.form.add(_outcomeFor(team.id, result));
-      for (final player in team.players) {
-        players.putIfAbsent(player.id, _PlayerBuilder.new)
-          ..matches += 1
-          ..name = player.name
-          ..teamId = team.id
-          ..teamName = team.name;
-      }
     }
-
-    matchPoints(match).forEach((id, points) => players[id]?.mvpPoints += points);
-    players[playerOfTheMatch(match)]?.playerOfMatchAwards += 1;
-    for (final hatTrick in hatTricksIn(match)) {
-      final player = players[hatTrick.playerId];
-      if (player == null) continue;
-      if (hatTrick.kind == HatTrickKind.sixes) {
-        player.hatTrickSixes++;
-      } else {
-        player.hatTrickWickets++;
-      }
+    for (final line in lines.players) {
+      players.putIfAbsent(line.playerId, PlayerCareerBuilder.new).add(line, lines.teamById(line.teamId).name);
     }
 
     for (final innings in match.innings) {
@@ -475,16 +386,6 @@ StatsBook computeStats(Iterable<MatchState> matches, {Iterable<Team> entrants = 
         final overs = _oversForRunRate(innings, batting, setup.rules);
         teams[innings.battingTeamId]!.addInningsBatted(innings.runs, overs);
         teams[innings.bowlingTeamId]!.addInningsBowled(innings.runs, overs);
-      }
-
-      for (final score in innings.batters) {
-        players[score.playerId]!.addInnings(score);
-        final dismissal = score.dismissal;
-        final fielder = players[dismissal?.fielderId];
-        if (dismissal != null && fielder != null) fielder.addDismissal(dismissal.type);
-      }
-      for (final figures in innings.bowlers) {
-        players[figures.playerId]!.addSpell(figures);
       }
     }
   }
@@ -507,124 +408,6 @@ double _oversForRunRate(InningsState innings, Team batting, MatchRules rules) {
   final allOut = innings.wickets >= rules.maxWicketsFor(batting.players.length);
   final balls = allOut ? innings.maxBalls : innings.legalBalls;
   return balls / innings.ballsPerOver;
-}
-
-class _PlayerBuilder {
-  int matches = 0;
-  String name = '';
-  String teamId = '';
-  String teamName = '';
-
-  int innings = 0;
-  int notOuts = 0;
-  int runs = 0;
-  int balls = 0;
-  int fours = 0;
-  int sixes = 0;
-  int fifties = 0;
-  int hundreds = 0;
-  int ducks = 0;
-  HighScore? high;
-
-  int spells = 0;
-  int legalBalls = 0;
-  int runsConceded = 0;
-  int wickets = 0;
-  int maidens = 0;
-  int dots = 0;
-  int wides = 0;
-  int noBalls = 0;
-  BestBowling? best;
-
-  int catches = 0;
-  int stumpings = 0;
-  int runOuts = 0;
-
-  int mvpPoints = 0;
-  int playerOfMatchAwards = 0;
-  int hatTrickSixes = 0;
-  int hatTrickWickets = 0;
-
-  void addInnings(BatterScore score) {
-    innings++;
-    if (!score.isOut) notOuts++;
-    runs += score.runs;
-    balls += score.balls;
-    fours += score.fours;
-    sixes += score.sixes;
-    if (score.runs >= 100) {
-      hundreds++;
-    } else if (score.runs >= 50) {
-      fifties++;
-    }
-    if (score.runs == 0 && score.isOut) ducks++;
-    final scored = HighScore(runs: score.runs, notOut: !score.isOut);
-    final top = high;
-    if (top == null || scored.beats(top)) high = scored;
-  }
-
-  void addSpell(BowlerFigures figures) {
-    spells++;
-    legalBalls += figures.legalBalls;
-    runsConceded += figures.runs;
-    wickets += figures.wickets;
-    maidens += figures.maidens;
-    dots += figures.dots;
-    wides += figures.wides;
-    noBalls += figures.noBalls;
-    final spell = BestBowling(wickets: figures.wickets, runs: figures.runs);
-    final top = best;
-    if (top == null || spell.beats(top)) best = spell;
-  }
-
-  void addDismissal(DismissalType type) {
-    switch (type) {
-      case DismissalType.caught:
-        catches++;
-      case DismissalType.stumped:
-        stumpings++;
-      case DismissalType.runOut:
-        runOuts++;
-      default:
-        break;
-    }
-  }
-
-  PlayerStats build(String id) => PlayerStats(
-        playerId: id,
-        name: name,
-        teamId: teamId,
-        teamName: teamName,
-        matches: matches,
-        batting: BattingStats(
-          innings: innings,
-          notOuts: notOuts,
-          runs: runs,
-          balls: balls,
-          fours: fours,
-          sixes: sixes,
-          fifties: fifties,
-          hundreds: hundreds,
-          ducks: ducks,
-          high: high,
-        ),
-        bowling: BowlingStats(
-          innings: spells,
-          legalBalls: legalBalls,
-          runs: runsConceded,
-          wickets: wickets,
-          maidens: maidens,
-          dots: dots,
-          wides: wides,
-          noBalls: noBalls,
-          best: best,
-        ),
-        fielding: FieldingStats(catches: catches, stumpings: stumpings, runOuts: runOuts),
-        mvpPoints: mvpPoints,
-        playerOfMatchAwards: playerOfMatchAwards,
-        hatTrickSixes: hatTrickSixes,
-        hatTrickWickets: hatTrickWickets,
-      );
 }
 
 class _TeamBuilder {

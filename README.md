@@ -388,9 +388,13 @@ Mac user; run it in Terminal, not through an agent.
 
 `cloud/api` is a Dart server on Cloud Run (asia-south1). Firestore calls it
 whenever a match is saved; it replays the match with `cricket_engine` and
-stores two ready-to-read copies, `matchCards/{id}` for lists and
-`matchViews/{id}` for a match page (shapes: docs/ARCHITECTURE.md "Match
-views"). The website and the API read those, never the balls.
+stores ready-to-read copies: `matchCards/{id}` for lists,
+`matchViews/{id}` for a match page and, once the match is finished,
+`matchLines/{id}`, each player's line in it, which the app adds up into
+careers (shapes: docs/ARCHITECTURE.md "Match views"). The website and the
+API read the first two, never the balls. After a deploy that adds or
+changes a copy, `sh cloud/api/rebuild.sh` stores it for every match
+already published.
 
 ```sh
 cd cloud/api && dart pub get && dart analyze && dart test

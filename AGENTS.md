@@ -23,6 +23,30 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Careers read the server's stored lines (2026-12-02); website stage 5,
+  second half.** Agreed with the owner (one record per finished match; the
+  latest 100 first, the rest on "Load older matches"; team stats later).
+  Engine `MatchLines`, `PlayerLine`, `matchLinesOf`, `careerOf`,
+  `playerLinesIn`, `PlayerCareerBuilder` (`lines.dart`), with `computeStats`
+  adding up the same lines; `matchLines`, `matchLinesJson`,
+  `parseMatchLines` (`packages/match_view`); the projector writes
+  `matchLines/{id}` with the card and view and removes it when a match no
+  longer counts; rules (read only) and an index (`playerIds`, `createdAt`).
+  App: `CloudMatches.linesOf` / `cardsOf` / `cardsById` (`byPlayer` is
+  gone), `playerLinesProvider` with `PlayerLinesNotifier.loadOlder`,
+  `playerCareerProvider` (now an `AsyncValue`, not a future),
+  `playerMatchCardsProvider`, `hiddenMatchCardsProvider` (replaces
+  `hiddenCareerProvider`), the "Showing the latest 100 matches" panel on
+  the profile. 235 engine, 23 match view, 63 API, 783 app tests; a career
+  from stored lines equals one from replayed matches for every demo
+  player; store, paged query and rules in the Firestore emulator (11
+  checks); the panel seen in real-font renders at 360 dp in both themes;
+  debug build passes. Measured on the demo: 3.7 KB of lines against 26 KB
+  for a ten-over match. **Not deployed, not in a build, not on a phone.
+  Order to go live: `sh cloud/api/deploy.sh` and `sh cloud/api/rebuild.sh`
+  (the owner runs both), then rules and indexes, then a build; a phone on
+  this build before that shows only its own matches on a profile.** Left:
+  team, ground, scorer and umpire pages still download whole matches.
 - **Everyone's matches read the server's cards (2026-12-02), piece 3 of
   three; website stage 5, first half.** `CloudMatches.recentCards`,
   `PublishedCard`, `parsePublishedCard` (`data/cloud_matches.dart`);
@@ -36,7 +60,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   match only once the server has stored its card (seconds after a save),
   and nothing new if the projector is down. **Careers are not done:** they
   need per-player lines stored by the server, a format to agree with the
-  owner first.
+  owner first (done the same day, above).
 - **A match set for later tells both squads (2026-12-02), piece 2 of
   three.** Function `scheduleWritten` on `schedules/{id}`
   (`scheduleChange`, `peopleOfSchedule`, `scheduleNotice`,
@@ -696,6 +720,10 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   match (`liveMatchProvider(matchId)`). Notifier actions return
   `String?` (null = OK, else the error message to show).
 - **Stats are derived too:** add a number to `stats.dart`, never store one.
+  A number that belongs in a career is added to `PlayerLine` and
+  `PlayerCareerBuilder` (`lines.dart`), and to `matchLinesJson` /
+  `parseMatchLines` as an optional field, so careers from stored lines
+  carry it; old stored lines gain it at the next `rebuild.sh`.
 - **Navigation:** plain `Navigator` (31 screens, with `OrganisersScreen`, `OrganiserPageScreen`, `PlacesScreen`, `PlacePageScreen`, `PlaceEditScreen`, `PeopleScreen`, `PersonPageScreen`, `PersonEditScreen`, `GroundsScreen`, `GroundEditScreen`, `GroundPageScreen`, `SettingsScreen`, `AlertsScreen`, `AccountScreen`, `PickTeamScreen`, `PlayingXiScreen`, `WatchMatchScreen`,
   `WatchTournamentScreen` and `TournamentDetailsScreen`). `HomeScreen` is the shell:
   a bottom bar over four tabs (Matches, Tournaments, Stats, Teams) kept in an
@@ -757,7 +785,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | App version | `appVersion`, `appBuild`, `appVersionLabel` (`data/app_info.dart`) |
 | Stat lists and number grids | `LeaderRow`, `StatGrid`, `StatsEmpty` (`widgets/stat_widgets.dart`) |
 | Label and value rows, numbers by row and column | `KeyValueTable`, `StatsTable` (keys `stat:<row>:<column>` for tests) (`widgets/stat_widgets.dart`) |
-| A player's profile and career | `openPlayer`, `PlayerProfileScreen`, `careerColumns`, `matchesIn` (`screens/player_profile_screen.dart`), `playerCareerProvider`; engine `playerMatchLines`, `formatOf` |
+| A player's profile and career | `openPlayer`, `PlayerProfileScreen`, `careerColumns`, `matchesIn` (`screens/player_profile_screen.dart`), `playerCareerProvider`, `playerLinesProvider` (`PlayerLinesNotifier.loadOlder`, `pageSize`), `CareerLine`, `PlayerCareer`, `playerMatchCardsProvider`, `hiddenMatchCardsProvider`, `PlayerMatchCard`; engine `playerMatchLines`, `playerLinesIn`, `careerOf`, `formatOf` |
+| Each player's line in a finished match: build, store, read, add up | engine `MatchLines`, `PlayerLine`, `BattingLine`, `BowlingLine`, `HatTrickLine`, `matchLinesOf`, `PlayerCareerBuilder` (`lines.dart`); `matchLines`, `matchLinesJson`, `parseMatchLines`, `matchLinesVersion` (`packages/match_view`); server `MatchCopies.lines`, `linesCollection` (`cloud/api/lib`); app `PublishedLines`, `LinesPage`, `parsePublishedLines`, `CloudMatches.linesOf`, `cardsOf`, `cardsById` (`data/cloud_matches.dart`); `serverLinesOf` in tests |
 | Players by mobile number, numbers | `PlayerDirectory`, `PlayerProfile` (`data/player_directory.dart`), `playerDirectoryProvider`, `playerProfileProvider`; `normalizePhone`, `maskPhone`, `phoneHash` (`data/phone_numbers.dart`); `FakePlayerDirectory` in tests |
 | Add a player by mobile number, same-name check | `showAddByNumberSheet`, `confirmSamePlayer`, `signInToAddByNumber` (`widgets/add_by_number_sheet.dart`); `mergeIntoSquad(..., sameAs:)` |
 | A player edits their own profile | `showEditProfileSheet` (`widgets/edit_profile_sheet.dart`), `PlayerDirectory.saveDetails`, `BattingStyle`, `BowlingArm`, `BowlingType` |
@@ -794,7 +823,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
 | Hand a live match to another scorer | `MatchHandovers`, `FirestoreMatchHandovers`, `Handover`, `HandoverException`, `newHandoverCode`, `normalizeHandoverCode`, `handoverCodeText`, `handoverFor` (`data/match_handover.dart`); `MatchRecord.handedOverTo`, `handedOver`; `matchHandoversProvider`, `handoverMirrorProvider`, `sameEvents`; `showHandOverSheet`, `showTakeOverSheet`, `handoverMatchLine`, `handoverMessage` (`widgets/handover_sheets.dart`); `FakeMatchHandovers`, `FakeCloudMatches.setOwner` in tests |
-| You're playing: tell a match's players and squads (and both squads of a match set for later: `scheduleChange`, `peopleOfSchedule`, `scheduleNotice`, `scheduleNoticeKey`, `CloudCups.schedule`), the card on Matches, Not me, Tell the team | Functions `startDue`, `claimStart`, `NoticeLog`, `peopleOfMatch`, `startAudiences`, `resultAudience`, `playingNotice`, `teamPlayingNotice`, `startsPerDay`, `startWindowMs` (`cloud/functions/src/playing.ts`), `Audience`, `sendToAudiences` (`push.ts`), `PeopleStore.claimedPlayers` / `teamsById`, `firestoreNotices`; app `PlayingNowStrip`, `NotMeButton`, `showNotMeSheet`, `setMatchHidden`, `HiddenMatches`, `sideOf` (`widgets/playing_now.dart`), `inningsOf` (`widgets/match_card.dart`), `showTellTeamSheet` (`widgets/tell_team_sheet.dart`), `matchStartingText` (`ui/format.dart`); `PlayerProfile.hiddenMatchIds` / `withHidden`, `PlayerDirectory.setHiddenMatches`, `CloudMatches.unfinishedOf`; `myLiveProfileProvider`, `myUnfinishedMatchesProvider`, `hiddenMatchIdsProvider`, `hiddenCareerProvider` |
+| You're playing: tell a match's players and squads (and both squads of a match set for later: `scheduleChange`, `peopleOfSchedule`, `scheduleNotice`, `scheduleNoticeKey`, `CloudCups.schedule`), the card on Matches, Not me, Tell the team | Functions `startDue`, `claimStart`, `NoticeLog`, `peopleOfMatch`, `startAudiences`, `resultAudience`, `playingNotice`, `teamPlayingNotice`, `startsPerDay`, `startWindowMs` (`cloud/functions/src/playing.ts`), `Audience`, `sendToAudiences` (`push.ts`), `PeopleStore.claimedPlayers` / `teamsById`, `firestoreNotices`; app `PlayingNowStrip`, `NotMeButton`, `showNotMeSheet`, `setMatchHidden`, `HiddenMatches`, `sideOf` (`widgets/playing_now.dart`), `inningsOf` (`widgets/match_card.dart`), `showTellTeamSheet` (`widgets/tell_team_sheet.dart`), `matchStartingText` (`ui/format.dart`); `PlayerProfile.hiddenMatchIds` / `withHidden`, `PlayerDirectory.setHiddenMatches`, `CloudMatches.unfinishedOf`; `myLiveProfileProvider`, `myUnfinishedMatchesProvider`, `hiddenMatchIdsProvider`, `hiddenMatchCardsProvider` |
 | Leave a team: the player's way out, the server's correction, the captain's phone catching up | `leaveTeam`, `leftText` (`widgets/leave_team_sheet.dart`); `CloudTeams.leave`, `leaves`, `dismissLeave`, `TeamLeave`, `minTeamPlayers` (`data/cloud_teams.dart`); `TeamSharing.applyLeaves`, `leftNotes`, `clearLeftNotes` (`data/syncing_teams.dart`); `withoutPlayers` (`data/team_repository.dart`); `teamLeavesSyncProvider`, `leftTeamsProvider`, `playerTeamsProvider`; Functions `teamLeft`, `withoutLeavers`, `leftNotice` (`cloud/functions/src/activity.ts`, `index.ts`); `FakeCloudTeams.left` in tests |
 | Pavilion organisers, from published cups | `Organiser`, `organisersOf`, `searchOrganisers`, `newestCupsFirst`, `activeOf`, `deletedOwnerUid` (`data/pavilion_organisers.dart`); `CloudCups.tournamentsBy`; `organisersProvider`, `organiserCupsProvider`; `OrganisersScreen`, `OrganiserCard`, `OrganiserPageScreen`, `openOrganiser`, `organiserTowns`, `latestCupText` (`screens/organisers_screen.dart`); `HeaderTile` (`screens/person_page_screen.dart`) |
 | A cup's logo, town and ball: show, edit, word | `CupLogo`, `CupLookFields` (`widgets/cup_details.dart`); `cupFacts`, `cupDates` (`ui/format.dart`); engine `BallType`, `Tournament.city` / `logoUrl` / `ballType` / `dateRange` / `withLook` |
@@ -836,7 +865,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   storage format: never rename them. Rule changes go in `firestore.rules` and
   are pasted into the console by the owner. `matchCards/{id}` and
   `matchViews/{id}` are written only by the server (`cloud/api`); their
-  field names are a storage and API format too. So are `awards/{id}`'s:
+  field names are a storage and API format too, and so are
+  `matchLines/{id}`'s (each player's line in a finished match, read by the
+  app for careers). So are `awards/{id}`'s:
   the server writes what happened, the admin page the review fields.
   `matchNotices/{id}` (`ownerUid`, `startedAt`) is written by the Functions
   alone. The app writes the whole match document on every save, so a

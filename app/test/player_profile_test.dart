@@ -429,11 +429,19 @@ void main() {
   });
 
   group('career tables', () {
-    CareerMatch match(String id, int overs, DateTime at) {
-      final record = sampleRecord(id: id, overs: overs);
-      final dated = MatchRecord(setup: record.setup, events: record.events, createdAt: at, updatedAt: at);
-      return (record: dated, state: ScoringEngine.replay(dated.setup, dated.events), onPhone: true);
-    }
+    CareerLine match(String id, int overs, DateTime at) => (
+          lines: MatchLines(
+            matchId: id,
+            teams: const [(id: 'a', name: 'Lions', logoUrl: null), (id: 'b', name: 'Tigers', logoUrl: null)],
+            oversPerInnings: overs,
+            ballsPerOver: 6,
+            resultKind: ResultKind.runs,
+            winnerTeamId: 'a',
+            players: const [],
+          ),
+          createdAt: at,
+          onPhone: true,
+        );
 
     test('one format gives only the All column', () {
       final played = [match('a', 10, _now), match('b', 6, _now)];
@@ -444,8 +452,8 @@ void main() {
       final played = [match('a', 10, _now), match('b', 20, _now), match('c', 8, _now)];
       final columns = careerColumns(played, played);
       expect(columns.map((c) => c.$1), ['All', 'T10', 'T20']);
-      expect(columns[1].$2.map((m) => m.record.id), ['a', 'c']);
-      expect(columns[2].$2.map((m) => m.record.id), ['b']);
+      expect(columns[1].$2.map((m) => m.lines.matchId), ['a', 'c']);
+      expect(columns[2].$2.map((m) => m.lines.matchId), ['b']);
     });
 
     test('periods pick this year or the latest ten', () {
@@ -455,8 +463,8 @@ void main() {
       ];
       final now = DateTime(2026, 11, 6);
       expect(matchesIn(played, CareerPeriod.career, now), hasLength(12));
-      expect(matchesIn(played, CareerPeriod.thisYear, now).map((m) => m.record.id), isNot(contains('old')));
-      expect(matchesIn(played, CareerPeriod.lastTen, now).map((m) => m.record.id).first, 'm1');
+      expect(matchesIn(played, CareerPeriod.thisYear, now).map((m) => m.lines.matchId), isNot(contains('old')));
+      expect(matchesIn(played, CareerPeriod.lastTen, now).map((m) => m.lines.matchId).first, 'm1');
       expect(matchesIn(played.take(3).toList(), CareerPeriod.lastTen, now), hasLength(3));
     });
   });

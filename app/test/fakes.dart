@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cricket_engine/cricket_engine.dart';
-import 'package:match_view/match_view.dart' show matchCard;
+import 'package:match_view/match_view.dart' show matchCard, matchLines;
 import 'package:bnp_scorer/data/accounts.dart';
 import 'package:bnp_scorer/data/app_links.dart';
 import 'package:bnp_scorer/data/cloud_cups.dart';
@@ -164,6 +165,23 @@ PublishedCard? serverCardOf(PublishedMatch match) {
   });
 }
 
+/// The lines the server stores for [match] once it is finished (`copiesOf`
+/// in `cloud/api`): the shared `matchLines` of its replayed state, through
+/// JSON as storage would take them. Null while it does not count for stats.
+PublishedLines? serverLinesOf(PublishedMatch match) {
+  final record = match.record;
+  final Json? lines;
+  try {
+    lines = matchLines(ScoringEngine.replay(record.setup, record.events));
+  } on Object {
+    return null;
+  }
+  if (lines == null) return null;
+  return parsePublishedLines(
+    jsonDecode(jsonEncode({...lines, 'createdAt': record.createdAt.toUtc().toIso8601String()})) as Json,
+  );
+}
+
 /// Sign-in without Google. [nextSignIn] is who the next sign-in returns; null
 /// acts as the scorer cancelling.
 class FakeAccounts implements Accounts {
@@ -290,7 +308,7 @@ class FakeCloudMatches implements CloudMatches {
   /// When true, every write fails, as with no connection and no queue.
   bool failWrites = false;
 
-  /// When true, [byPlayer] fails, as when the cloud cannot be reached.
+  /// When true, reads fail, as when the cloud cannot be reached.
   bool failReads = false;
 
   /// Documents this app cannot read, by match id: [watch] reports an error.
@@ -367,13 +385,44 @@ class FakeCloudMatches implements CloudMatches {
     }
   }
 
+  /// How many times [linesOf] was asked, a page each.
+  var linesReads = 0;
+
   @override
-  Future<List<PublishedMatch>> byPlayer(String playerId, {int limit = 100}) async {
+  Future<LinesPage> linesOf(String playerId, {int limit = 100, String? after}) async {
+    if (failReads) throw StateError('No connection');
+    linesReads++;
+    String at(MatchRecord r) => r.createdAt.toUtc().toIso8601String();
+    final newest = [
+      for (final record in published.values)
+        if (matchPlayerIds(record.setup).contains(playerId) && serverLinesOf(_published(record.id)) != null) record,
+    ]..sort((a, b) => at(b).compareTo(at(a)));
+    final rest = [
+      for (final record in newest)
+        if (after == null || at(record).compareTo(after) < 0) record,
+    ];
+    final page = rest.take(limit).toList();
+    return (
+      matches: [for (final record in page) serverLinesOf(_published(record.id))!],
+      next: rest.length > limit ? at(page.last) : null,
+    );
+  }
+
+  @override
+  Future<List<PublishedCard>> cardsOf(String playerId, {int limit = 100}) async {
+    if (failReads) throw StateError('No connection');
+    final newest = published.values.where((r) => matchPlayerIds(r.setup).contains(playerId)).toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return [for (final r in newest.take(limit)) ?serverCardOf(_published(r.id))];
+  }
+
+  @override
+  Future<List<PublishedCard>> cardsById(Iterable<String> ids) async {
     if (failReads) throw StateError('No connection');
     return [
-      for (final record in published.values)
-        if (matchPlayerIds(record.setup).contains(playerId)) _published(record.id),
-    ].take(limit).toList();
+      for (final id in ids.toSet())
+        if (published.containsKey(id)) ?serverCardOf(_published(id)),
+    ];
   }
 
   @override

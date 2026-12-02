@@ -677,8 +677,77 @@ void main() {
       expect(_player(book, 'a1').batting.runs, 10);
       expect(_player(book, 'a1').matches, 1);
     });
+
+    test('everyone picked has a line: batting, bowling, fielding, points and the match around them', () {
+      final lines = matchLinesOf(second)!;
+      expect(lines.matchId, 'm2');
+      expect(lines.teams.map((t) => t.name), ['Team A', 'Team B']);
+      expect([lines.oversPerInnings, lines.ballsPerOver, lines.format], [20, 6, MatchFormat.t20]);
+      expect([lines.resultKind, lines.winnerTeamId], [second.result!.kind, second.result!.winnerTeamId]);
+      expect(lines.players.map((p) => p.playerId), ['a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'b4']);
+      final a1 = lines.lineOf('a1')!;
+      expect([a1.batting!.runs, a1.batting!.balls, a1.batting!.fours, a1.batting!.sixes, a1.batting!.isOut],
+          [10, 3, 1, 1, true]);
+      expect([a1.bowling!.legalBalls, a1.bowling!.runs, a1.bowling!.wickets], [6, 2, 1]);
+      expect(a1.mvpPoints, matchPoints(second)['a1']);
+      expect(lines.players.where((p) => p.playerOfTheMatch).map((p) => p.playerId), [?playerOfTheMatch(second)]);
+      final b2 = lines.lineOf('b2')!;
+      expect([b2.catches, b2.stumpings, b2.runOuts], [1, 0, 0]);
+      expect(lines.lineOf('a4')!.batting, isNull);
+      expect(lines.lineOf('zz'), isNull);
+      expect(lines.outcomeFor('a'), MatchOutcome.won);
+      expect(lines.outcomeFor('b'), MatchOutcome.lost);
+    });
+
+    test('a match that does not count has no lines', () {
+      final live = _Match(_setup(id: 'live'))
+        ..openers('a1', 'a2')
+        ..bowler('b1')
+        ..balls([6]);
+      expect(matchLinesOf(live.state), isNull);
+      expect(matchLinesOf(_playAWin(_Match(_setup(id: 'so', superOver: true)), 'a', 'b').state), isNull);
+    });
+
+    test('a career added up from lines is the one computeStats gives, for every player', () {
+      final matches = [first, second];
+      final lines = [for (final m in matches) matchLinesOf(m)!];
+      final book = computeStats(matches);
+      expect(book.players, isNotEmpty);
+      for (final want in book.players) {
+        final got = careerOf(want.playerId, lines)!;
+        expect(_numbers(got), _numbers(want), reason: want.playerId);
+      }
+      expect(careerOf('zz', lines), isNull);
+      expect(careerOf('a1', const []), isNull);
+      // A part of the matches adds up on its own, as a period or a format does.
+      expect(careerOf('a1', [lines.last])!.batting.runs, 10);
+      expect(careerOf('a1', [lines.last])!.matches, 1);
+    });
+
+    test('hat-tricks are on the line of who made them', () {
+      final m = _Match(_setup(id: 'hat', size: 4))
+        ..openers('a1', 'a2')
+        ..bowler('b1')
+        ..balls([6, 6, 6]);
+      final lines = matchLinesOf(_finished(m))!;
+      final a1 = lines.lineOf('a1')!;
+      expect(a1.hatTricks.map((h) => (h.kind, h.inningsNumber, h.overNumber)), [(HatTrickKind.sixes, 1, 1)]);
+      expect(lines.lineOf('a2')!.hatTricks, isEmpty);
+      expect(careerOf('a1', [lines])!.hatTrickSixes, 1);
+    });
   });
 }
+
+/// Every number of a career, to compare two ways of counting it.
+List<Object?> _numbers(PlayerStats s) => [
+      s.name, s.teamId, s.teamName, s.matches,
+      s.batting.innings, s.batting.notOuts, s.batting.runs, s.batting.balls, s.batting.fours, s.batting.sixes,
+      s.batting.fifties, s.batting.hundreds, s.batting.ducks, s.batting.high?.runs, s.batting.high?.notOut,
+      s.bowling.innings, s.bowling.legalBalls, s.bowling.runs, s.bowling.wickets, s.bowling.maidens, s.bowling.dots,
+      s.bowling.wides, s.bowling.noBalls, s.bowling.best?.wickets, s.bowling.best?.runs,
+      s.fielding.catches, s.fielding.stumpings, s.fielding.runOuts,
+      s.mvpPoints, s.playerOfMatchAwards, s.hatTrickSixes, s.hatTrickWickets,
+    ];
 
 /// Closes the current innings and a second one, so [m] counts as finished.
 MatchState _finished(_Match m) {

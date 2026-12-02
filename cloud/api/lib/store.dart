@@ -40,9 +40,17 @@ abstract interface class MatchStore {
   /// Null when the match has no copy yet.
   Future<CopyState?> readCopy(String id);
 
-  /// Writes both copies together. Throws [CopyChanged] when the copy is no
-  /// longer as [seen] (null: there was none).
-  Future<void> writeCopies(String id, {required Json card, required Json view, required CopyState? seen});
+  /// Writes the copies together: the card, the view and the players'
+  /// [lines], which are removed when null (a match no longer finished after
+  /// an undo). Throws [CopyChanged] when the copy is no longer as [seen]
+  /// (null: there was none).
+  Future<void> writeCopies(
+    String id, {
+    required Json card,
+    required Json view,
+    required Json? lines,
+    required CopyState? seen,
+  });
 
   Future<void> deleteCopies(String id);
 
@@ -54,6 +62,10 @@ abstract interface class MatchStore {
 /// website, the API and later the app read: never rename them.
 const cardsCollection = 'matchCards';
 const viewsCollection = 'matchViews';
+
+/// Each player's line in a finished match, for careers (`matchLines` in
+/// `packages/match_view`). Read by the app.
+const linesCollection = 'matchLines';
 
 class FirestoreMatchStore implements MatchStore {
   FirestoreMatchStore(FirestoreApi api, String project)
@@ -94,9 +106,18 @@ class FirestoreMatchStore implements MatchStore {
   }
 
   @override
-  Future<void> writeCopies(String id, {required Json card, required Json view, required CopyState? seen}) async {
+  Future<void> writeCopies(
+    String id, {
+    required Json card,
+    required Json view,
+    required Json? lines,
+    required CopyState? seen,
+  }) async {
     final request = CommitRequest(writes: [
       Write(update: Document(name: '$_root/$cardsCollection/$id', fields: typedFields(card))),
+      lines == null
+          ? Write(delete: '$_root/$linesCollection/$id')
+          : Write(update: Document(name: '$_root/$linesCollection/$id', fields: typedFields(lines))),
       Write(
         update: Document(name: '$_root/$viewsCollection/$id', fields: typedFields(view)),
         currentDocument: seen == null ? Precondition(exists: false) : Precondition(updateTime: seen.updateTime),
@@ -116,6 +137,7 @@ class FirestoreMatchStore implements MatchStore {
         CommitRequest(writes: [
           Write(delete: '$_root/$cardsCollection/$id'),
           Write(delete: '$_root/$viewsCollection/$id'),
+          Write(delete: '$_root/$linesCollection/$id'),
         ]),
         _database,
       );

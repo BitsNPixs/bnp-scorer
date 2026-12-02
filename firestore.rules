@@ -499,6 +499,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Each player's line in a finished match, for careers: written by the
+    // server with the copies above, read by everyone as the match is.
+    match /matchLines/{matchId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Hat-trick awards (docs/ROADMAP.md "Hat-trick rewards"): the server
     // (cloud/api) writes what happened, the reviewAward Function the review.
     // Admins (the `admin` custom claim, cloud/functions/scripts/admin.mjs)

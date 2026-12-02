@@ -217,15 +217,6 @@ void main() {
     test('lists everyone picked, both sides', () {
       expect(matchPlayerIds(sampleRecord().setup), ['a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'b4']);
     });
-
-    test('byPlayer finds the published matches a player was in', () async {
-      final cloud = FakeCloudMatches();
-      await cloud.publish(_published('m1', 'u1'), _asha);
-      await cloud.publish(_published('m2', 'u1'), _asha);
-      expect((await cloud.byPlayer('b3')).map((m) => m.record.id), unorderedEquals(['m1', 'm2']));
-      expect(await cloud.byPlayer('zz'), isEmpty);
-      expect(await cloud.byPlayer('b3', limit: 1), hasLength(1));
-    });
   });
 
   group('sending published matches again for playerIds', () {

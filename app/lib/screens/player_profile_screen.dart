@@ -34,11 +34,11 @@ enum CareerPeriod {
 }
 
 /// The matches of [played] (oldest first) that [period] covers.
-List<CareerMatch> matchesIn(List<CareerMatch> played, CareerPeriod period, DateTime now) => switch (period) {
+List<CareerLine> matchesIn(List<CareerLine> played, CareerPeriod period, DateTime now) => switch (period) {
   CareerPeriod.career => played,
   CareerPeriod.thisYear => [
     for (final m in played)
-      if (m.record.createdAt.toLocal().year == now.year) m,
+      if (m.createdAt.toLocal().year == now.year) m,
   ],
   CareerPeriod.lastTen => played.length <= 10 ? played : played.sublist(played.length - 10),
 };
@@ -46,8 +46,8 @@ List<CareerMatch> matchesIn(List<CareerMatch> played, CareerPeriod period, DateT
 /// The columns of a career table: every match, then one column per format,
 /// but only when the player has played more than one format (otherwise the
 /// format column would repeat the first).
-List<(String label, List<CareerMatch> matches)> careerColumns(List<CareerMatch> played, List<CareerMatch> inPeriod) {
-  final formats = {for (final m in played) formatOf(m.state.setup.rules)};
+List<(String label, List<CareerLine> matches)> careerColumns(List<CareerLine> played, List<CareerLine> inPeriod) {
+  final formats = {for (final m in played) m.lines.format};
   return [
     ('All', inPeriod),
     if (formats.length > 1)
@@ -57,14 +57,15 @@ List<(String label, List<CareerMatch> matches)> careerColumns(List<CareerMatch> 
             format.label,
             [
               for (final m in inPeriod)
-                if (formatOf(m.state.setup.rules) == format) m,
+                if (m.lines.format == format) m,
             ],
           ),
   ];
 }
 
 /// Opens a player's profile: their career from every match on this phone and,
-/// in cloud builds, everyone's published matches they were picked in.
+/// in cloud builds, everyone's published matches they were picked in (the
+/// latest first; older ones are brought when asked for).
 void openPlayer(BuildContext context, String playerId) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlayerProfileScreen(playerId: playerId)));
 
@@ -180,7 +181,14 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
               ],
               body: TabBarView(
                 children: [
-                  _InfoTab(view: view, name: name, profile: profile, cloudMissed: career.cloudMissed, mine: mine),
+                  _InfoTab(
+                    view: view,
+                    name: name,
+                    profile: profile,
+                    cloudMissed: career.cloudMissed,
+                    hasOlder: career.hasOlder,
+                    mine: mine,
+                  ),
                   _TableTab(
                     view: view,
                     period: _period,
@@ -204,58 +212,54 @@ class _PlayerProfileScreenState extends ConsumerState<PlayerProfileScreen> {
   }
 }
 
-/// A player's matches worked out once for every tab.
+/// A player's finished matches worked out once for every tab.
 class _CareerView {
-  _CareerView(this.playerId, this.matches) {
-    final byId = {for (final m in matches) m.record.id: m};
-    lines = playerMatchLines(playerId, matches.map((m) => m.state));
-    played = [for (final line in lines) byId[line.matchId]!];
+  _CareerView(this.playerId, List<CareerLine> matches) {
+    played = [
+      for (final m in matches)
+        if (m.lines.lineOf(playerId) != null) m,
+    ];
+    lines = playerLinesIn(playerId, played.map((m) => m.lines));
     stats = statsOf(played);
   }
 
   final String playerId;
 
-  /// Every match the player is in, oldest first, finished or not.
-  final List<CareerMatch> matches;
+  /// The finished matches the player was picked in, oldest first.
+  late final List<CareerLine> played;
 
-  /// One line per finished match, oldest first, matching [played].
+  /// One line per match of [played], in the same order.
   late final List<PlayerMatchLine> lines;
-  late final List<CareerMatch> played;
   late final PlayerStats? stats;
 
   bool get isEmpty => played.isEmpty;
 
-  PlayerStats? statsOf(Iterable<CareerMatch> some) =>
-      computeStats(some.map((m) => m.state)).players.where((p) => p.playerId == playerId).firstOrNull;
+  PlayerStats? statsOf(Iterable<CareerLine> some) => careerOf(playerId, some.map((m) => m.lines));
 
-  CareerMatch matchOf(PlayerMatchLine line) => played[lines.indexOf(line)];
+  CareerLine matchOf(PlayerMatchLine line) => played[lines.indexOf(line)];
 
   /// The player's hat-tricks in finished matches, newest first, each with
   /// its match line. The same matches as [stats] counts.
-  late final List<(PlayerMatchLine, HatTrick)> hatTricks = [
+  late final List<(PlayerMatchLine, HatTrickLine)> hatTricks = [
     for (final line in lines.reversed)
-      for (final h in hatTricksIn(matchOf(line).state).reversed)
-        if (h.playerId == playerId) (line, h),
+      for (final h in line.line.hatTricks.reversed) (line, h),
   ];
 
   /// The role set in the player's latest match.
-  PlayerRole? get role {
-    if (lines.isEmpty) return null;
-    final line = lines.last;
-    final team = matchOf(line).state.setup.teamById(line.teamId);
-    return team.players.firstWhere((p) => p.id == playerId).role;
-  }
+  PlayerRole? get role => lines.lastOrNull?.line.role;
 }
 
-Future<void> _openMatch(BuildContext context, WidgetRef ref, CareerMatch match) async {
+Future<void> _openMatch(BuildContext context, WidgetRef ref, {required String id, required bool onPhone}) async {
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          match.onPhone ? ScoringScreen(matchId: match.record.id) : WatchMatchScreen(matchId: match.record.id),
+      builder: (_) => onPhone ? ScoringScreen(matchId: id) : WatchMatchScreen(matchId: id),
     ),
   );
-  if (context.mounted && match.onPhone) ref.invalidate(matchListProvider);
+  if (context.mounted && onPhone) ref.invalidate(matchListProvider);
 }
+
+Future<void> _openLine(BuildContext context, WidgetRef ref, CareerLine match) =>
+    _openMatch(context, ref, id: match.lines.matchId, onPhone: match.onPhone);
 
 const _tabsHeight = 46.0;
 
@@ -471,7 +475,7 @@ class _HatTrickList extends ConsumerWidget {
           for (final (line, h) in view.hatTricks)
             InkWell(
               key: ValueKey('hat-trick:${line.matchId}:${h.inningsNumber}:${h.overNumber}:${h.kind.name}'),
-              onTap: () => _openMatch(context, ref, view.matchOf(line)),
+              onTap: () => _openLine(context, ref, view.matchOf(line)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 child: Row(
@@ -508,7 +512,7 @@ class _HatTrickList extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      shortDate(view.matchOf(line).record.createdAt.toLocal()),
+                      shortDate(view.matchOf(line).createdAt.toLocal()),
                       style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                     Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
@@ -529,8 +533,12 @@ class _InfoTab extends ConsumerWidget {
     required this.name,
     required this.profile,
     required this.cloudMissed,
+    this.hasOlder = false,
     this.mine = false,
   });
+
+  /// The cloud holds earlier matches not brought yet.
+  final bool hasOlder;
 
   /// The signed-in player owns this profile: their wins to claim show.
   final bool mine;
@@ -566,6 +574,10 @@ class _InfoTab extends ConsumerWidget {
             background: AppColors.four,
             foreground: AppColors.night,
           ),
+          const SizedBox(height: 12),
+        ],
+        if (hasOlder) ...[
+          _OlderMatches(playerId: view.playerId, loaded: view.played.length),
           const SizedBox(height: 12),
         ],
         KeyValueTable(
@@ -690,7 +702,7 @@ class _RecentForm extends ConsumerWidget {
             const Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 12), child: Text('Has not batted yet.')),
           for (final line in innings)
             InkWell(
-              onTap: () => _openMatch(context, ref, view.matchOf(line)),
+              onTap: () => _openLine(context, ref, view.matchOf(line)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: cells(
@@ -698,7 +710,7 @@ class _RecentForm extends ConsumerWidget {
                     '${line.batting!.runs}${line.batting!.isOut ? '' : '*'} (${line.batting!.balls})',
                     line.opponentName,
                     line.format.label,
-                    shortDate(view.matchOf(line).record.createdAt.toLocal()),
+                    shortDate(view.matchOf(line).createdAt.toLocal()),
                   ],
                   text.bodyMedium,
                   trailing: Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
@@ -708,8 +720,68 @@ class _RecentForm extends ConsumerWidget {
           const Divider(height: 1),
           TextButton(
             onPressed: () =>
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _PlayerMatchesScreen(view: view))),
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => _PlayerMatchesScreen(playerId: view.playerId)),
+                ),
             child: const Text('View all matches'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown while a long career is only partly loaded: says so, and brings
+/// the matches before those on a tap.
+class _OlderMatches extends ConsumerStatefulWidget {
+  const _OlderMatches({required this.playerId, required this.loaded});
+
+  final String playerId;
+
+  /// How many matches the numbers count so far.
+  final int loaded;
+
+  @override
+  ConsumerState<_OlderMatches> createState() => _OlderMatchesState();
+}
+
+class _OlderMatchesState extends ConsumerState<_OlderMatches> {
+  bool _busy = false;
+
+  Future<void> _load() async {
+    setState(() => _busy = true);
+    final error = await ref.read(playerLinesProvider(widget.playerId).notifier).loadOlder();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) showMessage(context, error, isError: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return SurfacePanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Showing the latest ${plural(widget.loaded, 'match')}',
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'The numbers on every tab count these. Older matches are not added yet.',
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const ValueKey('load-older-matches'),
+            onPressed: _busy ? null : _load,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            icon: _busy
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.history_rounded, size: 20),
+            label: Text(_busy ? 'Loading' : 'Load older matches'),
           ),
         ],
       ),
@@ -918,12 +990,12 @@ class _CareerRow extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final line = this.line;
     final match = line == null ? null : view.matchOf(line);
-    final date = match?.record.createdAt.toLocal();
+    final date = match?.createdAt.toLocal();
     final detail = line == null
         ? 'Not played'
         : ['vs ${line.opponentName}', '${shortDate(date!)} ${date.year}', ?line.venue].join(' · ');
     return InkWell(
-      onTap: match == null ? null : () => _openMatch(context, ref, match),
+      onTap: match == null ? null : () => _openLine(context, ref, match),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
@@ -948,28 +1020,45 @@ class _CareerRow extends ConsumerWidget {
   }
 }
 
-/// Every match the player is in, newest first.
+/// Every match the player is in, finished or not, newest first.
 class _PlayerMatchesScreen extends ConsumerWidget {
-  const _PlayerMatchesScreen({required this.view});
+  const _PlayerMatchesScreen({required this.playerId});
 
-  final _CareerView view;
+  final String playerId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final matches = view.matches.reversed.toList();
+    final found = ref.watch(playerMatchCardsProvider(playerId));
+    final matches = found.value?.matches;
     return Scaffold(
-      appBar: AppBar(title: Text(plural(matches.length, 'match'))),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: matches.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (_, i) {
-          final m = matches[i];
-          return MatchCard(
-            summary: (record: m.record, state: m.state),
-            onTap: m.onPhone ? null : () => _openMatch(context, ref, m),
-          );
-        },
+      appBar: AppBar(title: Text(matches == null ? 'Matches' : plural(matches.length, 'match'))),
+      body: found.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(child: Text('Could not load these matches.\n$error', textAlign: TextAlign.center)),
+        data: (found) => ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (found.cloudMissed) ...[
+              const NoticeBanner(
+                icon: Icons.cloud_off_rounded,
+                text: 'Could not reach the cloud. Showing matches on this phone only.',
+                background: AppColors.four,
+                foreground: AppColors.night,
+              ),
+              const SizedBox(height: 12),
+            ],
+            for (final m in found.matches) ...[
+              if (m.summary case final summary?)
+                MatchCard(summary: summary)
+              else
+                MatchCard.published(
+                  card: m.card!,
+                  onTap: () => _openMatch(context, ref, id: m.id, onPhone: false),
+                ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        ),
       ),
     );
   }

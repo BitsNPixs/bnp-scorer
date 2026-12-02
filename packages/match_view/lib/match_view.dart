@@ -7,6 +7,7 @@
 /// on a phone and on the web. Rules stay in `cricket_engine`.
 library;
 
+export 'src/lines.dart';
 export 'src/now.dart';
 export 'src/view.dart';
 export 'src/wording.dart';

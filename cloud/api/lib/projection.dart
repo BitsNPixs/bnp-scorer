@@ -6,13 +6,18 @@ import 'package:match_view/match_view.dart';
 /// alone until the server is updated.
 const matchSchema = 1;
 
-/// The two ready-to-read copies of one match: a card for lists and the full
-/// view for a match page.
+/// The ready-to-read copies of one match: a card for lists, the full view
+/// for a match page and, once it is finished, each player's line for
+/// careers.
 class MatchCopies {
-  const MatchCopies({required this.card, required this.view, required this.state});
+  const MatchCopies({required this.card, required this.view, required this.lines, required this.state});
 
   final Json card;
   final Json view;
+
+  /// Null while the match does not count for stats (not finished, or a
+  /// Super Over): no lines are kept for it then.
+  final Json? lines;
 
   /// The replayed match the copies were made from, for finding hat-tricks.
   final MatchState state;
@@ -43,17 +48,16 @@ MatchCopies copiesOf(Json match, {required String sourceUpdateTime, required Dat
     'sourceUpdateTime': sourceUpdateTime,
     'projectedAt': now.toUtc().toIso8601String(),
   };
+  // For finding a player's matches, as on the match itself.
+  final playerIds = [
+    for (final team in [setup.teamA, setup.teamB])
+      for (final player in team.players) player.id,
+  ];
+  final lines = matchLines(state);
   return MatchCopies(
-    card: {
-      ...matchCard(state),
-      ...about,
-      // For finding a player's matches, as on the match itself.
-      'playerIds': [
-        for (final team in [setup.teamA, setup.teamB])
-          for (final player in team.players) player.id,
-      ],
-    },
+    card: {...matchCard(state), ...about, 'playerIds': playerIds},
     view: {...matchView(state), ...about},
+    lines: lines == null ? null : {...lines, ...about, 'playerIds': playerIds},
     state: state,
   );
 }

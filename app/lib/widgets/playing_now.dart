@@ -333,8 +333,13 @@ class HiddenMatches extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hidden = ref.watch(hiddenCareerProvider(me.id)).value?.matches ?? const <CareerMatch>[];
+    final hidden = ref.watch(hiddenMatchCardsProvider(me.id)).value ?? const <PlayerMatchCard>[];
     if (hidden.isEmpty) return const SizedBox.shrink();
+    void open(PlayerMatchCard m) => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => m.summary != null ? ScoringScreen(matchId: m.id) : WatchMatchScreen(matchId: m.id),
+          ),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -348,21 +353,16 @@ class HiddenMatches extends ConsumerWidget {
               ),
         ),
         const SizedBox(height: 10),
-        for (final m in hidden.reversed) ...[
-          MatchCard(
-            summary: (record: m.record, state: m.state),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    m.onPhone ? ScoringScreen(matchId: m.record.id) : WatchMatchScreen(matchId: m.record.id),
-              ),
-            ),
-          ),
+        for (final m in hidden) ...[
+          if (m.summary case final summary?)
+            MatchCard(summary: summary, onTap: () => open(m))
+          else
+            MatchCard.published(card: m.card!, onTap: () => open(m)),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              key: ValueKey('unhide:${m.record.id}'),
-              onPressed: () => setMatchHidden(context, ref, me, m.record.id, hidden: false),
+              key: ValueKey('unhide:${m.id}'),
+              onPressed: () => setMatchHidden(context, ref, me, m.id, hidden: false),
               icon: const Icon(Icons.undo_rounded, size: 18),
               label: const Text('Put it back'),
             ),

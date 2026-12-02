@@ -108,6 +108,26 @@ carries `seq` (events it was made from), `ownerUid`, `ownerName`,
 `createdAt`, `updatedAt`, `sourceUpdateTime` (Firestore's save time of the
 match) and `projectedAt`; the card also has `playerIds`.
 
+A match that counts for stats (finished, with a result, not a Super Over)
+gets a third copy in the same commit, `matchLines/{id}`: `matchLines` in
+`packages/match_view`, the JSON of the engine's `MatchLines`
+(`matchLinesOf`). It holds the two sides, the ground, the overs, the
+result and one entry per player picked: `id`, `name`, `teamId`, `role`,
+`bat` (`runs`, `balls`, `fours`, `sixes`, `out`), `bowl` (`balls`, `runs`,
+`wickets`, `maidens`, `dots`, `wides`, `noBalls`), `catches`, `stumpings`,
+`runOuts`, `mvp`, `potm` and `hatTricks` (`kind`, `innings`, `over`); what
+a player did not do is left out. It carries the same save fields and
+`playerIds`. The same commit deletes it when the match no longer counts
+(an undo of the winning ball). These names are a storage format: add,
+never rename; `v` is `matchLinesVersion`.
+
+The app builds a player's career from these (`CloudMatches.linesOf`, by
+`playerIds` and `createdAt`, newest first, 100 a page;
+`playerLinesProvider`, `PlayerLinesNotifier.loadOlder`), with the matches
+on its own phone turned into the same lines there. `computeStats` adds up
+those lines too (`PlayerCareerBuilder`), so a career from stored lines and
+one from replayed matches are the same sum.
+
 Events can arrive twice or out of order, and two instances can work on one
 match at once. So a copy is replaced only by one from a save that is not
 older (`sourceUpdateTime`; `seq` cannot decide, because an undo lowers it),
@@ -402,8 +422,8 @@ scheduled, `outdated` offers that game with the teams the results now call for.
     `MatchRecord` JSON plus `ownerUid`, `ownerName`, `schema` and `savedAt`. The
     field names are a storage format, like the event JSON: never rename them.
     Since beta.7 it also carries `playerIds` (`matchPlayerIds`: everyone picked,
-    both sides), so `byPlayer` (an `array-contains` query, no `orderBy`, no
-    composite index) finds a player's matches for their profile. Matches
+    both sides), which the server copies onto the match's card and lines so
+    a player's matches can be found for their profile (`linesOf`, `cardsOf`). Matches
     published earlier lack it: `republishForPlayerIds` (`data/backfill.dart`)
     sends a signed-in scorer's own published matches once more, once per
     account per phone (`bnp_scorer.playerIdsBackfill`), started from `main()`
@@ -554,7 +574,10 @@ from `state.phase` / `state.current` → record saved → home list invalidated.
   format and organiser, opening Watch tournament), then published matches,
   live, with who scores each, opening them to watch. That list is drawn from
   the server's cards (`matchCards`, `CloudMatches.recentCards`); a match's
-  balls are downloaded only when it is opened.
+  balls are downloaded only when it is opened. A player's profile likewise
+  reads each finished match's stored lines (`matchLines`), the latest 100
+  first with Load older matches for the rest, and its lists of matches
+  read the cards.
 - **New match:**
   - teams and players (type names, "Fill to 11", or pick a saved team, with extra
     squad members sitting out);
@@ -630,8 +653,9 @@ from `state.phase` / `state.current` → record saved → home list invalidated.
   All column and one per format when more than one was played; a player who
   never batted or bowled gets a note, not zeros. Career: debut and last match,
   overall and per format, each opening its match. `playerCareerProvider` joins
-  this phone's matches with everyone's published matches carrying the player's
-  id (`byPlayer`). Info shows the profile's role, batting, bowling
+  this phone's finished matches with the stored lines of everyone's published
+  matches carrying the player's id (`linesOf`, the latest 100 first; "Load
+  older matches" brings the rest). Info shows the profile's role, batting, bowling
   (`PlayerProfile.bowlingStyle`, e.g. "Right-arm medium") and home town, and
   the owner (signed in as `ownerUid`) gets a pencil that opens
   `showEditProfileSheet` (`widgets/edit_profile_sheet.dart`, saved through

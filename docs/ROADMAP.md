@@ -350,16 +350,22 @@ read the stored copies.
 
 **Stage 5, first half (2026-12-02): the Everyone list reads `matchCards`.**
 `CloudMatches.recentCards` and `MatchCardData.ofCard`; a match is
-downloaded only when opened. No server change. **Second half, not
-started: careers.** A profile needs each player's part in each match
-(batting, bowling, fielding, awards, hat-tricks, by format and period),
-which today comes from replaying up to 100 whole matches on the phone.
-Reading it from stored copies means the server storing a per-player,
-per-match line the engine can add up: a new engine type with a stored
-format, `computeStats` able to work from those lines, the projector
-writing them, an index, a rebuild of every stored match, and the profile
-on top. To agree with the owner before building: the line's fields are a
-storage format for good.
+downloaded only when opened. No server change.
+
+**Stage 5, second half (2026-12-02): careers read `matchLines`.** Agreed
+with the owner the same day: one record per finished match holding every
+player's line (fields in docs/ARCHITECTURE.md "Stored copies"), the
+100-match limit replaced by pages ("display limited data when there is too
+much; load the rest when needed": the latest 100, then Load older
+matches), and team stats left for a separate piece. Built: the engine's
+`MatchLines` / `matchLinesOf` / `careerOf` with `computeStats` on the same
+lines, `matchLines` / `parseMatchLines` in `packages/match_view`, the
+projector writing and removing the record, rules and an index, and the
+profile on top. **To go live, in this order:** `sh cloud/api/deploy.sh`,
+`sh cloud/api/rebuild.sh` (old matches get their lines), deploy the rules
+and indexes, then a build. Left: a team's page still downloads its matches
+for its stats, and so do a ground's, a scorer's and an umpire's lists
+(cards would do for those).
 
 **Stage 4b (2026-11-27): the match page updates as the app does.** The
 owner asked why a web page could not be as live as the app (it asked the

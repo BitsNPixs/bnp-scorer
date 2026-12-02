@@ -36,6 +36,27 @@ void main() {
     expect(store.views['m1']!['status'], 'Lions 1/0 (0.1 ov)');
   });
 
+  test('lines are kept once a match is finished, and go when an undo reopens it or it is deleted', () async {
+    store.save('m1', matchDoc(balls: 6), '2026-11-27T10:05:01Z');
+    await projector.project('m1');
+    expect(store.lines, isEmpty, reason: 'not finished: nothing counts yet');
+    store.save('m1', matchDoc(finished: true), '2026-11-27T10:06:00Z');
+    await projector.project('m1');
+    expect(store.lines['m1']!['id'], 'm1');
+    expect(store.lines['m1']!['sourceUpdateTime'], '2026-11-27T10:06:00Z');
+    // The winning ball undone.
+    store.save('m1', matchDoc(balls: 6), '2026-11-27T10:06:30Z');
+    await projector.project('m1');
+    expect(store.lines, isEmpty);
+    expect(store.cards['m1'], isNotNull);
+    store.save('m1', matchDoc(finished: true), '2026-11-27T10:07:00Z');
+    await projector.project('m1');
+    expect(store.lines['m1'], isNotNull);
+    store.matches.remove('m1');
+    expect(await projector.project('m1'), Outcome.removed);
+    expect([store.cards, store.views, store.lines], everyElement(isEmpty));
+  });
+
   test('the same save delivered twice is stored again, harmlessly', () async {
     store.save('m1', matchDoc(), '2026-11-27T10:05:01Z');
     await projector.project('m1');

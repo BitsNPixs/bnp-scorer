@@ -38,10 +38,33 @@
   Super Overs and abandoned matches included. Live or stopped is now
   judged by when the cloud last saved the match, as the website does. No
   server change; website stage 5, first half.
-- Not done: player careers still download the player's matches. Reading
-  them from stored copies needs the server to store each player's part in
-  each match, a new stored format to agree first (docs/ROADMAP.md "Website
-  and API").
+- **A player's profile loads from stored lines, and a long career in
+  parts:** a profile downloaded up to 100 whole matches, every ball, and
+  re-scored them on the phone. The server now keeps one small record per
+  finished match, each player's line in it (`matchLines/{id}`: batting,
+  bowling, catches, stumpings, run outs, MVP points, player of the match,
+  hat-tricks, the role, and the match around them), written with the card
+  and the match page copy and removed when the match is deleted, taken
+  down, or reopened by an undo. A profile reads the latest 100 of those and
+  adds them up; when there are more it says "Showing the latest 100
+  matches" with **Load older matches**, which brings the 100 before
+  (owner's call: show a limited amount, load the rest when needed). On the
+  demo's ten-over matches a match's lines are 3.7 KB against 26 KB for the
+  match itself (measured). The numbers cannot drift: `computeStats` now
+  adds up the same lines (`matchLinesOf`, `careerOf` in the engine), and a
+  test compares a career from stored lines with one from replayed matches
+  for every player of the demo. View all matches and Hidden matches read
+  the server's cards, so they still list matches being played. Website
+  stage 5, second half. **Order matters:** the API server must be deployed
+  and `sh cloud/api/rebuild.sh` run, and the rules and the new index
+  deployed, before a phone gets this build; until then a profile shows only
+  the matches on its own phone.
+- A catch, stumping or run out now counts only for a fielder picked in
+  that match. Before, a fielder's id from another match on the same phone
+  could be credited; the app never offers such a fielder, so no real
+  career changes.
+- Not done: a team's page still downloads its matches for its stats (a
+  separate piece, as agreed).
 
 ### To deploy (owner)
 - `firestore.rules` (report kind `match`, `removedMatches`), the Functions

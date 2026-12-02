@@ -8,6 +8,7 @@ library;
 export 'src/engine.dart';
 export 'src/events.dart';
 export 'src/hat_tricks.dart';
+export 'src/lines.dart';
 export 'src/models.dart';
 export 'src/moments.dart';
 export 'src/state.dart';

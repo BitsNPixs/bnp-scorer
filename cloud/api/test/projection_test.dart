@@ -26,6 +26,21 @@ void main() {
     expect(copies.view['toss'], isNotNull);
   });
 
+  test('a finished match also gets its players\' lines, findable by player and by date', () {
+    expect(copiesOf(matchDoc(balls: 3), sourceUpdateTime: 't', now: now).lines, isNull);
+    final lines = copiesOf(matchDoc(finished: true), sourceUpdateTime: '2026-11-27T10:05:01.5Z', now: now).lines!;
+    expect(lines['v'], matchLinesVersion);
+    expect(lines['id'], 'm1');
+    expect(lines['playerIds'], ['a1', 'a2', 'b1', 'b2']);
+    expect(lines['createdAt'], '2026-11-27T10:00:00.000Z');
+    expect(lines['sourceUpdateTime'], '2026-11-27T10:05:01.5Z');
+    expect(lines['ownerUid'], 'u1');
+    final read = parseMatchLines(lines);
+    expect(read.winnerTeamId, 'b');
+    expect(read.lineOf('b1')!.batting!.runs, 7);
+    expect(read.lineOf('a1')!.bowling!.legalBalls, 2);
+  });
+
   test('a scorer with no name is still credited', () {
     final copies = copiesOf(matchDoc()..remove('ownerName'), sourceUpdateTime: 't', now: now);
     expect(copies.card['ownerName'], 'A scorer');

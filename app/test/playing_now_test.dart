@@ -312,19 +312,23 @@ void main() {
     }
 
     test('leaves out the matches its player took off, for anyone looking', () async {
-      await cloud.publish(_match(id: 'kept'), _asha);
-      await cloud.publish(_match(id: 'wrong'), _asha);
+      await cloud.publish(_match(id: 'kept', finished: true), _asha);
+      await cloud.publish(_match(id: 'wrong', finished: true), _asha);
       directory.players['a2'] = directory.players['a2']!.withHidden(['wrong']);
       final c = container();
       c.listen(playerProfileProvider('a2'), (_, _) {});
       await c.read(playerProfileProvider('a2').future);
+      c.listen(playerLinesProvider('a2'), (_, _) {});
       c.listen(playerCareerProvider('a2'), (_, _) {});
-      c.listen(hiddenCareerProvider('a2'), (_, _) {});
-      expect((await c.read(playerCareerProvider('a2').future)).matches.map((m) => m.record.id), ['kept']);
-      expect((await c.read(hiddenCareerProvider('a2').future)).matches.map((m) => m.record.id), ['wrong']);
+      c.listen(hiddenMatchCardsProvider('a2'), (_, _) {});
+      await c.read(playerLinesProvider('a2').future);
+      expect(c.read(playerCareerProvider('a2')).value!.matches.map((m) => m.lines.matchId), ['kept']);
+      expect((await c.read(hiddenMatchCardsProvider('a2').future)).map((m) => m.id), ['wrong']);
       // Another player of the same match still has it.
+      c.listen(playerLinesProvider('a1'), (_, _) {});
       c.listen(playerCareerProvider('a1'), (_, _) {});
-      expect((await c.read(playerCareerProvider('a1').future)).matches, hasLength(2));
+      await c.read(playerLinesProvider('a1').future);
+      expect(c.read(playerCareerProvider('a1')).value!.matches, hasLength(2));
     });
 
     testWidgets('its owner sees Hidden matches on their profile and puts one back', (tester) async {

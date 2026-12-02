@@ -5,8 +5,10 @@ import 'package:cricket_engine/cricket_engine.dart';
 final _at = DateTime.utc(2026, 11, 27);
 
 /// A `matches/{id}` document as the app publishes it: Lions v Tigers, two a
-/// side, one over each, with [balls] singles bowled.
-Json matchDoc({String id = 'm1', int balls = 2, Object? schema = 1}) {
+/// side, one over each, with [balls] singles bowled. [finished]: Lions bat
+/// their over out for 6 and Tigers get them in two balls (Dev 6 and 1).
+Json matchDoc({String id = 'm1', int balls = 2, Object? schema = 1, bool finished = false}) {
+  if (finished) balls = 6;
   final setup = MatchSetup(
     id: id,
     teamA: Team(id: 'a', name: 'Lions', players: const [Player(id: 'a1', name: 'Asha'), Player(id: 'a2', name: 'Bilal')]),
@@ -19,6 +21,12 @@ Json matchDoc({String id = 'm1', int balls = 2, Object? schema = 1}) {
     OpenersSelected(id: 'e0', at: _at, strikerId: 'a1', nonStrikerId: 'a2'),
     BowlerChanged(id: 'e1', at: _at, bowlerId: 'b1'),
     for (var i = 0; i < balls; i++) BallBowled(id: 'b$i', at: _at, runsOffBat: 1),
+    if (finished) ...[
+      OpenersSelected(id: 'f0', at: _at, strikerId: 'b1', nonStrikerId: 'b2'),
+      BowlerChanged(id: 'f1', at: _at, bowlerId: 'a1'),
+      BallBowled(id: 'f2', at: _at, runsOffBat: 6, boundary: true),
+      BallBowled(id: 'f3', at: _at, runsOffBat: 1),
+    ],
   ];
   ScoringEngine.replay(setup, events); // The fixture itself must be legal.
   return {
@@ -38,6 +46,7 @@ class FakeMatchStore implements MatchStore {
   final matches = <String, SourceMatch>{};
   final cards = <String, Json>{};
   final views = <String, Json>{};
+  final lines = <String, Json>{};
   final _copyTimes = <String, String>{};
   var _clock = 0;
 
@@ -66,11 +75,22 @@ class FakeMatchStore implements MatchStore {
   }
 
   @override
-  Future<void> writeCopies(String id, {required Json card, required Json view, required CopyState? seen}) async {
+  Future<void> writeCopies(
+    String id, {
+    required Json card,
+    required Json view,
+    required Json? lines,
+    required CopyState? seen,
+  }) async {
     if (rivals.isNotEmpty) rivals.removeAt(0)();
     if (seen?.updateTime != _copyTimes[id]) throw const CopyChanged();
     cards[id] = card;
     views[id] = view;
+    if (lines == null) {
+      this.lines.remove(id);
+    } else {
+      this.lines[id] = lines;
+    }
     _copyTimes[id] = 'copy-${_clock++}';
     writes++;
   }
@@ -79,6 +99,7 @@ class FakeMatchStore implements MatchStore {
   Future<void> deleteCopies(String id) async {
     cards.remove(id);
     views.remove(id);
+    lines.remove(id);
     _copyTimes.remove(id);
   }
 

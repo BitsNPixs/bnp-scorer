@@ -552,7 +552,9 @@ from `state.phase` / `state.current` → record saved → home list invalidated.
   shows, when there are any, Upcoming (public fixtures and friendlies; the
   sheet offers only Send invite and Open the cup) and Cups (cards with teams,
   format and organiser, opening Watch tournament), then published matches,
-  live, with who scores each, opening them to watch.
+  live, with who scores each, opening them to watch. That list is drawn from
+  the server's cards (`matchCards`, `CloudMatches.recentCards`); a match's
+  balls are downloaded only when it is opened.
 - **New match:**
   - teams and players (type names, "Fill to 11", or pick a saved team, with extra
     squad members sitting out);

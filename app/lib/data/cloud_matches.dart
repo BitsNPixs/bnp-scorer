@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/foundation.dart';
-import 'package:match_view/match_view.dart' show MatchStage;
+import 'package:match_view/match_view.dart' show MatchStage, matchViewVersion;
 
 import 'accounts.dart';
 import 'match_record.dart';
@@ -13,6 +13,98 @@ class PublishedMatch {
   final MatchRecord record;
   final String ownerUid;
   final String ownerName;
+}
+
+/// One innings on a [PublishedCard]: who batted and the score, as text.
+typedef CardInnings = ({int number, String battingTeamId, String score, String overs, int runs});
+
+/// A side on a [PublishedCard].
+typedef CardTeam = ({String id, String name, String? logoUrl});
+
+/// A published match in a few lines, as the server keeps it for lists
+/// (`matchCards/{id}`: `matchCard` in `packages/match_view`, re-scored by
+/// the server with the same engine). A list shows these instead of
+/// downloading every ball of every match; opening one loads the match.
+class PublishedCard {
+  const PublishedCard({
+    required this.id,
+    required this.teams,
+    required this.oversPerInnings,
+    required this.ballsPerOver,
+    required this.stage,
+    required this.status,
+    required this.innings,
+    required this.createdAt,
+    required this.lastSaved,
+    required this.ownerUid,
+    required this.ownerName,
+    this.venue,
+    this.winnerTeamId,
+  });
+
+  final String id;
+
+  /// The two sides, home first.
+  final List<CardTeam> teams;
+  final String? venue;
+  final int oversPerInnings;
+  final int ballsPerOver;
+  final MatchStage stage;
+
+  /// Where the match stands, in words: "Lions need 12 from 9", "Lions won".
+  final String status;
+
+  /// Every innings begun, in order, Super Overs last.
+  final List<CardInnings> innings;
+  final String? winnerTeamId;
+  final DateTime createdAt;
+
+  /// When the cloud last took a save of it (the server's clock, as the
+  /// website judges live or stopped), or the phone's own time for a card
+  /// stored without one.
+  final DateTime lastSaved;
+  final String ownerUid;
+  final String ownerName;
+
+  bool get finished => stage == MatchStage.finished;
+}
+
+/// Reads a `matchCards` document. Throws on one this app cannot read: a
+/// newer format, or missing what a card needs.
+PublishedCard parsePublishedCard(Map<String, Object?> data) {
+  final version = data['v'];
+  if (version is int && version > matchViewVersion) {
+    throw const FormatException('This was stored by a newer version of BNP Scorer.');
+  }
+  final result = data['result'] as Map<String, Object?>?;
+  return PublishedCard(
+    id: data['id']! as String,
+    teams: [
+      for (final team in (data['teams']! as List<Object?>).cast<Map<String, Object?>>())
+        (id: team['id']! as String, name: team['name']! as String, logoUrl: team['logoUrl'] as String?),
+    ],
+    venue: data['venue'] as String?,
+    oversPerInnings: data['oversPerInnings']! as int,
+    ballsPerOver: data['ballsPerOver'] as int? ?? 6,
+    stage: MatchStage.values.byName(data['stage']! as String),
+    status: data['status']! as String,
+    innings: [
+      for (final line in (data['innings']! as List<Object?>).cast<Map<String, Object?>>())
+        (
+          number: line['number']! as int,
+          battingTeamId: line['battingTeamId']! as String,
+          score: line['score']! as String,
+          overs: line['overs']! as String,
+          runs: line['runs']! as int,
+        ),
+    ],
+    winnerTeamId: result?['winnerTeamId'] as String?,
+    createdAt: DateTime.parse(data['createdAt']! as String),
+    lastSaved: DateTime.tryParse(data['sourceUpdateTime'] as String? ?? '') ??
+        DateTime.parse(data['updatedAt']! as String),
+    ownerUid: data['ownerUid'] as String? ?? '',
+    ownerName: data['ownerName'] as String? ?? 'A scorer',
+  );
 }
 
 /// The latest moment worth telling a match's followers (a wicket, a
@@ -44,9 +136,11 @@ abstract interface class CloudMatches {
 
   Future<void> unpublish(String matchId);
 
-  /// The latest published matches, most recently saved first, updated live.
-  /// A match this app cannot read (a newer format, damaged data) is left out.
-  Stream<List<PublishedMatch>> recent({int limit = 30});
+  /// The latest published matches as the server's cards, most recently
+  /// saved first, updated live. A card this app cannot read (a newer
+  /// format, damaged data) is left out; a match the server could not
+  /// re-score has no card.
+  Stream<List<PublishedCard>> recentCards({int limit = 30});
 
   /// One match as it is scored. Null once it is no longer published; an error
   /// when it cannot be read.
@@ -118,13 +212,23 @@ class FirestoreCloudMatches implements CloudMatches {
   Future<void> unpublish(String matchId) => _matches.doc(matchId).delete();
 
   @override
-  Stream<List<PublishedMatch>> recent({int limit = 30}) => _matches
-      .orderBy('savedAt', descending: true)
+  Stream<List<PublishedCard>> recentCards({int limit = 30}) => _db
+      .collection('matchCards')
+      .orderBy('sourceUpdateTime', descending: true)
       .limit(limit)
       .snapshots()
       .map((query) => [
-            for (final doc in query.docs) ?_tryParse(doc.id, doc.data()),
+            for (final doc in query.docs) ?_tryParseCard(doc.id, doc.data()),
           ]);
+
+  static PublishedCard? _tryParseCard(String id, Map<String, Object?> data) {
+    try {
+      return parsePublishedCard(data);
+    } on Object catch (e) {
+      debugPrint('Skipping match card $id that cannot be read: $e');
+      return null;
+    }
+  }
 
   @override
   Stream<PublishedMatch?> watch(String matchId) => _matches.doc(matchId).snapshots().map((doc) {

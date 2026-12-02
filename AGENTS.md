@@ -23,6 +23,20 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Everyone's matches read the server's cards (2026-12-02), piece 3 of
+  three; website stage 5, first half.** `CloudMatches.recentCards`,
+  `PublishedCard`, `parsePublishedCard` (`data/cloud_matches.dart`);
+  `MatchCardData.of` / `.ofCard` and `MatchCard.published`
+  (`widgets/match_card.dart`); `publicMatchesProvider` now gives cards;
+  `CloudMatches.recent` is gone. A test compares the two cards after every
+  ball of the demo's matches (`serverCardOf` in `test/fakes.dart` builds a
+  card as the server does). 776 app tests; the live `matchCards` were
+  checked for every field read (14 cards). No server change. **Not in a
+  build, not on a phone.** New dependency in behaviour: the list shows a
+  match only once the server has stored its card (seconds after a save),
+  and nothing new if the projector is down. **Careers are not done:** they
+  need per-player lines stored by the server, a format to agree with the
+  owner first.
 - **A match set for later tells both squads (2026-12-02), piece 2 of
   three.** Function `scheduleWritten` on `schedules/{id}`
   (`scheduleChange`, `peopleOfSchedule`, `scheduleNotice`,
@@ -711,6 +725,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Names, scores, figures, dismissal text, result line, rupees (`rupees`, Indian grouping) | `ui/format.dart` (the match wording comes from `packages/match_view`; add shared wording there) |
 | A match as JSON for the API and website | `matchCard`, `matchView`, `stageOf`, `matchViewVersion` (`packages/match_view`) |
 | Is a match live, stopped or finished right now; the time in a widget | `matchNow`, `MatchNow`, `stoppedAfter` (`packages/match_view`); `nowOf`, `clockProvider` (`state/providers.dart`; override the clock in tests) |
+| A published match on a list, from the server's card | `PublishedCard`, `parsePublishedCard`, `CloudMatches.recentCards` (`data/cloud_matches.dart`); `MatchCardData`, `MatchCard.published` (`widgets/match_card.dart`); `publicMatchesProvider`; `serverCardOf` in tests |
 | The server's stored copies of a match | `copiesOf`, `Projector`, `MatchStore`, `FirestoreMatchStore`, `projectorHandler`, `cardsCollection`, `viewsCollection` (`cloud/api/lib`); `FakeMatchStore`, `matchDoc` in its tests |
 | The website's match pages | `site/matches.js` (helpers `sides`, `tabsOf`, `groupMatches`, `ago`, `trustedLogo`, `refreshMs`, `stateOf`, `viewFromCopy`, `mayReplace`; live updates `watchMatch`; `BnpMatches.initList`, `initMatch`), `site/matches.css`, `site/vendor/firebase` (never edit by hand beyond its README); sample API answers for previews: `dart run tool/sample_views.dart <folder>` in `packages/match_view` |
 | Hat-trick awards on the server: find, keep in step with undos, never touch the review | `Awards`, `AwardStore`, `StoredAward`, `FirestoreAwardStore`, `awardIdOf`, `awardsFromSetting`, `awardsCollection`, `reviewFields`, `pendingStatus` (`cloud/api/lib/awards.dart`, `store.dart`); `FakeAwardStore`, `hatTrickDoc` in its tests |
@@ -730,7 +745,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Screen glow, confetti | `Floodlight`, `ConfettiBurst` (`widgets/stadium_effects.dart`) |
 | Bottom bar | `AppBottomBar` (`widgets/app_bottom_bar.dart`) |
 | Match card, number tiles, stumps art | `MatchCard`, `SummaryTiles`, `StumpsArt` (`widgets/`) |
-| Which list Matches opens on, live matches first | `openOnEveryone`, `liveFirst` (`screens/matches_tab.dart`) |
+| Which list Matches opens on, live matches first (cards) | `openOnEveryone`, `liveFirst` (`screens/matches_tab.dart`) |
 | The logo (ball), in a header or drawn to a canvas | `LogoMark`, `paintLogo` (`widgets/logo_mark.dart`) |
 | A match screen's frame (title, Live/Result, innings, Overs, Charts, confetti) | `MatchTabsView` (`widgets/match_tabs_view.dart`), used by scoring and watching |
 | Match summary card, one innings' scorecard, finished-match tab | `ResultHero` (`widgets/result_hero.dart`), `InningsScorecard` (`widgets/innings_scorecard.dart`), `MatchResultTab` (`widgets/match_result_tab.dart`) |

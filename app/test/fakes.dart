@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cricket_engine/cricket_engine.dart';
+import 'package:match_view/match_view.dart' show matchCard;
 import 'package:bnp_scorer/data/accounts.dart';
 import 'package:bnp_scorer/data/app_links.dart';
 import 'package:bnp_scorer/data/cloud_cups.dart';
@@ -140,6 +141,27 @@ MatchRecord sampleRecord({
     createdAt: at,
     updatedAt: updatedAt ?? at,
   );
+}
+
+/// The card the server stores for [match] (`copiesOf` in `cloud/api`): the
+/// shared `matchCard` of its replayed state, with who scores it and when it
+/// was saved. Null when it does not replay: the server stores no card then.
+PublishedCard? serverCardOf(PublishedMatch match) {
+  final record = match.record;
+  final MatchState state;
+  try {
+    state = ScoringEngine.replay(record.setup, record.events);
+  } on Object {
+    return null;
+  }
+  return parsePublishedCard({
+    ...matchCard(state),
+    'ownerUid': match.ownerUid,
+    'ownerName': match.ownerName,
+    'createdAt': record.createdAt.toUtc().toIso8601String(),
+    'updatedAt': record.updatedAt.toUtc().toIso8601String(),
+    'sourceUpdateTime': record.updatedAt.toUtc().toIso8601String(),
+  });
 }
 
 /// Sign-in without Google. [nextSignIn] is who the next sign-in returns; null
@@ -318,11 +340,13 @@ class FakeCloudMatches implements CloudMatches {
     return [for (final r in newest.take(limit)) _published(r.id)];
   }
 
+  List<PublishedCard> _recentCards(int limit) => [for (final m in _recent(limit)) ?serverCardOf(m)];
+
   @override
-  Stream<List<PublishedMatch>> recent({int limit = 30}) async* {
-    yield _recent(limit);
+  Stream<List<PublishedCard>> recentCards({int limit = 30}) async* {
+    yield _recentCards(limit);
     await for (final _ in _changes.stream) {
-      yield _recent(limit);
+      yield _recentCards(limit);
     }
   }
 

@@ -26,6 +26,23 @@
   and calling it off look the same to the server. Cup fixtures set or moved
   were already told (`cupFixtures`).
 
+### Changed
+- **Everyone's matches load from the server's cards:** the list on Matches
+  › Everyone read the latest 30 published matches with every ball, and
+  re-read a whole match each time a ball was scored in it. It now reads the
+  small card the server already stores for each (`matchCards`, the same
+  ones the website lists), and a match is downloaded only when it is
+  opened. The card on screen is unchanged: `MatchCardData` is worked out
+  the same way from a replayed match and from a server card, and a test
+  compares the two after every ball of every demo match, cup matches,
+  Super Overs and abandoned matches included. Live or stopped is now
+  judged by when the cloud last saved the match, as the website does. No
+  server change; website stage 5, first half.
+- Not done: player careers still download the player's matches. Reading
+  them from stored copies needs the server to store each player's part in
+  each match, a new stored format to agree first (docs/ROADMAP.md "Website
+  and API").
+
 ### To deploy (owner)
 - `firestore.rules` (report kind `match`, `removedMatches`), the Functions
   (`reviewReport`, new `scheduleWritten`), and `npx wrangler deploy` in

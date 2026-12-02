@@ -42,7 +42,7 @@ MatchRecord _match(List<int> balls, {String id = 'pub1', Duration savedAgo = Dur
 
 class _BrokenCloud extends FakeCloudMatches {
   @override
-  Stream<List<PublishedMatch>> recent({int limit = 30}) => Stream.error(StateError('offline'));
+  Stream<List<PublishedCard>> recentCards({int limit = 30}) => Stream.error(StateError('offline'));
 }
 
 void main() {
@@ -118,12 +118,132 @@ void main() {
     final finished = MatchRecord(setup: demo.setup, events: demo.events, createdAt: now, updatedAt: now);
     final stopped = _match([2], id: 'stopped', savedAgo: const Duration(hours: 7));
     final live = _match([4], id: 'live', savedAgo: const Duration(minutes: 5));
-    PublishedSummary summary(MatchRecord r) => (
-          match: PublishedMatch(record: r, ownerUid: 'u1', ownerName: 'Asha'),
-          state: ScoringEngine.replay(r.setup, r.events),
+    PublishedCard card(MatchRecord r) => serverCardOf(PublishedMatch(record: r, ownerUid: 'u1', ownerName: 'Asha'))!;
+    final ordered = liveFirst([card(finished), card(stopped), card(live)], now);
+    expect(ordered.map((m) => m.id), ['live', finished.id, 'stopped']);
+  });
+
+  group("the server's card of a match", () {
+    PublishedMatch published(MatchRecord r) => PublishedMatch(record: r, ownerUid: 'u1', ownerName: 'Asha');
+
+    /// Compares the two ways of drawing [record]'s card. False when its
+    /// log does not replay (the server stores no card then).
+    bool sameCard(MatchRecord record, String at) {
+      final MatchState state;
+      try {
+        state = ScoringEngine.replay(record.setup, record.events);
+      } on Object {
+        return false;
+      }
+      final mine = MatchCardData.of((record: record, state: state));
+      final theirs = MatchCardData.ofCard(serverCardOf(published(record))!);
+      expect(theirs.teams, mine.teams, reason: at);
+      expect(theirs.scores, mine.scores, reason: at);
+      expect(theirs.status, mine.status, reason: at);
+      expect(theirs.finished, mine.finished, reason: at);
+      expect(theirs.winnerId, mine.winnerId, reason: at);
+      expect(theirs.battingId, mine.battingId, reason: at);
+      expect(theirs.progress, mine.progress, reason: at);
+      expect([theirs.overs, theirs.venue], [mine.overs, mine.venue], reason: at);
+      expect(theirs.date.isAtSameMomentAs(mine.date), isTrue, reason: at);
+      return true;
+    }
+
+    MatchRecord upTo(MatchRecord match, int n, {List<MatchEvent> then = const []}) => MatchRecord(
+          setup: match.setup,
+          events: [...match.events.sublist(0, n), ...then],
+          createdAt: match.createdAt,
+          updatedAt: DateTime.now(),
         );
-    final ordered = liveFirst([summary(finished), summary(stopped), summary(live)], now);
-    expect(ordered.map((m) => m.match.record.id), ['live', finished.id, 'stopped']);
+
+    test('draws the same match card as the match replayed on the phone, after every ball', () {
+      var compared = 0;
+      for (final match in demoMatches(DateTime.now())) {
+        for (var n = 0; n <= match.events.length; n++) {
+          if (sameCard(upTo(match, n), '${match.id} after $n events')) compared++;
+        }
+      }
+      expect(compared, greaterThan(300), reason: 'whole matches, ball by ball');
+    });
+
+    test('and for cup matches, Super Overs among them, and a match abandoned part way', () async {
+      final now = DateTime.now();
+      final repo = InMemoryMatchRepository();
+      await seedDemoMatches(repo, now: now);
+      final tournaments = InMemoryTournamentRepository();
+      await seedDemoTournaments(tournaments, now: now);
+      final matches = await repo.loadAll();
+      expect(matches.any((m) => m.setup.rules.superOver), isTrue, reason: 'the demo has a Super Over');
+      var compared = 0;
+      for (final match in matches) {
+        // Every fifth step, and always the finished match.
+        for (var n = 0; n <= match.events.length; n += 5) {
+          if (sameCard(upTo(match, n), '${match.id} after $n events')) compared++;
+        }
+        if (sameCard(match, '${match.id} finished')) compared++;
+      }
+      expect(compared, greaterThan(500));
+      final first = matches.first;
+      for (final n in [0, 3, first.events.length ~/ 2]) {
+        final abandoned = upTo(first, n, then: [MatchAbandoned(id: 'x', at: now, reason: 'Rain')]);
+        expect(sameCard(abandoned, 'abandoned after $n events'), isTrue);
+      }
+    });
+
+    test('is read as stored, and judged live by when the cloud last saved it', () {
+      final card = parsePublishedCard({
+        'v': 1,
+        'id': 'm1',
+        'teams': [
+          {'id': 'a', 'name': 'Lions', 'logoUrl': null},
+          {'id': 'b', 'name': 'Tigers', 'logoUrl': 'https://x/y.img'},
+        ],
+        'venue': 'Main Ground',
+        'oversPerInnings': 10,
+        'ballsPerOver': 6,
+        'superOver': false,
+        'stage': 'live',
+        'status': 'Lions 34/1 (4.2 ov)',
+        'innings': [
+          {'number': 1, 'battingTeamId': 'a', 'team': 'Lions', 'runs': 34, 'wickets': 1, 'overs': '4.2', 'score': '34/1'},
+        ],
+        'result': null,
+        'ownerUid': 'u1',
+        'ownerName': 'Asha',
+        'createdAt': '2026-12-02T10:00:00.000Z',
+        'updatedAt': '2026-12-02T10:20:00.000Z',
+        'sourceUpdateTime': '2026-12-02T10:21:30.123456Z',
+      });
+      expect([card.id, card.teams.last.logoUrl, card.venue, card.ownerName], ['m1', 'https://x/y.img', 'Main Ground', 'Asha']);
+      expect(card.finished, isFalse);
+      expect(card.lastSaved, DateTime.utc(2026, 12, 2, 10, 21, 30, 123, 456));
+      final data = MatchCardData.ofCard(card);
+      expect(data.scores, {'a': (score: '34/1', overs: '4.2')});
+      expect(data.battingId, 'a');
+      expect(data.progress, closeTo(26 / 60, 1e-9));
+    });
+
+    test('one stored without the save time falls back to the phone\'s; a newer format is refused', () {
+      final base = {
+        'id': 'm1',
+        'teams': [
+          {'id': 'a', 'name': 'Lions'},
+          {'id': 'b', 'name': 'Tigers'},
+        ],
+        'oversPerInnings': 10,
+        'stage': 'starting',
+        'status': 'Yet to start',
+        'innings': <Object?>[],
+        'createdAt': '2026-12-02T10:00:00.000Z',
+        'updatedAt': '2026-12-02T10:20:00.000Z',
+      };
+      final card = parsePublishedCard(base);
+      expect(card.lastSaved, DateTime.utc(2026, 12, 2, 10, 20));
+      expect([card.ballsPerOver, card.ownerName, card.winnerTeamId], [6, 'A scorer', null]);
+      expect(MatchCardData.ofCard(card).scores, isEmpty);
+      expect(() => parsePublishedCard({...base, 'v': 99}), throwsFormatException);
+      expect(() => parsePublishedCard({...base, 'stage': 'paused'}), throwsArgumentError);
+    });
   });
 
   test('openOnEveryone looks only for a live match on this phone', () {

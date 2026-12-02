@@ -39,7 +39,9 @@ number worked on the iPhone and on another Android phone. Before testers:
 take real numbers off the test list.
 **Report a match and notices for a match set for later (2026-12-02) are
 built, not deployed:** rules, Functions and `npx wrangler deploy` for the
-admin console, then a new build.
+admin console, then a new build. The same build carries Everyone's
+matches read from the server's cards (website stage 5, first half; no
+deploy needed).
 **Leave a team (2026-12-02) is built, deployed (rules, indexes,
 Functions) and released in beta.12 (build 13)** ("Notifications" step 7).
 The owner installed it on the Android phone from the website the same
@@ -345,6 +347,19 @@ site's general card, not the match (static pages cannot change it); the
 pages need JavaScript; the link opens the website, not the app (no match
 deep link yet). Next: stage 5, the app's Everyone list and player careers
 read the stored copies.
+
+**Stage 5, first half (2026-12-02): the Everyone list reads `matchCards`.**
+`CloudMatches.recentCards` and `MatchCardData.ofCard`; a match is
+downloaded only when opened. No server change. **Second half, not
+started: careers.** A profile needs each player's part in each match
+(batting, bowling, fielding, awards, hat-tricks, by format and period),
+which today comes from replaying up to 100 whole matches on the phone.
+Reading it from stored copies means the server storing a per-player,
+per-match line the engine can add up: a new engine type with a stored
+format, `computeStats` able to work from those lines, the projector
+writing them, an index, a rebuild of every stored match, and the profile
+on top. To agree with the owner before building: the line's fields are a
+storage format for good.
 
 **Stage 4b (2026-11-27): the match page updates as the app does.** The
 owner asked why a web page could not be as live as the app (it asked the

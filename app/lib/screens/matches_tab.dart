@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:match_view/match_view.dart' show MatchNow, matchNow;
 
+import '../data/cloud_matches.dart';
 import '../data/cloud_cups.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
@@ -33,9 +34,8 @@ const _friendlies = 'friendlies';
 bool openOnEveryone(List<MatchSummary> mine, DateTime now) => !mine.any((m) => nowOf(m, now) == MatchNow.live);
 
 /// Live matches first, keeping the newest-first order within each group.
-List<PublishedSummary> liveFirst(List<PublishedSummary> matches, DateTime now) {
-  bool live(PublishedSummary m) =>
-      matchNow(finished: m.state.isCompleted, lastSaved: m.match.record.updatedAt, now: now) == MatchNow.live;
+List<PublishedCard> liveFirst(List<PublishedCard> matches, DateTime now) {
+  bool live(PublishedCard m) => matchNow(finished: m.finished, lastSaved: m.lastSaved, now: now) == MatchNow.live;
   return [...matches.where(live), ...matches.where((m) => !live(m))];
 }
 
@@ -353,15 +353,14 @@ class _EveryoneList extends ConsumerWidget {
                 itemCount: list.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, i) {
-                  final published = list[i].match;
+                  final card = list[i];
                   return EntranceFade(
-                    key: ValueKey('public-${published.record.id}'),
+                    key: ValueKey('public-${card.id}'),
                     index: i,
-                    child: MatchCard(
-                      summary: (record: published.record, state: list[i].state),
-                      scoredBy: published.ownerName,
+                    child: MatchCard.published(
+                      card: card,
                       onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => WatchMatchScreen(matchId: published.record.id)),
+                        MaterialPageRoute<void>(builder: (_) => WatchMatchScreen(matchId: card.id)),
                       ),
                     ),
                   );

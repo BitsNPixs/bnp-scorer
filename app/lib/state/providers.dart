@@ -82,30 +82,23 @@ final scorerProvider = StreamProvider<Scorer?>((ref) {
 /// tests and builds without `google-services.json`.
 final cloudMatchesProvider = Provider<CloudMatches?>((ref) => null);
 
-/// A published match and its state, for the "Everyone" list.
-typedef PublishedSummary = ({PublishedMatch match, MatchState state});
-
-/// The latest published matches, live. Empty without the cloud. A match whose
-/// log does not replay is left out, like a broken match on the phone.
+/// The latest published matches, live, as the server's small cards: a list
+/// never downloads every ball of every match. Empty without the cloud.
 ///
 /// No automatic retry: Firestore reconnects by itself, and its errors (such
 /// as a refused read) do not mend on their own, while each retry costs reads.
-final publicMatchesProvider = StreamProvider.autoDispose<List<PublishedSummary>>(
-  (ref) {
-    final cloud = ref.watch(cloudMatchesProvider);
-    if (cloud == null) return Stream.value(const []);
-    return cloud.recent().map((matches) => [
-          for (final match in matches) ?_summaryOf(match),
-        ]);
-  },
+final publicMatchesProvider = StreamProvider.autoDispose<List<PublishedCard>>(
+  (ref) => ref.watch(cloudMatchesProvider)?.recentCards() ?? Stream.value(const []),
   retry: _noRetry,
 );
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
-PublishedSummary? _summaryOf(PublishedMatch match) {
+/// [match] replayed, or null when its log does not replay (left out, like a
+/// broken match on the phone).
+MatchState? _stateOf(PublishedMatch match) {
   try {
-    return (match: match, state: ScoringEngine.replay(match.record.setup, match.record.events));
+    return ScoringEngine.replay(match.record.setup, match.record.events);
   } on Object catch (e) {
     debugPrint('Leaving out published match ${match.record.id}: $e');
     return null;
@@ -532,8 +525,8 @@ Future<FoundMatches> _findMatches(
     try {
       for (final match in await published(cloud)) {
         if (byId.containsKey(match.record.id)) continue;
-        final summary = _summaryOf(match);
-        if (summary != null) byId[match.record.id] = (record: match.record, state: summary.state, onPhone: false);
+        final state = _stateOf(match);
+        if (state != null) byId[match.record.id] = (record: match.record, state: state, onPhone: false);
       }
     } on Object catch (e) {
       debugPrint('Could not read the published matches of $what: $e');

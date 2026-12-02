@@ -23,6 +23,11 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **0.9.0-beta.13 (build 14) built 2026-12-02** on the Mac, upload-signed
+  (same key as beta.12; versionCode 14 read back from the APK), with match
+  reports, the notice for a match set for later, the Everyone list from
+  cards and careers from stored lines (all below, all deployed); notes in
+  `docs/releases/0.9.0-beta.13.md`. **Not released, not on a phone.**
 - **Careers read the server's stored lines (2026-12-02); website stage 5,
   second half.** Agreed with the owner (one record per finished match; the
   latest 100 first, the rest on "Load older matches"; team stats later).

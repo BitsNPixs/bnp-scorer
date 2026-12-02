@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0-beta.13 (build 14), 2026-12-02
 
 ### Added
 - **Report a match:** anyone signed in, except its scorer, can report a

@@ -49,7 +49,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   system on one page (18 boxes: app, shared Dart packages, Firebase, the
   two Cloud Run services, website, both Cloudflare accounts), generated
   with the Archify skill from `docs/diagrams/system.architecture.json`,
-  each box pinned to source lines at b201233. Rule 8 keeps it current.
+  each box pinned to source lines at 2ec50a2 (moved 2026-12-02, when
+  the Functions gained `matchStarted` and the server-only `matchNotices`). Rule 8 keeps it current.
   Seen in dark and light renders at desktop size; **not yet seen on
   GitHub (not pushed).** Archify's code analysis reads no Dart: on the
   TypeScript (Functions, both Workers) it found no errors or cycles, only

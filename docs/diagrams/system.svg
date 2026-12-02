@@ -1319,7 +1319,7 @@ opened. The complete license is preserved in
         </g>
         <g data-graph-role="automatic-crossover" style="--step:14">
           <path data-graph-role="automatic-crossover-underlay" d="M 732 540 L 732 460" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="functions" data-edge-to="firestore" data-edge-label="reviews, Hall of fame" data-edge-key="14" data-edge-id="functions-firestore" data-composition-points="732,540;732,460" data-composition-crossover="halo" data-composition-independent="true" d="M 732 540 L 732 460" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="functions" data-edge-to="firestore" data-edge-label="reviews, Hall of fame, notices sent" data-edge-key="14" data-edge-id="functions-firestore" data-composition-points="732,540;732,460" data-composition-crossover="halo" data-composition-independent="true" d="M 732 540 L 732 460" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:15">
           <path data-graph-role="automatic-crossover-underlay" d="M 732 610 L 732 690" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -1342,8 +1342,8 @@ opened. The complete license is preserved in
           <path data-edge-from="door" data-edge-to="console" data-edge-label="serves" data-edge-key="19" data-edge-id="door-console" data-composition-points="1085,690;1085,610" data-composition-crossover="halo" data-composition-independent="true" d="M 1085 690 L 1085 610" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:20">
-          <path data-graph-role="automatic-crossover-underlay" d="M 1000 556 L 913 556 Q 905 556 905 548 L 905 452 Q 905 444 897 444 L 810 444" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="console" data-edge-to="firestore" data-edge-label="read awards, reports" data-edge-key="20" data-edge-id="console-firestore" data-composition-points="1000,556;905,556;905,444;810,444" data-composition-crossover="halo" data-composition-independent="true" d="M 1000 556 L 913 556 Q 905 556 905 548 L 905 452 Q 905 444 897 444 L 810 444" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
+          <path data-graph-role="automatic-crossover-underlay" d="M 1000 556 L 992 556 Q 984 556 984 548 L 984 452 Q 984 444 976 444 L 810 444" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+          <path data-edge-from="console" data-edge-to="firestore" data-edge-label="read awards, reports" data-edge-key="20" data-edge-id="console-firestore" data-composition-points="1000,556;984,556;984,444;810,444" data-composition-crossover="halo" data-composition-independent="true" d="M 1000 556 L 992 556 Q 984 556 984 548 L 984 452 Q 984 444 976 444 L 810 444" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead-security)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:21">
           <path data-graph-role="automatic-crossover-underlay" d="M 1000 582 L 810 582" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -1641,9 +1641,9 @@ opened. The complete license is preserved in
           <rect x="620.4000000000001" y="493" width="91.6" height="14" rx="3" class="c-mask"/>
           <text x="666.2" y="503" class="t-edge-dashed" font-size="10" font-weight="500" textLength="87.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">document triggers</text>
         </g>
-        <g data-edge-from="functions" data-edge-to="firestore" data-edge-label="reviews, Hall of fame" data-edge-key="14" data-edge-id="functions-firestore">
-          <rect x="738" y="493" width="110.8" height="14" rx="3" class="c-mask"/>
-          <text x="793.4" y="503" class="t-edge-default" font-size="10" font-weight="500" textLength="106.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">reviews, Hall of fame</text>
+        <g data-edge-from="functions" data-edge-to="firestore" data-edge-label="reviews, Hall of fame, notices sent" data-edge-key="14" data-edge-id="functions-firestore">
+          <rect x="738" y="493" width="178" height="14" rx="3" class="c-mask"/>
+          <text x="827" y="503" class="t-edge-default" font-size="10" font-weight="500" textLength="174" lengthAdjust="spacingAndGlyphs" text-anchor="middle">reviews, Hall of fame, notices sent</text>
         </g>
         <g data-edge-from="functions" data-edge-to="fcm" data-edge-label="send alerts" data-edge-key="15" data-edge-id="functions-fcm">
           <rect x="663.2" y="643" width="62.8" height="14" rx="3" class="c-mask"/>
@@ -1666,12 +1666,12 @@ opened. The complete license is preserved in
           <text x="1085" y="680" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">serves</text>
         </g>
         <g data-edge-from="console" data-edge-to="firestore" data-edge-label="read awards, reports" data-edge-key="20" data-edge-id="console-firestore">
-          <rect x="911" y="493" width="106" height="14" rx="3" class="c-mask"/>
-          <text x="964" y="503" class="t-edge-security" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">read awards, reports</text>
+          <rect x="990" y="493" width="106" height="14" rx="3" class="c-mask"/>
+          <text x="1043" y="503" class="t-edge-security" font-size="10" font-weight="500" textLength="102" lengthAdjust="spacingAndGlyphs" text-anchor="middle">read awards, reports</text>
         </g>
         <g data-edge-from="console" data-edge-to="functions" data-edge-label="reviewAward, reviewReport" data-edge-key="21" data-edge-id="console-functions">
-          <rect x="840" y="592" width="130" height="14" rx="3" class="c-mask"/>
-          <text x="905" y="602" class="t-edge-default" font-size="10" font-weight="500" textLength="126" lengthAdjust="spacingAndGlyphs" text-anchor="middle">reviewAward, reviewReport</text>
+          <rect x="840" y="562" width="130" height="14" rx="3" class="c-mask"/>
+          <text x="905" y="572" class="t-edge-default" font-size="10" font-weight="500" textLength="126" lengthAdjust="spacingAndGlyphs" text-anchor="middle">reviewAward, reviewReport</text>
         </g>
         <g data-edge-from="app" data-edge-to="photos" data-edge-label="PUT photo + ID token" data-edge-key="22" data-edge-id="app-photos">
           <rect x="251" y="536" width="106" height="14" rx="3" class="c-mask"/>
@@ -1699,8 +1699,8 @@ opened. The complete license is preserved in
         </g>
 
         <g data-graph-role="structural-frame-label" data-composition-frame-id="3" data-composition-frame-kind="region" data-composition-frame-label="Cloudflare, BitsNPixs account">
-          <rect data-graph-role="structural-frame-label-mask" x="974" y="519" width="179.50969481935482" height="17" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="978" y="532.741936483871" class="t-cloud" font-size="9.741936483870967" font-weight="600">Cloudflare, BitsNPixs account</text>
+          <rect data-graph-role="structural-frame-label-mask" x="992" y="519" width="179.50969481935482" height="17" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="996" y="532.741936483871" class="t-cloud" font-size="9.741936483870967" font-weight="600">Cloudflare, BitsNPixs account</text>
         </g>
 
         <g data-graph-role="structural-frame-label" data-composition-frame-id="4" data-composition-frame-kind="region" data-composition-frame-label="Cloudflare, personal account">

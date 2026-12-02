@@ -42,10 +42,12 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   player; store, paged query and rules in the Firestore emulator (11
   checks); the panel seen in real-font renders at 360 dp in both themes;
   debug build passes. Measured on the demo: 3.7 KB of lines against 26 KB
-  for a ten-over match. **Not deployed, not in a build, not on a phone.
-  Order to go live: `sh cloud/api/deploy.sh` and `sh cloud/api/rebuild.sh`
-  (the owner runs both), then rules and indexes, then a build; a phone on
-  this build before that shows only its own matches on a profile.** Left:
+  for a ten-over match. **Deployed 2026-12-02:** the owner ran
+  `sh cloud/api/deploy.sh` and `sh cloud/api/rebuild.sh` (14 matches
+  re-stored, 4 finished ones got lines), then on the owner's word the
+  rules, the index and the Functions; checked live (anyone reads
+  `matchLines`, nobody writes; the app's career query answers through the
+  new index). Pushed. **Not in a build, not on a phone.** Left:
   team, ground, scorer and umpire pages still download whole matches.
 - **Everyone's matches read the server's cards (2026-12-02), piece 3 of
   three; website stage 5, first half.** `CloudMatches.recentCards`,
@@ -68,8 +70,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   another time, kind `team`, once per time through the same `matchNotices`
   log and daily limit as match starts. App: a tapped `schedule:<id>` opens
   the match's sheet (`CloudCups.schedule`, `home_screen.dart`). 772 app, 76
-  Functions tests; the Function in the emulators (7 checks). **Not
-  deployed, not in a build, no real push sent.**
+  Functions tests; the Function in the emulators (7 checks). **Deployed
+  2026-12-02 (`scheduleWritten` created); not in a build, no real push
+  sent.**
 - **Report a match (2026-12-02), piece 1 of three the owner asked for
   ("complete 4": this, notices before a match, the app reading the stored
   copies).** `reportMatch` from the watched match's menu and the Not me
@@ -77,9 +80,10 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `removedMatches/{id}`, which the rules check on create so the scorer's
   phone cannot put it back. Admin console shows a reported match
   (`listingView`). 770 app, 71 Functions, 30 admin tests; rules and the
-  Function in the emulators (14 checks). **Not deployed (rules, Functions,
-  `npx wrangler deploy` for the console); not in a build; the console's
-  match card not seen in a browser.**
+  Function in the emulators (14 checks). **Deployed 2026-12-02 on the
+  owner's word (rules, Functions, the admin console; checked live:
+  `removedMatches` refuses a read); not in a build; the console's match
+  card not seen in a browser.**
 - **0.9.0-beta.12 (build 13) released 2026-12-02** with Leave a team
   (below): built and upload-signed on the Mac (same key as beta.11), GitHub
   Release `v0.9.0-beta.12` (target 43520d8, Latest); the website's download

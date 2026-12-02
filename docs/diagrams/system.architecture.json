@@ -8,7 +8,7 @@
   "locale": "en",
   "repository": {
    "url": "https://github.com/BitsNPixs/bnp-scorer.git",
-   "revision": "2ec50a2ece64111ba1d021f128b8b9917dfa2f2b",
+   "revision": "fe081e6171c237be2c39ef0437d6a044bf83d12d",
    "provider": "github",
    "link_mode": "web"
   }
@@ -157,7 +157,7 @@
    "label": "Cloud Firestore",
    "sublabel": "matches, teams, cups, Pavilion",
    "tag": "rules guard every write",
-   "explanation": "Signed-in scorers write only their own matches, teams, cups and listings. matchCards, matchViews, awards, hallOfFame, awardClaims and matchNotices refuse every app and browser write: only the server and the Functions write them.",
+   "explanation": "Signed-in scorers write only their own matches, teams, cups and listings; a player adds only a request to join a team, or a record that they left one. matchCards, matchViews, awards, hallOfFame, awardClaims and matchNotices refuse every app and browser write: only the server and the Functions write them.",
    "sources": [
     {
      "path": "firestore.rules",
@@ -167,14 +167,14 @@
     },
     {
      "path": "firestore.rules",
-     "line": 456,
-     "end_line": 464,
+     "line": 482,
+     "end_line": 490,
      "label": "stored copies: server only"
     },
     {
      "path": "firestore.rules",
-     "line": 495,
-     "end_line": 500,
+     "line": 521,
+     "end_line": 526,
      "label": "match notices: Functions only"
     }
    ],
@@ -258,24 +258,24 @@
    "label": "Firebase Functions",
    "sublabel": "asia-south1: alerts, reviews",
    "tag": "cloud/functions",
-   "explanation": "Document triggers send alerts (match moments, a match's players and squads, team activity, cup updates) and keep the Hall of fame. Callable Functions do what rules cannot allow from a phone or browser: reviewAward, reviewReport, claimGift, deleteMyAccount.",
+   "explanation": "Document triggers send alerts (match moments, a match's players and squads, team activity, cup updates), keep the Hall of fame, and take a player who left a team off its published squad. Callable Functions do what rules cannot allow from a phone or browser: reviewAward, reviewReport, claimGift, deleteMyAccount.",
    "sources": [
     {
      "path": "cloud/functions/src/index.ts",
-     "line": 65,
-     "end_line": 101,
+     "line": 67,
+     "end_line": 103,
      "label": "matchStarted, matchHighlight triggers"
     },
     {
      "path": "cloud/functions/src/index.ts",
-     "line": 186,
-     "end_line": 238,
+     "line": 240,
+     "end_line": 292,
      "label": "callables"
     },
     {
      "path": "cloud/functions/src/index.ts",
-     "line": 276,
-     "end_line": 301,
+     "line": 330,
+     "end_line": 355,
      "label": "Hall of fame, announce"
     }
    ],
@@ -616,7 +616,7 @@
    "id": "functions-firestore",
    "from": "functions",
    "to": "firestore",
-   "label": "reviews, Hall of fame, notices sent"
+   "label": "reviews, Hall of fame, notices, squads"
   },
   {
    "id": "functions-fcm",

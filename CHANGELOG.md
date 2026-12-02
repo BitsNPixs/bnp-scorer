@@ -35,14 +35,12 @@
 - Account deletion also removes the record of which of the account's
   matches were announced.
 
-### To deploy (owner)
-- Paste `firestore.rules` (hidden matches on a player profile;
-  `matchNotices` closed to everyone).
-- `firebase deploy --only firestore:indexes` (two new indexes: a player's
-  recent match copies, a scorer's announcements in a day), then
-  `firebase deploy --only functions`.
-- Push the site for the feature list, the new question and the privacy
-  policy.
+### Deployed (2026-12-02)
+- The two new indexes (a player's recent match copies, a scorer's
+  announcements in a day), `firestore.rules` (hidden matches on a player
+  profile; `matchNotices` closed to everyone) and the Functions, with the
+  new `matchStarted`. The site carries the feature list, the new question
+  and the privacy policy.
 
 ### Not yet checked
 - On a phone, and with real pushes (the emulator cannot send them): tried

@@ -27,11 +27,11 @@
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
 ## Next, in order (as of 2026-12-02)
-**You're playing, Not me and Tell the team (2026-12-02) are built, not
-deployed and not on a phone** ("Notifications" step 6). The owner pastes
-the rules and runs `firebase deploy --only firestore:indexes` and
-`firebase deploy --only functions`; then try with two phones (a signed-in
-scorer picking a player who confirmed their number and has My teams on).
+**You're playing, Not me and Tell the team (2026-12-02) are built and
+deployed (rules, indexes, Functions) and pushed; not on a phone**
+("Notifications" step 6). Try with two phones: a signed-in scorer picking
+a player who confirmed their number and has My teams on. The pushes reach
+beta.10; the Matches card, Not me and Tell the team need a new build.
 Next after that, to plan with the owner: a player leaving a team.
 
 **0.9.0-beta.10 (build 11) released 2026-12-01** with items 2 to 2d and

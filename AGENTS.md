@@ -39,10 +39,12 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `showTellTeamSheet` after Start match for a published match
   (`widgets/tell_team_sheet.dart`, `matchStartingText`). 750 app tests;
   rules emulator 14 cases, the Functions' Firestore calls 12 checks;
-  real-font renders at 360 dp in both themes; debug build passes. **Not
-  deployed (owner: paste the rules, `firebase deploy --only
-  firestore:indexes`, then the Functions); not on a phone; no real push
-  sent.** Not built: a player leaving a team (needs its own design: only
+  real-font renders at 360 dp in both themes; debug build passes.
+  **Deployed 2026-12-02 on the owner's word** (indexes, rules, all eleven
+  Functions with the new `matchStarted`; the console's rules matched the
+  repo's before they were replaced; checked live: `matchNotices` refuses a
+  read) and pushed. **Not on a phone; no real push sent.** The card and Not
+  me need a new app build; the pushes reach beta.10 phones. Not built: a player leaving a team (needs its own design: only
   the captain's phone changes a squad), reporting a scorer from a match.
 - **System diagram (2026-12-01 night).** `docs/diagrams/system.svg`, at the
   top of `docs/ARCHITECTURE.md` and linked from the README: the whole

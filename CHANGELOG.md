@@ -5,7 +5,9 @@
 ## 0.9.0-beta.12 (build 13), 2026-12-02
 
 Leave a team. Built and upload-signed on the Mac (same key as beta.11).
-Notes: `docs/releases/0.9.0-beta.12.md`.
+Released the same day as GitHub Release `v0.9.0-beta.12` (target 43520d8,
+Latest); the website's download serves it. Notes:
+`docs/releases/0.9.0-beta.12.md`.
 
 ### Added
 - **Leave a team:** a player on someone else's team opens its page, sees

@@ -38,8 +38,9 @@ a number on Firebase's test list (no SMS is ever sent to one); a real
 number worked on the iPhone and on another Android phone. Before testers:
 take real numbers off the test list.
 **Leave a team (2026-12-02) is built, deployed (rules, indexes,
-Functions) and pushed, not in a build** ("Notifications" step 7): it needs
-beta.12, then a try with two phones.
+Functions) and released in beta.12 (build 13)** ("Notifications" step 7).
+Still to do: install beta.12 on the owner's Android phone (not connected
+at release), then a try with two phones.
 
 **0.9.0-beta.10 (build 11) released 2026-12-01** with items 2 to 2d and
 the iOS polish below; their rules, Functions and admin console are

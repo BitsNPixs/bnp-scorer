@@ -23,6 +23,13 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **0.9.0-beta.12 (build 13) released 2026-12-02** with Leave a team
+  (below): built and upload-signed on the Mac (same key as beta.11), GitHub
+  Release `v0.9.0-beta.12` (target 43520d8, Latest); the website's download
+  serves it (downloaded and checked: versionCode 13). **Not on the owner's
+  Android phone yet:** it was not connected when the build was made (it has
+  beta.11); install with `adb install -r dist/bnp-scorer-0.9.0-beta.12.apk`
+  when the owner says it is plugged in.
 - **Leave a team (2026-12-02).** Built to the approved mockup and the
   owner's go (no approval; the captain is told; the captain may add them
   again; on the team's page). `teams/{id}/leaves/{playerId}` written by the
@@ -40,8 +47,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   the emulators (25 checks); real-font renders at 360 dp in both themes.
   **Deployed 2026-12-02 on the owner's word** (rules, indexes, twelve
   Functions with the new `teamLeft`; the console's rules matched the repo's
-  before they were replaced) and pushed. **Not in a released build (needs
-  beta.12), not on a phone.**
+  before they were replaced) and pushed. In beta.12. **Not on a phone.**
 - **0.9.0-beta.11 (build 12) built 2026-12-02** on the Mac, upload-signed
   (same key as beta.10), with You're playing, Not me and Tell the team
   below; notes in `docs/releases/0.9.0-beta.11.md`. Installed the same day

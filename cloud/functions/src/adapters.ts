@@ -121,10 +121,13 @@ export function firestoreAccounts(db: Firestore, auth: Auth): AccountStore {
     async deleteJoinRequests(playerIds) {
       let removed = 0;
       for (const group of chunks(playerIds)) {
-        // Needs the collection-group index on joins.playerId (firestore.indexes.json).
-        const snapshot = await db.collectionGroup("joins").where("playerId", "in", group).get();
-        for (const doc of snapshot.docs) await doc.ref.delete();
-        removed += snapshot.size;
+        // Requests to join and records of leaving, in any team. Needs the
+        // collection-group indexes on playerId (firestore.indexes.json).
+        for (const kind of ["joins", "leaves"]) {
+          const snapshot = await db.collectionGroup(kind).where("playerId", "in", group).get();
+          for (const doc of snapshot.docs) await doc.ref.delete();
+          removed += snapshot.size;
+        }
       }
       return removed;
     },

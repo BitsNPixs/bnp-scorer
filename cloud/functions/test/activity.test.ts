@@ -10,10 +10,12 @@ import {
   fixtureOfMatch,
   indiaTime,
   joinRequestNotice,
+  leftNotice,
   movedFixtures,
   peopleOfFixture,
   type PeopleStore,
   type TeamDoc,
+  withoutLeavers,
 } from "../src/activity.js";
 import { type Device, type DeviceStore, type OutgoingMessage, type Sender, type SendResult, sendToUsers } from "../src/push.js";
 
@@ -68,6 +70,56 @@ describe("team activity", () => {
     expect(addedNotice("t1", "Lions", "Asha")).toEqual({
       title: "You're in Lions",
       body: "Asha added you to the team.",
+      data: { open: "team:t1" },
+    });
+  });
+});
+
+describe("leaving a team", () => {
+  const team: TeamDoc = {
+    name: "Lions",
+    players: [{ id: "p1", name: "Asha" }, { id: "p2", name: "Bala" }, { id: "p3", name: "Chitra" }, { id: "p4", name: "Dev" }],
+    playerIds: ["p1", "p2", "p3", "p4"],
+    captainId: "p1",
+    viceCaptainId: "p2",
+    keeperId: "p3",
+  };
+
+  it("takes the leaver off the squad, and off any role they held", () => {
+    expect(withoutLeavers(team, ["p2"])).toEqual({
+      players: [team.players![0], team.players![2], team.players![3]],
+      playerIds: ["p1", "p3", "p4"],
+      viceCaptainId: null,
+    });
+    expect(withoutLeavers(team, ["p4"]), "no role held").toEqual({
+      players: team.players!.slice(0, 3),
+      playerIds: ["p1", "p2", "p3"],
+    });
+  });
+
+  it("changes nothing when no leaver is on the squad", () => {
+    expect(withoutLeavers(team, [])).toBeNull();
+    expect(withoutLeavers(team, ["gone-already"])).toBeNull();
+    expect(withoutLeavers({}, ["p1"])).toBeNull();
+  });
+
+  it("takes a leaver off again when a stale save puts them back", () => {
+    const stripped = { ...team, ...withoutLeavers(team, ["p2"]) };
+    expect(withoutLeavers(stripped, ["p2"]), "already off").toBeNull();
+    expect(withoutLeavers(team, ["p2"])?.playerIds, "back on, off again").toEqual(["p1", "p3", "p4"]);
+  });
+
+  it("never leaves a team with fewer than two players", () => {
+    const three: TeamDoc = { players: team.players!.slice(0, 3), playerIds: ["p1", "p2", "p3"] };
+    expect(withoutLeavers(three, ["p1", "p2", "p3"])?.playerIds, "the first goes, the rest stay").toEqual(["p2", "p3"]);
+    const two: TeamDoc = { players: team.players!.slice(0, 2), playerIds: ["p1", "p2"] };
+    expect(withoutLeavers(two, ["p1"])).toBeNull();
+  });
+
+  it("tells the captain who left, and opens the team", () => {
+    expect(leftNotice("t1", "Lions", "Bala")).toEqual({
+      title: "Bala left Lions",
+      body: "They are off the squad. Open the team to see it.",
       data: { open: "team:t1" },
     });
   });

@@ -354,6 +354,13 @@ Mac user; run it in Terminal, not through an agent.
   to join; `teamPlayersAdded` tells players who claimed their profile that
   they are in, when a published team gains them (never on a team's first
   publish, so signing in does not tell a whole squad).
+- `teamLeft` runs when a player leaves a team (`teams/{id}/leaves/{playerId}`,
+  written by the player under the rules): it takes them off the published
+  squad and tells the captain. The captain's phone owns the squad and writes
+  the whole team on every save, so the record stays until that phone has
+  dropped the player (`TeamSharing.applyLeaves`); until then
+  `teamPlayersAdded` takes a leaver off again after a stale save
+  (`withoutLeavers` in `src/activity.ts`). A team keeps two players.
 - `cupFixtures` tells both teams' players and captains (kind `cup`) when a
   fixture's day or time is set or moved, in India time.
 - The logic is in `src/push.ts` and `src/activity.ts`, tested with fakes;

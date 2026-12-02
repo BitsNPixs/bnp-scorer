@@ -39,6 +39,18 @@ abstract interface class TeamSharing {
   /// Brings a linked copy up to date with its original, keeping players
   /// added on this phone. Null when the original is gone. Throws offline.
   Future<Team?> refreshLinked(String teamId);
+
+  /// Drops the players who left this scorer's published teams from the
+  /// squads on this phone, and notes their names for [leftNotes]. True when
+  /// a squad changed. A team that cannot be read (offline) waits for the
+  /// next run.
+  Future<bool> applyLeaves();
+
+  /// The players who left [teamId] since its captain last looked.
+  List<String> leftNotes(String teamId);
+
+  /// The captain has seen who left [teamId].
+  Future<void> clearLeftNotes(String teamId);
 }
 
 /// Saved squads live on the phone. While a scorer is signed in, their own
@@ -60,6 +72,10 @@ class SyncingTeamRepository implements TeamRepository, TeamSharing {
 
   /// The accounts whose teams on this phone have been published once.
   static const publishedKey = 'bnp_scorer.teamsPublished';
+
+  /// Who left each team, for its captain to see: a JSON map of team id to
+  /// names.
+  static const leftNotesKey = 'bnp_scorer.teamLeftNotes';
 
   final TeamRepository _local;
   final CloudTeams _cloud;
@@ -182,6 +198,61 @@ class SyncingTeamRepository implements TeamRepository, TeamSharing {
     }
   }
 
+  Map<String, List<String>> get _leftNotes {
+    final raw = _prefs.getString(leftNotesKey);
+    if (raw == null) return const {};
+    try {
+      return (jsonDecode(raw) as Map<String, Object?>)
+          .map((k, v) => MapEntry(k, (v! as List<Object?>).whereType<String>().toList()));
+    } on Object catch (e) {
+      debugPrint('Unreadable notes of who left: $e');
+      return const {};
+    }
+  }
+
+  @override
+  List<String> leftNotes(String teamId) => _leftNotes[teamId] ?? const [];
+
+  @override
+  Future<void> clearLeftNotes(String teamId) async {
+    final next = {..._leftNotes}..remove(teamId);
+    await _prefs.setString(leftNotesKey, jsonEncode(next));
+  }
+
+  @override
+  Future<bool> applyLeaves() async {
+    final scorer = _accounts.current;
+    if (scorer == null) return false;
+    var changed = false;
+    for (final team in await _local.loadAll()) {
+      if (!_publishes(team.id, scorer)) continue;
+      try {
+        final left = await _cloud.leaves(team.id);
+        if (left.isEmpty) continue;
+        final gone = {for (final l in left) l.playerId};
+        final kept = withoutPlayers(team, gone);
+        if (!identical(kept, team)) {
+          // Saved (and so published) before the records go: until then the
+          // server keeps the leavers off the published squad.
+          await save(kept);
+          final names = [
+            for (final p in team.players)
+              if (!kept.hasPlayer(p.id)) p.name,
+          ];
+          await _prefs.setString(leftNotesKey, jsonEncode({..._leftNotes, team.id: [...leftNotes(team.id), ...names]}));
+          changed = true;
+        }
+        for (final l in left) {
+          // One the squad could not lose (it would have one player) waits.
+          if (!kept.hasPlayer(l.playerId)) await _cloud.dismissLeave(team.id, l.playerId);
+        }
+      } on Object catch (e) {
+        debugPrint('Applying who left team ${team.id} failed: $e');
+      }
+    }
+    return changed;
+  }
+
   @override
   Future<List<Team>> loadAll() => _local.loadAll();
 
@@ -201,6 +272,7 @@ class SyncingTeamRepository implements TeamRepository, TeamSharing {
     await _setIn(sharedKey, id, false);
     await _setIn(hiddenKey, id, false);
     await _unlink(id);
+    await clearLeftNotes(id);
     if (own && _accounts.current != null) sendInBackground(_cloud.unpublishTeam(id), 'Unpublishing team $id');
   }
 }

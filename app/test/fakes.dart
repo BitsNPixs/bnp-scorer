@@ -751,8 +751,39 @@ class FakeCloudTeams implements CloudTeams {
   @override
   Future<void> requestJoin(String teamId, {required String playerId, required String name}) async {
     _checkSignal();
+    left[teamId]?.remove(playerId);
     (requests[teamId] ??= {})[playerId] = JoinRequest(playerId: playerId, name: name);
     _changes.add(null);
+  }
+
+  /// Who left each team and is still to be dropped by its captain's phone.
+  final left = <String, Map<String, TeamLeave>>{};
+
+  /// As the server does on a leave: takes the player off the published squad.
+  @override
+  Future<void> leave(String teamId, {required String playerId, required String name}) async {
+    _checkSignal();
+    (left[teamId] ??= {})[playerId] = TeamLeave(playerId: playerId, name: name);
+    final now = teams[teamId];
+    if (now != null) {
+      teams[teamId] = PublishedTeam(
+        team: withoutPlayers(now.team, {playerId}),
+        ownerUid: now.ownerUid,
+        ownerName: now.ownerName,
+      );
+    }
+  }
+
+  @override
+  Future<List<TeamLeave>> leaves(String teamId) async {
+    _checkSignal();
+    return [...?left[teamId]?.values];
+  }
+
+  @override
+  Future<void> dismissLeave(String teamId, String playerId) async {
+    _checkSignal();
+    left[teamId]?.remove(playerId);
   }
 
   @override

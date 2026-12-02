@@ -12,6 +12,9 @@ export interface TeamDoc {
   ownerName?: string;
   playerIds?: string[];
   players?: { id: string; name: string }[];
+  captainId?: string | null;
+  viceCaptainId?: string | null;
+  keeperId?: string | null;
 }
 
 export interface FixtureDoc {
@@ -76,6 +79,44 @@ export function addedNotice(teamId: string, teamName: string, byName: string): N
   return {
     title: `You're in ${teamName}`,
     body: `${byName} added you to the team.`,
+    data: { open: `team:${teamId}` },
+  };
+}
+
+/** The app refuses a team with fewer players (`Team` in the engine). */
+export const minTeamPlayers = 2;
+
+/**
+ * What to change on a published team so the players who left it
+ * (`teams/{id}/leaves/{playerId}`) are off its squad, or null when none of
+ * them is on it. The captain's phone owns the squad and writes the whole
+ * team on every save, so a copy that has not heard yet can put a leaver
+ * back: this is applied again each time, until that phone drops them. A
+ * team never goes below [minTeamPlayers]: the last leavers stay on it.
+ */
+export function withoutLeavers(team: TeamDoc, leaverIds: string[]): Partial<TeamDoc> | null {
+  const players = [...(team.players ?? [])];
+  const gone = new Set<string>();
+  for (const id of leaverIds) {
+    if (players.length <= minTeamPlayers) break;
+    const at = players.findIndex((p) => p.id === id);
+    if (at < 0) continue;
+    players.splice(at, 1);
+    gone.add(id);
+  }
+  if (gone.size === 0) return null;
+  const change: Partial<TeamDoc> = { players, playerIds: players.map((p) => p.id) };
+  for (const role of ["captainId", "viceCaptainId", "keeperId"] as const) {
+    if (team[role] && gone.has(team[role])) change[role] = null;
+  }
+  return change;
+}
+
+/** To a team's captain when a player leaves it; a tap opens the team. */
+export function leftNotice(teamId: string, teamName: string, playerName: string): Notice {
+  return {
+    title: `${playerName} left ${teamName}`,
+    body: "They are off the squad. Open the team to see it.",
     data: { open: `team:${teamId}` },
   };
 }

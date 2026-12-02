@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Added
+- **Leave a team:** a player on someone else's team opens its page, sees
+  "You're in this team" and taps Leave team. Nobody approves it. They come
+  off the squad at once for everyone, stop hearing when the team plays, and
+  the captain gets "Arun left Royal Strikers"; the matches they played stay
+  in their career. The captain's phone drops them from its saved squad the
+  next time the app opens (or the alert is tapped) and shows who left under
+  the team on the Teams tab until OK is tapped. Coming back is asking to
+  join again, or the captain adding them. Nobody leaves a team of two.
+- **Teams on a profile open their page:** the shared squads a player is in
+  are tappable on their profile.
+
+### How it holds together
+- The captain's phone owns a squad and rewrites the whole published team on
+  every save, so the server alone could not remove anyone for good. One
+  record per leaver (`teams/{id}/leaves/{playerId}`, written by the player)
+  stays until the captain's phone has dropped them; while it is there the
+  Functions take the leaver off the published squad again whenever a stale
+  save puts them back (`teamLeft`, and `teamPlayersAdded`, which also no
+  longer tells a leaver they are "in").
+- Account deletion removes the account's leave records with its join
+  requests.
+
+### To deploy (owner)
+- `firestore.rules` (the `leaves` records), `firebase deploy --only
+  firestore:indexes` (a collection-group index for account deletion), then
+  the Functions (new `teamLeft`). The app side needs a new build.
+
+### Not yet checked
+- On a phone, and with real pushes. Tried in tests, real-font renders at
+  360 dp in both themes, and the rules with both Functions running in the
+  local emulators (25 checks, a stale save corrected among them).
+
 ## 0.9.0-beta.11 (build 12), 2026-12-02
 
 Built and upload-signed on the Mac (same key as beta.10) and installed on

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'team_page_screen.dart';
+import '../data/cloud_teams.dart';
 import '../data/photo_store.dart';
 import '../data/player_directory.dart';
 import '../state/providers.dart';
@@ -546,7 +548,12 @@ class _InfoTab extends ConsumerWidget {
       if (!teams.contains(line.teamName)) teams.add(line.teamName);
     }
     // Shared squads they are in, even before playing for them.
-    for (final name in ref.watch(playerTeamsProvider(view.playerId)).value ?? const <String>[]) {
+    final left = ref.watch(leftTeamsProvider);
+    final squads = {
+      for (final t in ref.watch(playerTeamsProvider(view.playerId)).value ?? const <PublishedTeam>[])
+        if (!(mine && left.contains(t.team.id))) t.team.name: t,
+    };
+    for (final name in squads.keys) {
       if (!teams.contains(name)) teams.add(name);
     }
     return _TabScroll(
@@ -589,10 +596,18 @@ class _InfoTab extends ConsumerWidget {
                   runSpacing: 8,
                   children: [
                     for (final team in teams)
-                      Chip(
-                        avatar: TeamBadge(name: team, size: 22),
-                        label: Text(team),
-                      ),
+                      if (squads[team] case final squad?)
+                        // A shared squad they are in opens its page.
+                        ActionChip(
+                          avatar: TeamBadge(name: team, size: 22, logoUrl: squad.team.logoUrl),
+                          label: Text(team),
+                          onPressed: () => openTeamPage(context, squad.team, ownerName: squad.ownerName),
+                        )
+                      else
+                        Chip(
+                          avatar: TeamBadge(name: team, size: 22),
+                          label: Text(team),
+                        ),
                   ],
                 ),
               ],

@@ -180,14 +180,14 @@ final teamJoinsProvider = StreamProvider.autoDispose.family<List<JoinRequest>, S
   retry: _noRetry,
 );
 
-/// The names of the shared teams a player is in, for their profile. Empty
-/// without the cloud or when it cannot be read.
-final playerTeamsProvider = FutureProvider.autoDispose.family<List<String>, String>(
+/// The shared teams a player is in, for their profile. Empty without the
+/// cloud or when it cannot be read.
+final playerTeamsProvider = FutureProvider.autoDispose.family<List<PublishedTeam>, String>(
   (ref, playerId) async {
     final cloud = ref.watch(cloudTeamsProvider);
     if (cloud == null) return const [];
     try {
-      return [for (final t in await cloud.teamsOfPlayer(playerId)) t.team.name];
+      return await cloud.teamsOfPlayer(playerId);
     } on Object catch (e) {
       debugPrint('Could not read the teams of $playerId: $e');
       return const [];
@@ -195,6 +195,27 @@ final playerTeamsProvider = FutureProvider.autoDispose.family<List<String>, Stri
   },
   retry: _noRetry,
 );
+
+/// The teams the signed-in player left since the app opened, by id. The
+/// server takes a moment to take them off the squad; until a fresh copy
+/// shows it, screens leave them out themselves.
+final leftTeamsProvider = NotifierProvider<LeftTeamsNotifier, Set<String>>(LeftTeamsNotifier.new);
+
+class LeftTeamsNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void add(String teamId) => state = {...state, teamId};
+}
+
+/// Drops the players who left the signed-in scorer's teams from the squads
+/// on this phone ([TeamSharing.applyLeaves]): when the app opens, when the
+/// scorer changes, and again when refreshed (a tapped team alert).
+final teamLeavesSyncProvider = FutureProvider.autoDispose<void>((ref) async {
+  final sharing = ref.watch(teamSharingProvider);
+  if (sharing == null || ref.watch(scorerProvider).value == null) return;
+  if (await sharing.applyLeaves() && ref.mounted) ref.invalidate(savedTeamsProvider);
+}, retry: _noRetry);
 
 /// Published tournaments and friendlies. Null without the cloud, like
 /// [cloudMatchesProvider].

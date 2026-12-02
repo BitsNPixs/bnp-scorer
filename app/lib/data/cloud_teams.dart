@@ -90,6 +90,18 @@ class JoinRequest {
   final String name;
 }
 
+/// A player who left a team, until its captain's phone has dropped them
+/// (`teams/{id}/leaves/{playerId}`).
+class TeamLeave {
+  const TeamLeave({required this.playerId, required this.name});
+
+  final String playerId;
+  final String name;
+}
+
+/// The fewest players a team keeps: nobody leaves a team of this many.
+const minTeamPlayers = 2;
+
 /// Shared teams (`teams/{id}`) and the requests to join them
 /// (`teams/{id}/joins/{playerId}`), in `firestore.rules`. A team is public
 /// once a signed-in scorer saves it (unless hidden from search) or shares
@@ -122,6 +134,18 @@ abstract interface class CloudTeams {
 
   /// Removes a request, accepted or not.
   Future<void> dismissJoin(String teamId, String playerId);
+
+  /// Leaves the team as the player [playerId], whose profile the signed-in
+  /// user owns and who is on its squad (the rules check). The server takes
+  /// them off the published squad and tells the captain.
+  Future<void> leave(String teamId, {required String playerId, required String name});
+
+  /// Who left the team and is still to be dropped from the captain's own
+  /// copy. Only the captain and the leaver may read it.
+  Future<List<TeamLeave>> leaves(String teamId);
+
+  /// Removes a leave record, once the captain's copy has dropped the player.
+  Future<void> dismissLeave(String teamId, String playerId);
 }
 
 class FirestoreCloudTeams implements CloudTeams {
@@ -134,6 +158,7 @@ class FirestoreCloudTeams implements CloudTeams {
 
   CollectionReference<Map<String, Object?>> get _teams => _db.collection('teams');
   CollectionReference<Map<String, Object?>> _joins(String teamId) => _teams.doc(teamId).collection('joins');
+  CollectionReference<Map<String, Object?>> _leaves(String teamId) => _teams.doc(teamId).collection('leaves');
 
   @override
   Future<void> publishTeam(Team team, Scorer owner, {bool listed = true}) => _teams.doc(team.id).set({
@@ -189,11 +214,27 @@ class FirestoreCloudTeams implements CloudTeams {
       ]);
 
   @override
-  Future<void> requestJoin(String teamId, {required String playerId, required String name}) =>
-      _joins(teamId).doc(playerId).set({'playerId': playerId, 'name': name, 'at': FieldValue.serverTimestamp()});
+  Future<void> requestJoin(String teamId, {required String playerId, required String name}) => (_db.batch()
+        // Coming back: an old record of leaving would take them off again.
+        ..delete(_leaves(teamId).doc(playerId))
+        ..set(_joins(teamId).doc(playerId), {'playerId': playerId, 'name': name, 'at': FieldValue.serverTimestamp()}))
+      .commit();
 
   @override
   Future<void> dismissJoin(String teamId, String playerId) => _joins(teamId).doc(playerId).delete();
+
+  @override
+  Future<void> leave(String teamId, {required String playerId, required String name}) =>
+      _leaves(teamId).doc(playerId).set({'playerId': playerId, 'name': name, 'at': FieldValue.serverTimestamp()});
+
+  @override
+  Future<List<TeamLeave>> leaves(String teamId) async => [
+        for (final doc in (await _leaves(teamId).get()).docs)
+          TeamLeave(playerId: doc.id, name: doc.data()['name'] as String? ?? 'A player'),
+      ];
+
+  @override
+  Future<void> dismissLeave(String teamId, String playerId) => _leaves(teamId).doc(playerId).delete();
 
   static PublishedTeam? _tryParse(String id, Map<String, Object?> data) {
     try {

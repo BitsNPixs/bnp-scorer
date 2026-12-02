@@ -37,7 +37,9 @@ the owner's Android phone. The sign-in SMS that "did not work" there was
 a number on Firebase's test list (no SMS is ever sent to one); a real
 number worked on the iPhone and on another Android phone. Before testers:
 take real numbers off the test list.
-Next after that, to plan with the owner: a player leaving a team.
+**Leave a team (2026-12-02) is built, not deployed, not in a build**
+("Notifications" step 7): the owner deploys the rules, the indexes and the
+Functions, then it needs beta.12.
 
 **0.9.0-beta.10 (build 11) released 2026-12-01** with items 2 to 2d and
 the iOS polish below; their rules, Functions and admin console are
@@ -690,6 +692,16 @@ Order of work (each step tested and committed):
    captain's app applies, like join requests), and reporting a scorer from
    a match (reports cover Pavilion listings only). Deploy the rules, the
    indexes and the Functions, then try with two phones.
+
+7. Leave a team: done in code 2026-12-02 (owner's calls: no approval, the
+   captain is told, the captain may add them again, on the team's page).
+   The player writes `teams/{id}/leaves/{playerId}`; `teamLeft` takes them
+   off the published squad and tells the captain; the record stays until
+   the captain's phone drops them from its saved squad, and until then a
+   stale save is corrected by `teamPlayersAdded`. Not covered: players
+   without an account, teams never published, blocking a captain from
+   adding someone again, and other scorers' copies of the team (they
+   update on Refresh).
 
 **Phase 3: push**
 - See "Notifications" above. Share a match link that opens the live view.

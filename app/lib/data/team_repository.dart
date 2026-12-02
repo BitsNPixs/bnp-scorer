@@ -53,6 +53,28 @@ Team? mergeIntoSquad(List<Team> saved, Team played, {Map<String, String> sameAs 
 /// holds the ids the copy last took from the owner, so a player the owner
 /// has since removed goes too; anyone else not in [original] (matched by id,
 /// then name) was added here and stays.
+/// [team] without the players [gone], who also give up any role they held.
+/// The team itself when none of them is in it, or when it would be left
+/// with fewer than two players (a team needs two).
+Team withoutPlayers(Team team, Set<String> gone) {
+  final players = [
+    for (final p in team.players)
+      if (!gone.contains(p.id)) p,
+  ];
+  if (players.length == team.players.length || players.length < 2) return team;
+  String? kept(String? id) => gone.contains(id) ? null : id;
+  return Team(
+    id: team.id,
+    name: team.name,
+    players: players,
+    captainId: kept(team.captainId),
+    viceCaptainId: kept(team.viceCaptainId),
+    keeperId: kept(team.keeperId),
+    logoUrl: team.logoUrl,
+    city: team.city,
+  );
+}
+
 Team refreshedCopy(Team copy, Team original, {Set<String> fromOwner = const {}}) {
   bool inOriginal(Player p) =>
       fromOwner.contains(p.id) || original.players.any((o) => o.id == p.id || o.name == p.name);

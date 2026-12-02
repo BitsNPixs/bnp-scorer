@@ -2,6 +2,9 @@ import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/team_repository.dart';
+import '../widgets/surface_panel.dart';
+import '../widgets/leave_team_sheet.dart';
 import '../data/cloud_teams.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
@@ -62,7 +65,19 @@ class TeamPageScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(savedTeamsProvider).value ?? const <Team>[];
     final onPhone = saved.where((t) => t.id == team.id).firstOrNull;
-    final shown = onPhone ?? team;
+    // The signed-in player, when the published squad has them and someone
+    // else keeps the team: they may leave it.
+    final me = ref.watch(myLiveProfileProvider);
+    final published = ref.watch(publishedTeamProvider(team.id)).value;
+    final justLeft = ref.watch(leftTeamsProvider).contains(team.id);
+    final member = me != null &&
+        published != null &&
+        !justLeft &&
+        published.team.hasPlayer(me.id) &&
+        published.ownerUid != ref.watch(scorerProvider).value?.uid;
+    final latest = onPhone ?? published?.team ?? team;
+    // Left a moment ago: off the squad here before the server's copy says so.
+    final shown = justLeft && me != null ? withoutPlayers(latest, {me.id}) : latest;
     final sharing = ref.watch(teamSharingProvider);
     final copyOf = sharing?.linkedOwnerOf(team.id);
     final keeper = onPhone == null ? ownerName : copyOf;
@@ -105,6 +120,11 @@ class TeamPageScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (member)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: _MemberStrip(onLeave: () => leaveTeam(context, ref, team: published, me: me)),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: SizedBox(
@@ -134,7 +154,7 @@ class TeamPageScreen extends ConsumerWidget {
             Expanded(
               child: TabBarView(
                 children: [
-                  _Squad(team: shown),
+                  _Squad(team: shown, youId: member ? me.id : null),
                   _Stats(teamId: team.id),
                   _Matches(teamId: team.id),
                 ],
@@ -147,10 +167,59 @@ class TeamPageScreen extends ConsumerWidget {
   }
 }
 
+/// "You're in this team", with the way out, for a player on its squad.
+class _MemberStrip extends StatelessWidget {
+  const _MemberStrip({required this.onLeave});
+
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return SurfacePanel(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_outline_rounded, color: scheme.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "You're in this team",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  'You hear when it plays',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: scheme.error, minimumSize: const Size(0, 44)),
+            onPressed: onLeave,
+            child: const Text('Leave team'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Squad extends StatelessWidget {
-  const _Squad({required this.team});
+  const _Squad({required this.team, this.youId});
 
   final Team team;
+
+  /// The signed-in player's own id, when they are on this squad.
+  final String? youId;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -163,6 +232,7 @@ class _Squad extends StatelessWidget {
           title: Text(player.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
             [
+              if (player.id == youId) 'You',
               if (player.id == team.captainId) 'Captain',
               if (player.id == team.viceCaptainId) 'Vice-captain',
               if (player.id == team.keeperId) 'Wicket-keeper',

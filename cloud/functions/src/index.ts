@@ -18,9 +18,11 @@ import {
   fixtureNotice,
   fixtureOfMatch,
   joinRequestNotice,
+  leftNotice,
   movedFixtures,
   peopleOfFixture,
   type TeamDoc,
+  withoutLeavers,
 } from "./activity.js";
 import { deleteAccount } from "./account.js";
 import { type AwardDoc, parseReview, planReview, ReviewError } from "./review.js";
@@ -138,12 +140,64 @@ export const teamJoinRequest = onDocumentCreated("teams/{teamId}/joins/{playerId
   logger.info("join request", { teamId: event.params.teamId, ...outcome });
 });
 
-/** Players added to a published team (a request accepted, or added by number) hear they are in. */
+/** The players with a leave record on [teamId] (`teams/{id}/leaves/{playerId}`). */
+async function leaversOf(teamId: string): Promise<string[]> {
+  return (await getFirestore().collection("teams").doc(teamId).collection("leaves").get()).docs.map((doc) => doc.id);
+}
+
+/**
+ * Takes the players who left off the published team [teamId], reading it
+ * fresh so a save that arrives meanwhile is not lost.
+ */
+async function stripLeavers(teamId: string, leaverIds: string[]): Promise<boolean> {
+  const db = getFirestore();
+  const ref = db.collection("teams").doc(teamId);
+  return db.runTransaction(async (tx) => {
+    const team = (await tx.get(ref)).data() as TeamDoc | undefined;
+    const change = team ? withoutLeavers(team, leaverIds) : null;
+    if (change) tx.update(ref, change);
+    return change !== null;
+  });
+}
+
+/**
+ * A player left a team (activity.ts): they come off its published squad at
+ * once, and its captain hears. The record stays until the captain's phone
+ * has dropped them too.
+ */
+export const teamLeft = onDocumentCreated("teams/{teamId}/leaves/{playerId}", async (event) => {
+  const { teamId, playerId } = event.params;
+  const db = getFirestore();
+  const team = (await db.collection("teams").doc(teamId).get()).data() as TeamDoc | undefined;
+  const name = event.data?.get("name");
+  if (!team?.ownerUid) return;
+  const removed = await stripLeavers(teamId, [playerId]);
+  const outcome = await sendToUsers(
+    firestoreDevices(db),
+    cloudMessaging(getMessaging()),
+    [team.ownerUid],
+    "team",
+    leftNotice(teamId, team.name ?? "your team", typeof name === "string" && name ? name : "A player"),
+  );
+  logger.info("player left", { teamId, offSquad: removed, ...outcome });
+});
+
+/**
+ * Players added to a published team (a request accepted, or added by number)
+ * hear they are in. A save from a phone that has not heard of a leaver yet
+ * puts them back: they are taken off again, and not told they are in.
+ */
 export const teamPlayersAdded = onDocumentWritten("teams/{teamId}", async (event) => {
   const before = event.data?.before.data() as TeamDoc | undefined;
   const after = event.data?.after.data() as TeamDoc | undefined;
-  const added = addedPlayerIds(before, after);
-  if (added.length === 0 || !after) return;
+  if (!after) return;
+  const teamId = event.params.teamId;
+  const leavers = await leaversOf(teamId);
+  if (withoutLeavers(after, leavers)) {
+    logger.info("leavers taken off again", { teamId, offSquad: await stripLeavers(teamId, leavers) });
+  }
+  const added = addedPlayerIds(before, after).filter((id) => !leavers.includes(id));
+  if (added.length === 0) return;
   const db = getFirestore();
   const people = await firestorePeople(db).ownersOfPlayers(added);
   const outcome = await sendToUsers(
@@ -151,10 +205,10 @@ export const teamPlayersAdded = onDocumentWritten("teams/{teamId}", async (event
     cloudMessaging(getMessaging()),
     people,
     "team",
-    addedNotice(event.params.teamId, after.name ?? "a team", after.ownerName ?? "Your captain"),
+    addedNotice(teamId, after.name ?? "a team", after.ownerName ?? "Your captain"),
     after.ownerUid,
   );
-  logger.info("players added", { teamId: event.params.teamId, added: added.length, ...outcome });
+  logger.info("players added", { teamId, added: added.length, ...outcome });
 });
 
 /** A cup fixture's day or time set or moved: both teams hear. */

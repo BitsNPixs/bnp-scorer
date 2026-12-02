@@ -2,6 +2,8 @@ import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../theme/app_theme.dart';
+import '../widgets/leave_team_sheet.dart';
 import '../data/cloud_teams.dart';
 import '../data/ids.dart';
 import '../data/squad_import.dart';
@@ -226,21 +228,34 @@ class _TeamListState extends ConsumerState<_TeamList> {
             index: i,
             child: SurfacePanel(
               padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: TeamBadge(name: mine[i].name, size: 40, logoUrl: mine[i].logoUrl),
-                title: Text(mine[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(
-                  [
-                    plural(mine[i].players.length, 'player'),
-                    if (mine[i].playerById(mine[i].captainId ?? '')?.name case final c?) 'Captain: $c',
-                    ?mine[i].city,
-                    if (sharing?.linkedOwnerOf(mine[i].id) case final owner?) "$owner's team",
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => widget.onOpen(mine[i]),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: TeamBadge(name: mine[i].name, size: 40, logoUrl: mine[i].logoUrl),
+                    title: Text(mine[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      [
+                        plural(mine[i].players.length, 'player'),
+                        if (mine[i].playerById(mine[i].captainId ?? '')?.name case final c?) 'Captain: $c',
+                        ?mine[i].city,
+                        if (sharing?.linkedOwnerOf(mine[i].id) case final owner?) "$owner's team",
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => widget.onOpen(mine[i]),
+                  ),
+                  if (sharing?.leftNotes(mine[i].id) case final names? when names.isNotEmpty)
+                    _LeftNote(
+                      key: ValueKey('left:${mine[i].id}'),
+                      names: names,
+                      onSeen: () async {
+                        await sharing!.clearLeftNotes(mine[i].id);
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                ],
               ),
             ),
           ),
@@ -253,6 +268,39 @@ class _TeamListState extends ConsumerState<_TeamList> {
           onTap: (found) => openTeamPage(context, found.team, ownerName: found.ownerName),
         ),
       ],
+    );
+  }
+}
+
+/// Under a team its captain keeps: who left it, until they tap OK.
+class _LeftNote extends StatelessWidget {
+  const _LeftNote({super.key, required this.names, required this.onSeen});
+
+  final List<String> names;
+  final VoidCallback onSeen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.only(left: 12),
+      decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: [
+          const Icon(Icons.undo_rounded, size: 20, color: AppColors.four),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              leftText(names),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+          TextButton(onPressed: onSeen, child: const Text('OK')),
+        ],
+      ),
     );
   }
 }

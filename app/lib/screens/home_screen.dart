@@ -93,6 +93,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// (where a captain adds players who asked), else its page from the cloud.
   Future<void> _openTeam(String teamId) async {
     _select(3);
+    // The alert may say a player left: drop them before the squad shows.
+    ref.invalidate(teamLeavesSyncProvider);
+    // Not for long: with no signal the team still opens, as it is.
+    await ref.read(teamLeavesSyncProvider.future).timeout(const Duration(seconds: 4), onTimeout: () {});
+    if (!mounted) return;
     final saved = (await ref.read(teamRepositoryProvider).loadAll()).where((t) => t.id == teamId).firstOrNull;
     if (!mounted) return;
     if (saved != null) {
@@ -214,6 +219,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.watch(newsSyncProvider);
     // And copies of matches handed to another scorer, in step with theirs.
     ref.watch(handoverMirrorProvider);
+    // And this scorer's squads, without the players who left them.
+    ref.watch(teamLeavesSyncProvider);
     final pages = [
       MatchesTab(onNewMatch: _newMatch),
       const TournamentsScreen(),

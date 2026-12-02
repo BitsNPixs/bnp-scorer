@@ -23,6 +23,22 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Leave a team (2026-12-02).** Built to the approved mockup and the
+  owner's go (no approval; the captain is told; the captain may add them
+  again; on the team's page). `teams/{id}/leaves/{playerId}` written by the
+  player (rules: their own profile, on the squad, a team keeps two);
+  Functions `teamLeft` and `teamPlayersAdded` take leavers off the
+  published squad, again after any stale save, until the captain's phone
+  drops them (`TeamSharing.applyLeaves`, run by `teamLeavesSyncProvider` at
+  start and on a tapped team alert) and clears the record. App:
+  `leaveTeam`, `leftText` (`widgets/leave_team_sheet.dart`), the member
+  strip and "You" row on `TeamPageScreen`, who-left notes on the Teams tab
+  (`leftNotes`, `clearLeftNotes`), tappable squads on a profile
+  (`playerTeamsProvider` now gives `PublishedTeam`s), `withoutPlayers`
+  (`data/team_repository.dart`), `CloudTeams.leave` / `leaves` /
+  `dismissLeave`. 766 app, 70 Functions tests; rules and both Functions in
+  the emulators (25 checks); real-font renders at 360 dp in both themes.
+  **Not deployed, not in a released build, not on a phone.**
 - **0.9.0-beta.11 (build 12) built 2026-12-02** on the Mac, upload-signed
   (same key as beta.10), with You're playing, Not me and Tell the team
   below; notes in `docs/releases/0.9.0-beta.11.md`. Installed the same day
@@ -732,6 +748,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Pick a side on New match, its eleven, captain and keeper | `pickTeam`, `editPlayingXi`, `PickTeamScreen` (`screens/pick_team_screen.dart`), `showPlayingXi`, `PlayingXiScreen` (`screens/playing_xi_screen.dart`), `TeamDraft`, `playingSize` (`state/team_draft.dart`), `teamHistories`, `TeamHistory` (`state/team_history.dart`), `teamHistoryProvider`; tests drive it with `test/new_match_helpers.dart` (`pickSavedTeam`, `typeTeam`, `tapStart`) |
 | Hand a live match to another scorer | `MatchHandovers`, `FirestoreMatchHandovers`, `Handover`, `HandoverException`, `newHandoverCode`, `normalizeHandoverCode`, `handoverCodeText`, `handoverFor` (`data/match_handover.dart`); `MatchRecord.handedOverTo`, `handedOver`; `matchHandoversProvider`, `handoverMirrorProvider`, `sameEvents`; `showHandOverSheet`, `showTakeOverSheet`, `handoverMatchLine`, `handoverMessage` (`widgets/handover_sheets.dart`); `FakeMatchHandovers`, `FakeCloudMatches.setOwner` in tests |
 | You're playing: tell a match's players and squads, the card on Matches, Not me, Tell the team | Functions `startDue`, `claimStart`, `NoticeLog`, `peopleOfMatch`, `startAudiences`, `resultAudience`, `playingNotice`, `teamPlayingNotice`, `startsPerDay`, `startWindowMs` (`cloud/functions/src/playing.ts`), `Audience`, `sendToAudiences` (`push.ts`), `PeopleStore.claimedPlayers` / `teamsById`, `firestoreNotices`; app `PlayingNowStrip`, `NotMeButton`, `showNotMeSheet`, `setMatchHidden`, `HiddenMatches`, `sideOf` (`widgets/playing_now.dart`), `inningsOf` (`widgets/match_card.dart`), `showTellTeamSheet` (`widgets/tell_team_sheet.dart`), `matchStartingText` (`ui/format.dart`); `PlayerProfile.hiddenMatchIds` / `withHidden`, `PlayerDirectory.setHiddenMatches`, `CloudMatches.unfinishedOf`; `myLiveProfileProvider`, `myUnfinishedMatchesProvider`, `hiddenMatchIdsProvider`, `hiddenCareerProvider` |
+| Leave a team: the player's way out, the server's correction, the captain's phone catching up | `leaveTeam`, `leftText` (`widgets/leave_team_sheet.dart`); `CloudTeams.leave`, `leaves`, `dismissLeave`, `TeamLeave`, `minTeamPlayers` (`data/cloud_teams.dart`); `TeamSharing.applyLeaves`, `leftNotes`, `clearLeftNotes` (`data/syncing_teams.dart`); `withoutPlayers` (`data/team_repository.dart`); `teamLeavesSyncProvider`, `leftTeamsProvider`, `playerTeamsProvider`; Functions `teamLeft`, `withoutLeavers`, `leftNotice` (`cloud/functions/src/activity.ts`, `index.ts`); `FakeCloudTeams.left` in tests |
 | Pavilion organisers, from published cups | `Organiser`, `organisersOf`, `searchOrganisers`, `newestCupsFirst`, `activeOf`, `deletedOwnerUid` (`data/pavilion_organisers.dart`); `CloudCups.tournamentsBy`; `organisersProvider`, `organiserCupsProvider`; `OrganisersScreen`, `OrganiserCard`, `OrganiserPageScreen`, `openOrganiser`, `organiserTowns`, `latestCupText` (`screens/organisers_screen.dart`); `HeaderTile` (`screens/person_page_screen.dart`) |
 | A cup's logo, town and ball: show, edit, word | `CupLogo`, `CupLookFields` (`widgets/cup_details.dart`); `cupFacts`, `cupDates` (`ui/format.dart`); engine `BallType`, `Tournament.city` / `logoUrl` / `ballType` / `dateRange` / `withLook` |
 | Read a pasted list or a CSV of teams, add players to a squad | `parsePlayerList`, `parsePlayerLine`, `parseTeamsCsv`, `parseCsv`, `addToSquad`, `planImport` (`data/squad_import.dart`), `showPastePlayersSheet` (`widgets/paste_players_sheet.dart`), `decodeTextFile` (`data/device_files.dart`); the CSV template is `teamsTemplateCsv` (same text as `site/teams-template.csv`, tested) |
@@ -765,8 +782,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `bnp_scorer.pushKinds`, `bnp_scorer.deviceId`,
   `bnp_scorer.pushRegistered`, `bnp_scorer.followedMatches`,
   `bnp_scorer.hiddenTeamIds`, `bnp_scorer.linkedTeams`,
-  `bnp_scorer.teamsPublished`, `bnp_scorer.teamIdsBackfill` and
-  `bnp_scorer.news`. Changing them loses users' data.
+  `bnp_scorer.teamsPublished`, `bnp_scorer.teamIdsBackfill`,
+  `bnp_scorer.news` and `bnp_scorer.teamLeftNotes`. Changing them loses users' data.
 - **Cloud config:** `app/android/app/google-services.json` is gitignored. Builds
   without it have no sign-in. Firestore field names on `matches/{id}` are a
   storage format: never rename them. Rule changes go in `firestore.rules` and

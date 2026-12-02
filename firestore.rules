@@ -304,6 +304,32 @@ service cloud.firestore {
           && request.resource.data.name is string
           && request.resource.data.name.size() <= 60;
       }
+
+      // A player leaves the team, under the profile they own: they must be
+      // on its squad, and it must keep two players. The teamLeft Function
+      // takes them off the published squad; the record stays until the
+      // captain's phone has dropped them too and removes it. The player
+      // removes it by asking to join again.
+      match /leaves/{playerId} {
+        function team() {
+          return get(/databases/$(database)/documents/teams/$(teamId)).data;
+        }
+        function playerOwner() {
+          return get(/databases/$(database)/documents/players/$(playerId)).data.ownerUid == request.auth.uid;
+        }
+
+        allow read, delete: if request.auth != null && (team().ownerUid == request.auth.uid || playerOwner());
+
+        allow create: if request.auth != null
+          && playerOwner()
+          && playerId in team().playerIds
+          && team().playerIds.size() > 2
+          && request.resource.data.playerId == playerId
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.keys().hasOnly(['playerId', 'name', 'at']);
+        allow update: if false;
+      }
     }
 
     // Grounds in the Pavilion. Anyone may read them; a signed-in player adds

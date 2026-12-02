@@ -12,7 +12,7 @@ export interface AccountStore {
   updateWhere(collection: string, field: string, uid: string, fields: Record<string, string>): Promise<number>;
   /** The ids of the player profiles [uid] owns. */
   playersOf(uid: string): Promise<string[]>;
-  /** Deletes the join requests made as any of [playerIds], in any team. */
+  /** Deletes the join requests and leave records made as any of [playerIds], in any team. */
   deleteJoinRequests(playerIds: string[]): Promise<number>;
   /** Deletes the sign-in account. */
   deleteUser(uid: string): Promise<void>;

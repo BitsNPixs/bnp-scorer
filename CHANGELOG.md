@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.9.0-beta.11 (build 12), built 2026-12-02, not released
+
+Built and upload-signed on the Mac (same key as beta.10) and installed on
+the owner's Android phone over beta.10, data kept. Notes:
+`docs/releases/0.9.0-beta.11.md`. Not a GitHub Release yet, so the
+website's download still serves beta.10.
+
 ### Added
 - **You're playing:** when a signed-in scorer starts a match, the players
   picked for it who have confirmed their number hear "You're playing: A v

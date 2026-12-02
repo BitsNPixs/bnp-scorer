@@ -23,6 +23,13 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **0.9.0-beta.11 (build 12) built 2026-12-02** on the Mac, upload-signed
+  (same key as beta.10), with You're playing, Not me and Tell the team
+  below; notes in `docs/releases/0.9.0-beta.11.md`. Installed the same day
+  on the owner's Android phone (`adb install -r` over beta.10, data kept;
+  the phone reports versionCode 12). **Not released:** no GitHub Release,
+  so the website's download still serves beta.10. Not opened or tried on
+  the phone by the assistant.
 - **You're playing, Not me, Tell the team (2026-12-02).** Built to the
   owner's calls (no approval to be picked; the rest of the squad hears too;
   Tell the team comes up by itself) and an approved mockup. Functions

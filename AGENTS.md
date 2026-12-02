@@ -23,6 +23,16 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Report a match (2026-12-02), piece 1 of three the owner asked for
+  ("complete 4": this, notices before a match, the app reading the stored
+  copies).** `reportMatch` from the watched match's menu and the Not me
+  sheet; report kind `match`; `reviewReport` takes a match down and writes
+  `removedMatches/{id}`, which the rules check on create so the scorer's
+  phone cannot put it back. Admin console shows a reported match
+  (`listingView`). 770 app, 71 Functions, 30 admin tests; rules and the
+  Function in the emulators (14 checks). **Not deployed (rules, Functions,
+  `npx wrangler deploy` for the console); not in a build; the console's
+  match card not seen in a browser.**
 - **0.9.0-beta.12 (build 13) released 2026-12-02** with Leave a team
   (below): built and upload-signed on the Mac (same key as beta.11), GitHub
   Release `v0.9.0-beta.12` (target 43520d8, Latest); the website's download
@@ -753,7 +763,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Pavilion academies and box cricket & nets | `PlaceKind`, `PlaceTag`, `Place`, `placeIdOf`, `DuplicatePlace`, `CloudPlaces`, `FirestoreCloudPlaces`, `maxPlaceText`, `maxPlaceAddress`, `maxPlacePhotos` (`data/pavilion_places.dart`); `cloudPlacesProvider`, `placeSearchProvider`, `placeProvider`; `PlacesScreen`, `PlaceCard`, `placeIcon`, `placeLine` (`screens/places_screen.dart`), `PlacePageScreen`, `openPlace`, `placeShareText`, `placeReportReasons` (`screens/place_page_screen.dart`), `PlaceEditScreen`; `GroundPhoto(icon:)`; `FakeCloudPlaces` in tests |
 | The admin site's door: Access token check, admin list, one plain refusal | `handle`, `admins`, `teamKeys`, `Deps`, `Refusal`, `contentPolicy` (`cloud/admin-worker/src/index.ts`); signed test tokens in `test/door.test.ts` |
 | The admin console: tabs, trust checks, words, review | `tabs`, `awardsIn`, `chipsOf`, `whatLine`, `historyText`, `canApprove`, `reasons` (`cloud/admin-worker/static/review.mjs`), the page `static/console.mjs`; Function `reviewAward` with `parseReview`, `planReview`, `rejectReasons` (`cloud/functions/src/review.ts`); claim script `cloud/functions/scripts/admin.mjs` |
-| Reported Pavilion listings: list, judge, dismiss or take down | `reportKinds`, `reportTabs`, `reportGroups`, `reportCount`, `listingView`, `reportOutcome`, `isoOf` (`cloud/admin-worker/static/review.mjs`); Function `reviewReport` with `parseReportReview`, `planReportReview`, `reportKinds`, `isOpen` (`cloud/functions/src/reports.ts`) |
+| Reported Pavilion listings and matches: report, list, judge, dismiss or take down | `reportKinds`, `reportTabs`, `reportGroups`, `reportCount`, `listingView`, `reportOutcome`, `isoOf` (`cloud/admin-worker/static/review.mjs`); Function `reviewReport` with `parseReportReview`, `planReportReview`, `reportKinds`, `isOpen` (`cloud/functions/src/reports.ts`); a reported match: `reportMatch`, `matchReportReasons` (`widgets/playing_now.dart`), kind `match`, `removedMatchesCollection`, `ReportReviewPlan.blockMatch`, `listingView("match", …)` |
 | Hat-trick gifts in the app: Hall of fame, news, the winner's claim | `HallEntry`, `CloudHallOfFame`, `FirestoreCloudHallOfFame` (`data/hall_of_fame.dart`); `GiftClaims`, `HttpGiftClaims`, `GiftAddress`, `ReachBy`, `GiftClaimException` (`data/gift_claims.dart`); `cloudHallOfFameProvider`, `hallOfFameProvider`, `playerWinsProvider`, `giftClaimsProvider`, `newsProvider`, `newsSyncProvider`; `HallOfFameStrip`, `HallCard`, `HallOfFameScreen`, `openHallOfFame`, `NewsOffer`, `NewsSwitch`, `hallWhere`, `hallWon` (`widgets/hall_of_fame.dart`); `WinsCard`, `showGiftClaimSheet` (`widgets/gift_claim_sheet.dart`); `PushRegistration.newsTopic`, `setNews`; Functions `awardWritten`, `claimGift` (`cloud/functions/src/gifts.ts`); `FakeCloudHallOfFame`, `FakeGiftClaims` in tests |
 | Open WhatsApp or another app | `ExternalLinks`, `whatsAppLink` (`data/external_links.dart`), `externalLinksProvider`; `FakeLinks` in tests |
 | Find anyone's team, a team's page, linked copies, Show in search | `CloudTeams.search`, `teamById`, `searchTokensOf`, `searchWords`, `teamMatches`, `maxCityLength` (`data/cloud_teams.dart`); `TeamSharing.isHidden`, `setHidden`, `linkedOwnerOf`, `addTeam`, `refreshLinked`, `SyncingTeamRepository.publishAll`; `teamSearchProvider`, `publishedTeamProvider`, `teamMatchesProvider`; `EveryoneTeams` (`widgets/everyone_teams.dart`), `TeamTile` (`widgets/team_tile.dart`), `openTeamPage`, `TeamPageScreen` (`screens/team_page_screen.dart`), `teamStatsSections` (`screens/team_stats_screen.dart`); `CloudMatches.byTeam` |

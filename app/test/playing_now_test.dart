@@ -59,11 +59,13 @@ void main() {
   late FakePlayerDirectory directory;
   late TextShares shares;
   late InMemoryMatchRepository local;
+  late FakeCloudGrounds grounds;
 
   setUp(() {
     cloud = FakeCloudMatches();
     shares = TextShares();
     local = InMemoryMatchRepository();
+    grounds = FakeCloudGrounds();
     directory = FakePlayerDirectory()
       ..players['a2'] = const PlayerProfile(id: 'a2', name: 'Arun', ownerUid: 'me')
       ..phones[_phone] = 'a2';
@@ -91,6 +93,7 @@ void main() {
         teamRepositoryProvider.overrideWithValue(InMemoryTeamRepository()),
         tournamentRepositoryProvider.overrideWithValue(InMemoryTournamentRepository()),
         cloudMatchesProvider.overrideWithValue(cloud),
+        cloudGroundsProvider.overrideWithValue(grounds),
         playerDirectoryProvider.overrideWithValue(directory),
         accountsProvider.overrideWithValue(FakeAccounts(signedIn: as)),
         deviceFilesProvider.overrideWithValue(shares),
@@ -237,6 +240,60 @@ void main() {
       await settle(tester);
       expect(find.textContaining('Put one back first.'), findsOneWidget);
       expect(directory.players['a2']!.hiddenMatchIds, hasLength(maxHiddenMatches));
+    });
+  });
+
+  group('reporting a match', () {
+    testWidgets('anyone watching can report it, with a reason', (tester) async {
+      await cloud.publish(_match(), _asha);
+      await pump(tester, home: const WatchMatchScreen(matchId: 'pub1'), as: const Scorer(uid: 'z', name: 'Zoya'));
+      await tester.tap(find.byTooltip('More'));
+      await settle(tester);
+      await tester.tap(find.text('Report this match'));
+      await settle(tester);
+      expect(find.text("What's wrong?"), findsOneWidget);
+      await tester.tap(find.text('Made-up match'));
+      await settle(tester);
+      await tester.tap(find.text('Send report'));
+      await settle(tester);
+      expect(grounds.reports.single.kind, 'match');
+      expect(grounds.reports.single.targetId, 'pub1');
+      expect(grounds.reports.single.reason, startsWith('Made-up match'));
+      expect(grounds.reports.single.uid, 'z');
+      expect(find.text('Thanks. We will look at it.'), findsOneWidget);
+    });
+
+    testWidgets('signed out, it asks to sign in', (tester) async {
+      await cloud.publish(_match(), _asha);
+      await pump(tester, home: const WatchMatchScreen(matchId: 'pub1'), as: null);
+      await tester.tap(find.byTooltip('More'));
+      await settle(tester);
+      await tester.tap(find.text('Report this match'));
+      await settle(tester);
+      expect(find.text('Sign in from Settings to report it.'), findsOneWidget);
+      expect(grounds.reports, isEmpty);
+    });
+
+    testWidgets('nobody reports the match they score', (tester) async {
+      await cloud.publish(_match(), _asha);
+      await pump(tester, home: const WatchMatchScreen(matchId: 'pub1'), as: _asha);
+      expect(find.byTooltip('More'), findsNothing);
+    });
+
+    testWidgets('the Not me sheet leads to it, without taking the match off', (tester) async {
+      await cloud.publish(_match(), _asha);
+      await pump(tester);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Not me'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Report this match'));
+      await settle(tester);
+      expect(find.text("What's wrong?"), findsOneWidget);
+      await tester.tap(find.text('I was not in this match'));
+      await settle(tester);
+      await tester.tap(find.text('Send report'));
+      await settle(tester);
+      expect(grounds.reports.single.targetId, 'pub1');
+      expect(directory.players['a2']!.hiddenMatchIds, isEmpty);
     });
   });
 

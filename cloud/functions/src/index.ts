@@ -26,7 +26,7 @@ import {
 } from "./activity.js";
 import { deleteAccount } from "./account.js";
 import { type AwardDoc, parseReview, planReview, ReviewError } from "./review.js";
-import { parseReportReview, planReportReview, ReportReviewError, reportKinds } from "./reports.js";
+import { parseReportReview, planReportReview, removedMatchesCollection, ReportReviewError, reportKinds } from "./reports.js";
 import { announcementOf, ClaimError, type GiftAward, hallEntryOf, newsTopic, parseClaim, planClaim, shouldAnnounce } from "./gifts.js";
 import { cloudMessaging, cupsWithMatch, firestoreAccounts, firestoreDevices, firestoreNotices, firestorePeople } from "./adapters.js";
 import { claimStart, type MatchDoc, peopleOfMatch, resultAudience, startAudiences, startDue } from "./playing.js";
@@ -285,8 +285,9 @@ export const reviewAward = onCall(async (request) => {
 });
 
 /**
- * An admin closes the reports on one Pavilion listing (reports.ts): dismisses
- * them, or takes the listing down. Admins only; the reports are kept, marked
+ * An admin closes the reports on one Pavilion listing or published match
+ * (reports.ts): dismisses them, or takes it down. A match taken down is also
+ * kept from being published again. Admins only; the reports are kept, marked
  * with who decided, so the console can show what was done.
  */
 export const reviewReport = onCall(async (request) => {
@@ -311,6 +312,9 @@ export const reviewReport = onCall(async (request) => {
       );
       for (const u of plan.updates) tx.update(db.collection("reports").doc(u.id), u.update);
       if (plan.deleteListing) tx.delete(listingRef);
+      if (plan.blockMatch) {
+        tx.set(db.collection(removedMatchesCollection).doc(review.targetId), { removedAt: new Date().toISOString(), by: auth.uid });
+      }
       return { closed: plan.updates.length, deleted: plan.deleteListing };
     });
     logger.info("reports reviewed", { kind: review.kind, targetId: review.targetId, action: review.action, ...done, by: auth.uid });

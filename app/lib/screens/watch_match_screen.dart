@@ -50,6 +50,17 @@ class WatchMatchScreen extends ConsumerWidget {
               onPressed: () => showShareScorecardSheet(context, state, publishedMatchId: matchId),
               icon: const Icon(Icons.share_rounded),
             ),
+            // Anyone but its scorer may say something is wrong with it.
+            if (published.ownerUid != ref.watch(scorerProvider).value?.uid)
+              PopupMenuButton<void>(
+                tooltip: 'More',
+                itemBuilder: (_) => [
+                  PopupMenuItem<void>(
+                    onTap: () => reportMatch(context, ref, matchId),
+                    child: const Text('Report this match'),
+                  ),
+                ],
+              ),
           ],
           liveTab: _WatchLiveTab(state: state, published: published),
         );

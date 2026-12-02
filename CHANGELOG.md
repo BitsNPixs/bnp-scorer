@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+- **Report a match:** anyone signed in, except its scorer, can report a
+  published match from the three-dot menu on its screen, or from the Not me
+  sheet ("Report this match"), with a reason. In the admin console a
+  reported match shows who played, who scored it and a link to its page;
+  Dismiss keeps it, Take down removes it for everyone. A match taken down
+  cannot be published again (`removedMatches/{id}`, written by the
+  `reviewReport` Function; the rules refuse to create a match listed
+  there), because its scorer's phone would otherwise put it back on the
+  next save. It stays on the scorer's own phone.
+
+### To deploy (owner)
+- `firestore.rules` (report kind `match`, `removedMatches`), the Functions
+  (`reviewReport`), and `npx wrangler deploy` in `cloud/admin-worker`. The
+  app side needs a new build.
+
+### Not yet checked
+- Report a match on a phone, and the admin console's match card in a
+  browser: tried in tests and with the rules and the Function in the local
+  emulators (14 checks).
+
 ## 0.9.0-beta.12 (build 13), 2026-12-02
 
 Leave a team. Built and upload-signed on the Mac (same key as beta.11).

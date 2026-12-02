@@ -6,6 +6,7 @@ import 'package:match_view/match_view.dart' show MatchNow;
 import '../data/cloud_matches.dart';
 import '../data/pavilion_people.dart' show maxHiddenMatches;
 import '../data/player_directory.dart';
+import '../screens/ground_page_screen.dart' show showReportSheet;
 import '../screens/scoring_screen.dart';
 import '../screens/watch_match_screen.dart';
 import '../state/providers.dart';
@@ -54,6 +55,14 @@ Future<void> setMatchHidden(
   }
 }
 
+/// Why a published match is wrong, in a player's words.
+const matchReportReasons = ['I was not in this match', 'Made-up match', 'Rude names or words', 'Something else'];
+
+/// Tells BNP something is wrong with the published match [matchId]. An
+/// admin looks at it, and can take the match down for everyone.
+Future<void> reportMatch(BuildContext context, WidgetRef ref, String matchId) =>
+    showReportSheet(context, ref, kind: 'match', targetId: matchId, reasons: matchReportReasons);
+
 /// Asks [me] whether a match that names them is really theirs, and takes it
 /// off their profile when it is not. Nobody approves being picked (the scorer
 /// is at the ground and must not wait); this is the way to say it was wrong.
@@ -64,17 +73,24 @@ Future<void> showNotMeSheet(
   required PublishedMatch match,
 }) async {
   final team = sideOf(match.record.setup, me.id);
-  final takeOff = await showModalBottomSheet<bool>(
+  final choice = await showModalBottomSheet<_NotMe>(
     context: context,
     showDragHandle: true,
     useSafeArea: true,
     isScrollControlled: true,
     builder: (_) => _NotMeSheet(scorer: match.ownerName, team: team?.name),
   );
-  if (takeOff == true && context.mounted) {
-    await setMatchHidden(context, ref, me, match.record.id, hidden: true);
+  if (!context.mounted) return;
+  switch (choice) {
+    case _NotMe.takeOff:
+      await setMatchHidden(context, ref, me, match.record.id, hidden: true);
+    case _NotMe.report:
+      await reportMatch(context, ref, match.record.id);
+    case _NotMe.keep || null:
   }
 }
+
+enum _NotMe { takeOff, keep, report }
 
 class _NotMeSheet extends StatelessWidget {
   const _NotMeSheet({required this.scorer, required this.team});
@@ -125,13 +141,19 @@ class _NotMeSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(context).pop(_NotMe.takeOff),
             child: const Text('Take it off my profile'),
           ),
           const SizedBox(height: 8),
           OutlinedButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => Navigator.of(context).pop(_NotMe.keep),
             child: const Text("I'm playing, keep it"),
+          ),
+          const SizedBox(height: 4),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: scheme.error),
+            onPressed: () => Navigator.of(context).pop(_NotMe.report),
+            child: const Text('Report this match'),
           ),
         ],
       ),

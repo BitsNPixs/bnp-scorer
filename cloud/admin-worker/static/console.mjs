@@ -269,7 +269,7 @@ async function start() {
   }
 
   function kindIcon(kind) {
-    return el("span", "kind rep", { ground: "G", scorer: "S", umpire: "U", academies: "A", boxes: "B" }[kind] ?? "?");
+    return el("span", "kind rep", { ground: "G", scorer: "S", umpire: "U", academies: "A", boxes: "B", match: "M" }[kind] ?? "?");
   }
 
   /** Listing names by group id, looked up once per page load. */
@@ -363,10 +363,18 @@ async function start() {
         return img;
       }),
     );
+    let page = null;
+    if (listing.page) {
+      page = el("a", "btn ghost", "Open the match page");
+      page.href = listing.page;
+      page.target = "_blank";
+      page.rel = "noreferrer";
+    }
     return [
       el("b", "listing", listing.title),
       el("p", "note", listing.subtitle),
       ...listing.lines.map((line) => el("p", "detail", line)),
+      page,
       listing.photos.length ? photos : null,
       listing.gone ? el("p", "warn-note", "Its owner removed it, or it was taken down already. Dismiss or take down to close the reports.") : null,
     ];
@@ -392,10 +400,12 @@ async function start() {
       }
     };
     const dismiss = button("Dismiss", "ghost", () => send("dismiss", dismiss));
+    const isMatch = group.kind === "match";
     const takeDown = button("Take down", "danger", () => {
-      if (window.confirm(`Take this ${reportKinds[group.kind].label.toLowerCase()} listing down? It is deleted from the Pavilion for everyone; its owner can add it again.`)) {
-        send("takeDown", takeDown);
-      }
+      const sure = isMatch
+        ? "Take this match down? It is removed for everyone, with its page and its place in players' careers, and its scorer cannot publish it again. It stays on the scorer's own phone."
+        : `Take this ${reportKinds[group.kind].label.toLowerCase()} listing down? It is deleted from the Pavilion for everyone; its owner can add it again.`;
+      if (window.confirm(sure)) send("takeDown", takeDown);
     });
     return el(
       "section",
@@ -404,7 +414,13 @@ async function start() {
       el("label", null, "Note"),
       note,
       el("div", "btns", null, dismiss, takeDown),
-      el("p", "note", "Dismiss keeps the listing. Take down deletes it. Either closes every open report on it; the reporters and the owner are not told."),
+      el(
+        "p",
+        "note",
+        isMatch
+          ? "Dismiss keeps the match. Take down removes it for everyone and stops it being published again. Either closes every open report on it; the reporters and the scorer are not told."
+          : "Dismiss keeps the listing. Take down deletes it. Either closes every open report on it; the reporters and the owner are not told.",
+      ),
     );
   }
 

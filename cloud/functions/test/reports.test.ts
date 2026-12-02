@@ -39,7 +39,14 @@ describe("what the admin site may send", () => {
   });
 
   it("knows every kind the app reports, and its collection", () => {
-    expect(reportKinds).toEqual({ ground: "grounds", scorer: "scorers", umpire: "umpires", academies: "academies", boxes: "boxes" });
+    expect(reportKinds).toEqual({
+      ground: "grounds",
+      scorer: "scorers",
+      umpire: "umpires",
+      academies: "academies",
+      boxes: "boxes",
+      match: "matches",
+    });
     refused(() => parseReportReview({ kind: "matches", targetId: ground, action: "dismiss" }), "invalid-argument");
     refused(() => parseReportReview({ kind: "toString", targetId: ground, action: "dismiss" }), "invalid-argument");
   });
@@ -77,6 +84,19 @@ describe("closing the reports on a listing", () => {
     const plan = planReportReview(reports, { kind: "ground", targetId: ground, action: "takeDown", note: null }, { listingExists: false, by, now });
     expect(plan.deleteListing).toBe(false);
     expect(plan.updates).toHaveLength(2);
+  });
+
+  it("a match taken down is also kept down, even when its copy is gone already", () => {
+    const takeDown = { kind: "match", targetId: "hoo6qm4rAbc", action: "takeDown", note: null } as const;
+    expect(parseReportReview(takeDown).kind).toBe("match");
+    const there = planReportReview(reports, takeDown, { listingExists: true, by, now });
+    expect([there.deleteListing, there.blockMatch]).toEqual([true, true]);
+    const gone = planReportReview(reports, takeDown, { listingExists: false, by, now });
+    expect([gone.deleteListing, gone.blockMatch]).toEqual([false, true]);
+    const dismissed = planReportReview(reports, { ...takeDown, action: "dismiss" }, { listingExists: true, by, now });
+    expect([dismissed.deleteListing, dismissed.blockMatch]).toEqual([false, false]);
+    const ground = planReportReview(reports, { kind: "ground", targetId: "g1", action: "takeDown", note: null }, { listingExists: true, by, now });
+    expect(ground.blockMatch, "a listing's owner may add it again").toBe(false);
   });
 
   it("refuses when nothing is open, so a second click does nothing", () => {

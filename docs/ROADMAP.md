@@ -37,6 +37,8 @@ the owner's Android phone. The sign-in SMS that "did not work" there was
 a number on Firebase's test list (no SMS is ever sent to one); a real
 number worked on the iPhone and on another Android phone. Before testers:
 take real numbers off the test list.
+**Report a match (2026-12-02) is built, not deployed:** rules, Functions
+and `npx wrangler deploy` for the admin console, then a new build.
 **Leave a team (2026-12-02) is built, deployed (rules, indexes,
 Functions) and released in beta.12 (build 13)** ("Notifications" step 7).
 The owner installed it on the Android phone from the website the same

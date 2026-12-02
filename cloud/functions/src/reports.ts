@@ -1,8 +1,9 @@
-// Reviewing reported Pavilion listings on the admin site (docs/ROADMAP.md
-// "Next, in order"). The app's "Something wrong? Report it" writes
-// `reports/{id}` (kind, targetId, reason, reporterUid, createdAt); an admin
-// dismisses the reports on a listing or takes the listing down. Every rule
-// is checked here, not in the browser.
+// Reviewing what players report on the admin site (docs/ROADMAP.md "Next,
+// in order"): Pavilion listings, and published matches. The app's
+// "Something wrong? Report it" writes `reports/{id}` (kind, targetId,
+// reason, reporterUid, createdAt); an admin dismisses the reports on a
+// listing or takes the listing down. Every rule is checked here, not in the
+// browser.
 
 /** A report's kind, as the app sends it, and the collection of its listing. */
 export const reportKinds = {
@@ -11,7 +12,16 @@ export const reportKinds = {
   umpire: "umpires",
   academies: "academies",
   boxes: "boxes",
+  match: "matches",
 } as const;
+
+/**
+ * Matches an admin took down, by id (`removedMatches/{matchId}`, written
+ * here alone). The scorer's phone publishes a match again on every save, so
+ * deleting the published copy is not enough: the rules refuse to create a
+ * match listed here.
+ */
+export const removedMatchesCollection = "removedMatches";
 export type ReportKind = keyof typeof reportKinds;
 
 export const maxReviewNote = 300;
@@ -78,6 +88,11 @@ export function parseReportReview(data: unknown): ReportReviewRequest {
 export interface ReportReviewPlan {
   updates: { id: string; update: Record<string, unknown> }[];
   deleteListing: boolean;
+  /**
+   * A match taken down, which must also stay down: set even when its
+   * published copy is gone already, so it cannot come back.
+   */
+  blockMatch: boolean;
 }
 
 /**
@@ -103,5 +118,6 @@ export function planReportReview(
   return {
     updates: open.map((r) => ({ id: r.id, update })),
     deleteListing: request.action === "takeDown" && context.listingExists,
+    blockMatch: request.action === "takeDown" && request.kind === "match",
   };
 }

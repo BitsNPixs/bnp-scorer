@@ -56,7 +56,10 @@ service cloud.firestore {
     match /matches/{matchId} {
       allow read: if true;
 
+      // A match an admin took down (a report upheld) cannot be published
+      // again: its scorer's phone would otherwise put it back on the next save.
       allow create: if createsOwn()
+        && !exists(/databases/$(database)/documents/removedMatches/$(matchId))
         && request.resource.data.setup.id == matchId
         && request.resource.data.events is list
         && playerIdsOk()
@@ -440,7 +443,14 @@ service cloud.firestore {
       allow delete: if deletesOwn();
     }
 
-    // "Something wrong? Report it" on a listing. Signed-in players may send
+    // Matches taken down by an admin, by id. Written by the reviewReport
+    // Function alone; the rule on matches looks one up.
+    match /removedMatches/{matchId} {
+      allow read, write: if false;
+    }
+
+    // "Something wrong? Report it" on a listing or a published match
+    // (kind 'match', its id). Signed-in players may send
     // one; nobody reads them in the app. Admins read them on the admin site,
     // where the reviewReport Function dismisses them or takes the listing
     // down; no browser changes them.
@@ -449,7 +459,7 @@ service cloud.firestore {
       allow update, delete: if false;
       allow create: if request.auth != null
         && request.resource.data.reporterUid == request.auth.uid
-        && request.resource.data.kind in ['ground', 'scorer', 'umpire', 'academies', 'boxes']
+        && request.resource.data.kind in ['ground', 'scorer', 'umpire', 'academies', 'boxes', 'match']
         && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 64
         && request.resource.data.reason is string && request.resource.data.reason.size() <= 500
         && request.resource.data.keys().hasOnly(['kind', 'targetId', 'reason', 'reporterUid', 'createdAt']);

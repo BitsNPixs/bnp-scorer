@@ -149,7 +149,8 @@ export function contactLink(claim) {
     : { href: `https://wa.me/${digits}`, label: `WhatsApp ${phone}` };
 }
 
-// Reported Pavilion listings ("Something wrong? Report it" in the app). The
+// Reported Pavilion listings and published matches ("Something wrong?
+// Report it" in the app). The
 // app writes reports/{id}; the reviewReport Function
 // (cloud/functions/src/reports.ts) closes them.
 
@@ -160,6 +161,7 @@ export const reportKinds = {
   umpire: { collection: "umpires", label: "Umpire" },
   academies: { collection: "academies", label: "Academy" },
   boxes: { collection: "boxes", label: "Box cricket & nets" },
+  match: { collection: "matches", label: "Match" },
 };
 
 /** The report tabs, in order; a new report carries no status. */
@@ -217,6 +219,28 @@ export function listingView(kind, listing) {
   const label = reportKinds[kind]?.label ?? "Listing";
   if (!listing) return { title: "Already gone", subtitle: label, lines: [], photos: [], gone: true };
   const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  if (kind === "match") {
+    // A published match (`matches/{id}`): who played, who scored it, and
+    // its page, where the whole scorecard is.
+    const setup = listing.setup ?? {};
+    const side = (team) => text(team?.name) ?? "A team";
+    const names = (team) => (Array.isArray(team?.players) ? team.players.map((p) => text(p?.name)).filter(Boolean) : []);
+    const overs = setup.rules?.oversPerInnings;
+    const balls = Array.isArray(listing.events) ? listing.events.length : 0;
+    return {
+      title: `${side(setup.teamA)} v ${side(setup.teamB)}`,
+      subtitle: [label, `scored by ${text(listing.ownerName) ?? "A scorer"}`, text(setup.venue)].filter(Boolean).join(" · "),
+      lines: [
+        [typeof overs === "number" && `${overs} overs`, text(listing.createdAt) && `started ${dateText(listing.createdAt)}`, `${balls} entries scored`]
+          .filter(Boolean)
+          .join(" · "),
+        ...[setup.teamA, setup.teamB].map((team) => `${side(team)}: ${names(team).join(", ") || "no players"}`),
+      ],
+      photos: [],
+      gone: false,
+      page: typeof setup.id === "string" ? matchPage(setup.id) : null,
+    };
+  }
   const lines = [
     text(listing.address),
     text(listing.places) && `Works in ${text(listing.places)}`,

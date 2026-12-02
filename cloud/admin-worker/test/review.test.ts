@@ -227,7 +227,30 @@ describe("reported listings", () => {
     expect(umpire.lines).toEqual(["Works in Kanyakumari"]);
     expect(umpire.photos).toEqual([]);
     expect(listingView("boxes", null)).toMatchObject({ title: "Already gone", gone: true });
-    expect(Object.keys(reportKinds)).toEqual(["ground", "scorer", "umpire", "academies", "boxes"]);
+    expect(Object.keys(reportKinds)).toEqual(["ground", "scorer", "umpire", "academies", "boxes", "match"]);
+  });
+
+  it("show a reported match: who played, who scored it, and its page", () => {
+    const match = listingView("match", {
+      setup: {
+        id: "hoo6 qm4r",
+        teamA: { name: "Royal Strikers", players: [{ name: "Arun" }, { name: "Bala" }] },
+        teamB: { name: "Marina Kings", players: [] },
+        rules: { oversPerInnings: 10 },
+        venue: "Main Ground",
+      },
+      events: [{}, {}, {}],
+      ownerName: "Vignesh",
+      createdAt: "2026-12-02T10:00:00.000Z",
+    });
+    expect(match.title).toBe("Royal Strikers v Marina Kings");
+    expect(match.subtitle).toBe("Match · scored by Vignesh · Main Ground");
+    expect(match.lines[0]).toMatch(/^10 overs · started 2 Dec.* · 3 entries scored$/);
+    expect(match.lines.slice(1)).toEqual(["Royal Strikers: Arun, Bala", "Marina Kings: no players"]);
+    expect(match.page).toBe("https://bitsnpixs.github.io/bnp-scorer/match.html?id=hoo6%20qm4r");
+    expect(match.photos).toEqual([]);
+    expect(listingView("match", {})).toMatchObject({ title: "A team v A team", subtitle: "Match · scored by A scorer", page: null });
+    expect(listingView("match", null)).toMatchObject({ title: "Already gone", subtitle: "Match", gone: true });
   });
 
   it("say what was decided", () => {

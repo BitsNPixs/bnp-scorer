@@ -33,8 +33,10 @@ deployed (rules, indexes, Functions) and pushed; not on a phone**
 a player who confirmed their number and has My teams on. The pushes reach
 beta.10; the Matches card, Not me and Tell the team are in beta.11
 (build 12), released 2026-12-02 (GitHub Release `v0.9.0-beta.11`) and on
-the owner's Android phone. Open: the owner reports the sign-in SMS code
-not working on that phone; settings checked, cause not found yet.
+the owner's Android phone. The sign-in SMS that "did not work" there was
+a number on Firebase's test list (no SMS is ever sent to one); a real
+number worked on the iPhone and on another Android phone. Before testers:
+take real numbers off the test list.
 Next after that, to plan with the owner: a player leaving a team.
 
 **0.9.0-beta.10 (build 11) released 2026-12-01** with items 2 to 2d and

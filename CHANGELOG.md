@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.9.0-beta.12 (build 13), 2026-12-02
+
+Leave a team. Built and upload-signed on the Mac (same key as beta.11).
+Notes: `docs/releases/0.9.0-beta.12.md`.
+
 ### Added
 - **Leave a team:** a player on someone else's team opens its page, sees
   "You're in this team" and taps Leave team. Nobody approves it. They come

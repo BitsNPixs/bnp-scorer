@@ -8,7 +8,7 @@
   "locale": "en",
   "repository": {
    "url": "https://github.com/BitsNPixs/bnp-scorer.git",
-   "revision": "78fdd523a617ac17cf272984b68befc96094a5c3",
+   "revision": "85c2340763a0be63367e2d348fb0c037f363475b",
    "provider": "github",
    "link_mode": "web"
   }
@@ -38,7 +38,7 @@
    "label": "BNP Scorer app",
    "sublabel": "Flutter, Riverpod, works offline",
    "tag": "app/",
-   "explanation": "The scorer taps a ball; the live match notifier asks the engine to validate it, keeps the new event in the match's log and saves the record. When the scorer is signed in, the same save also publishes the match to Firestore in the background. Everyone's matches are listed from the server's stored cards; a match's balls are read only when it is opened.",
+   "explanation": "The scorer taps a ball; the live match notifier asks the engine to validate it, keeps the new event in the match's log and saves the record. When the scorer is signed in, the same save also publishes the match to Firestore in the background. Everyone's matches are listed from the server's stored cards and a player's career is added up from the stored lines of their finished matches, the latest 100 first; a match's balls are read only when it is opened.",
    "sources": [
     {
      "path": "app/lib/state/live_match.dart",
@@ -157,7 +157,7 @@
    "label": "Cloud Firestore",
    "sublabel": "matches, teams, cups, Pavilion",
    "tag": "rules guard every write",
-   "explanation": "Signed-in scorers write only their own matches, teams, cups and listings; a player adds only a request to join a team, a record that they left one, or a report. matchCards, matchViews, awards, hallOfFame, awardClaims, matchNotices and removedMatches refuse every app and browser write: only the server and the Functions write them.",
+   "explanation": "Signed-in scorers write only their own matches, teams, cups and listings; a player adds only a request to join a team, a record that they left one, or a report. matchCards, matchViews, matchLines, awards, hallOfFame, awardClaims, matchNotices and removedMatches refuse every app and browser write: only the server and the Functions write them.",
    "sources": [
     {
      "path": "firestore.rules",
@@ -168,13 +168,13 @@
     {
      "path": "firestore.rules",
      "line": 492,
-     "end_line": 500,
+     "end_line": 507,
      "label": "stored copies: server only"
     },
     {
      "path": "firestore.rules",
-     "line": 531,
-     "end_line": 536,
+     "line": 538,
+     "end_line": 543,
      "label": "match notices: Functions only"
     }
    ],
@@ -193,7 +193,7 @@
    "label": "bnp-api-projector",
    "sublabel": "Cloud Run, private, re-scores",
    "tag": "cloud/api",
-   "explanation": "One image runs as two Cloud Run services chosen by ROLE. This private one is called on every match write, replays the match with cricket_engine, stores ready-to-read copies and keeps hat-trick award candidates in step.",
+   "explanation": "One image runs as two Cloud Run services chosen by ROLE. This private one is called on every match write, replays the match with cricket_engine, stores ready-to-read copies (a card, the match page and, once finished, each player's line for careers) and keeps hat-trick award candidates in step.",
    "sources": [
     {
      "path": "cloud/api/lib/projector.dart",
@@ -203,8 +203,8 @@
     },
     {
      "path": "cloud/api/lib/projection.dart",
-     "line": 26,
-     "end_line": 56,
+     "line": 31,
+     "end_line": 62,
      "label": "replay with the engine"
     },
     {
@@ -577,7 +577,7 @@
    "id": "projector-firestore",
    "from": "projector",
    "to": "firestore",
-   "label": "cards, views, awards"
+   "label": "cards, views, lines, awards"
   },
   {
    "id": "api-firestore",

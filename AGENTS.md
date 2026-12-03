@@ -165,8 +165,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   schedule notice and the Everyone list reading the stored cards). A box takes at most three source links, and a rebuild fails on the
   last build's receipts: delete `docs/diagrams/system.*.json` (not the
   `.architecture.json`) and `system.html` first. Rule 8 keeps it current.
-  Seen in dark and light renders at desktop size; **not yet seen on
-  GitHub (not pushed).** Archify's code analysis reads no Dart: on the
+  Seen in dark and light renders at desktop size; pushed, **not yet
+  looked at on GitHub.** Archify's code analysis reads no Dart: on the
   TypeScript (Functions, both Workers) it found no errors or cycles, only
   long functions (the admin console's `start`, 566 lines). Ideas not
   built: a Firestore ERD, one ball's sequence, match and award lifecycles.

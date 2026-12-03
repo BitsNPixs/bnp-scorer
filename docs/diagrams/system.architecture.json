@@ -8,7 +8,7 @@
   "locale": "en",
   "repository": {
    "url": "https://github.com/BitsNPixs/bnp-scorer.git",
-   "revision": "85c2340763a0be63367e2d348fb0c037f363475b",
+   "revision": "2001bfade274c521f0bef637b5913162bc556ada",
    "provider": "github",
    "link_mode": "web"
   }
@@ -157,7 +157,7 @@
    "label": "Cloud Firestore",
    "sublabel": "matches, teams, cups, Pavilion",
    "tag": "rules guard every write",
-   "explanation": "Signed-in scorers write only their own matches, teams, cups and listings; a player adds only a request to join a team, a record that they left one, or a report. matchCards, matchViews, matchLines, awards, hallOfFame, awardClaims, matchNotices and removedMatches refuse every app and browser write: only the server and the Functions write them.",
+   "explanation": "Signed-in scorers write only their own matches, teams, cups and listings; a player adds only a request to join a team, a record that they left one, or a report. matchCards, matchViews, matchLines, tournamentCards, tournamentViews, awards, hallOfFame, awardClaims, matchNotices and removedMatches refuse every app and browser write: only the server and the Functions write them.",
    "sources": [
     {
      "path": "firestore.rules",
@@ -168,13 +168,13 @@
     {
      "path": "firestore.rules",
      "line": 492,
-     "end_line": 507,
+     "end_line": 521,
      "label": "stored copies: server only"
     },
     {
      "path": "firestore.rules",
-     "line": 538,
-     "end_line": 543,
+     "line": 552,
+     "end_line": 557,
      "label": "match notices: Functions only"
     }
    ],
@@ -193,11 +193,11 @@
    "label": "bnp-api-projector",
    "sublabel": "Cloud Run, private, re-scores",
    "tag": "cloud/api",
-   "explanation": "One image runs as two Cloud Run services chosen by ROLE. This private one is called on every match write, replays the match with cricket_engine, stores ready-to-read copies (a card, the match page and, once finished, each player's line for careers) and keeps hat-trick award candidates in step.",
+   "explanation": "One image runs as two Cloud Run services chosen by ROLE. This private one is called on every match and tournament write, replays the matches with cricket_engine, stores ready-to-read copies (a match's card and page and, once finished, each player's line for careers; a tournament's card and page with its tables, bracket and stats) and keeps hat-trick award candidates in step.",
    "sources": [
     {
      "path": "cloud/api/lib/projector.dart",
-     "line": 45,
+     "line": 47,
      "end_line": 90,
      "label": "project, store copies, awards"
     },
@@ -210,8 +210,8 @@
     {
      "path": "cloud/api/deploy.sh",
      "line": 62,
-     "end_line": 69,
-     "label": "trigger on matches/{id}"
+     "end_line": 81,
+     "label": "triggers: matches, tournaments"
     }
    ],
    "pos": [
@@ -232,14 +232,14 @@
    "sources": [
     {
      "path": "cloud/api/lib/api.dart",
-     "line": 76,
-     "end_line": 91,
+     "line": 82,
+     "end_line": 103,
      "label": "routes"
     },
     {
      "path": "cloud/api/bin/server.dart",
      "line": 25,
-     "end_line": 52,
+     "end_line": 63,
      "label": "ROLE picks the service"
     }
    ],
@@ -577,7 +577,7 @@
    "id": "projector-firestore",
    "from": "projector",
    "to": "firestore",
-   "label": "cards, views, lines, awards"
+   "label": "cards, views, lines, cups, awards"
   },
   {
    "id": "api-firestore",

@@ -263,7 +263,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   system on one page (18 boxes: app, shared Dart packages, Firebase, the
   two Cloud Run services, website, both Cloudflare accounts), generated
   with the Archify skill from `docs/diagrams/system.architecture.json`,
-  each box pinned to source lines at 85c2340 (moved again for the stored lines of careers, `matchLines`; before that three times on
+  each box pinned to source lines at 2001bfa (moved again for the stored tournament copies and their trigger; before that for the stored lines of careers, `matchLines`, and three times on
   2026-12-02: for `matchStarted` and the server-only `matchNotices`, for
   leaving a team, then for match reports with `removedMatches`, the
   schedule notice and the Everyone list reading the stored cards). A box takes at most three source links, and a rebuild fails on the

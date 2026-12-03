@@ -1295,7 +1295,7 @@ opened. The complete license is preserved in
         <path data-edge-from="projector" data-edge-to="engine" data-edge-label="re-score" data-edge-key="7" data-edge-id="projector-engine" data-composition-points="1085,240;1085,50;405,50;405,90" d="M 1085 240 L 1085 58 Q 1085 50 1077 50 L 413 50 Q 405 50 405 58 L 405 90" class="a-default" data-animate="edge" style="--step: 7;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         <g data-graph-role="automatic-crossover" style="--step:8">
           <path data-graph-role="automatic-crossover-underlay" d="M 1000 282 L 810 282" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="projector" data-edge-to="firestore" data-edge-label="cards, views, lines, awards" data-edge-key="8" data-edge-id="projector-firestore" data-composition-points="1000,282;810,282" data-composition-crossover="halo" data-composition-independent="true" d="M 1000 282 L 810 282" class="a-default" data-animate="edge" style="--step: 8;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+          <path data-edge-from="projector" data-edge-to="firestore" data-edge-label="cards, views, lines, cups, awards" data-edge-key="8" data-edge-id="projector-firestore" data-composition-points="1000,282;810,282" data-composition-crossover="halo" data-composition-independent="true" d="M 1000 282 L 810 282" class="a-default" data-animate="edge" style="--step: 8;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:9">
           <path data-graph-role="automatic-crossover-underlay" d="M 1000 425 L 810 425" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -1617,9 +1617,9 @@ opened. The complete license is preserved in
           <rect x="720.8" y="30" width="48.4" height="14" rx="3" class="c-mask"/>
           <text x="745" y="40" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">re-score</text>
         </g>
-        <g data-edge-from="projector" data-edge-to="firestore" data-edge-label="cards, views, lines, awards" data-edge-key="8" data-edge-id="projector-firestore">
-          <rect x="835.2" y="292" width="139.6" height="14" rx="3" class="c-mask"/>
-          <text x="905" y="302" class="t-edge-default" font-size="10" font-weight="500" textLength="135.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">cards, views, lines, awards</text>
+        <g data-edge-from="projector" data-edge-to="firestore" data-edge-label="cards, views, lines, cups, awards" data-edge-key="8" data-edge-id="projector-firestore">
+          <rect x="820.8" y="292" width="168.4" height="14" rx="3" class="c-mask"/>
+          <text x="905" y="302" class="t-edge-default" font-size="10" font-weight="500" textLength="164.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">cards, views, lines, cups, awards</text>
         </g>
         <g data-edge-from="api" data-edge-to="firestore" data-edge-label="read copies" data-edge-key="9" data-edge-id="api-firestore">
           <rect x="873.6" y="405" width="62.8" height="14" rx="3" class="c-mask"/>

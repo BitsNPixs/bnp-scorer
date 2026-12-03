@@ -23,6 +23,18 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Plan agreed (2026-12-03): one read side, and a website of its own.**
+  The owner wants a dedicated, freshly designed website showing
+  everything the app shows (view only), with no patchwork. Design: the
+  server works out a finished view of every viewable thing (as it does
+  for matches), the app reads the views from Firestore and the website
+  through the API; screens and pages only display. Two trials passed (a
+  tournament's view kept right under doubled, shuffled and simultaneous
+  triggers; a server-built match page with the score in its link
+  preview). Order: tournaments, players, teams, Pavilion, leaderboards
+  and search, each end to end; mockups of the new site first. All of it:
+  docs/ROADMAP.md "One read side, and a website of its own". **Nothing
+  built yet. The trial Worker `bnp-web-trial` is still live.**
 - **Published tournaments never arrived; fixed (2026-12-03); not in a
   build.** Found by a trial for the website plan: Firestore refuses a
   list inside a list, and `Tournament.toPublicJson` sends `groups` as

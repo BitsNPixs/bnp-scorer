@@ -496,6 +496,95 @@ use to show on a bill). Build the image with `cloud/api/cloudbuild.yaml`
 from a copy holding only `packages/cricket_engine` and `cloud/api`.
 It was removed the same day, when stage 2's service replaced it.
 
+## One read side, and a website of its own (planned 2026-12-03)
+The owner wants a dedicated website showing everything the app shows
+(view only; scoring and editing stay in the app, the site needs no
+sign-in), a fresh design, and no patchwork: the app and the site must
+never disagree. The address is decided later; build so it changes in one
+place.
+
+**The problem today:** matches are done properly (the server works a
+match out once and stores it; app and website read that). Tournaments,
+teams, the Pavilion and leaderboards are worked out on the phone from raw
+documents, so a website would need a second way to work out the same
+table.
+
+**The design (the match design, for everything):**
+1. **One place data is written.** The app saves what people enter to
+   Firestore as now. Offline scoring and the rules are untouched.
+2. **One place anything is worked out.** The server (`cloud/api`, the
+   same engine) turns it into a finished view of every viewable thing:
+   match (done), player, team, tournament, ground, scorer, umpire,
+   academy, box, organiser, leaderboard, search.
+3. **One definition of each view**, in `packages/match_view`, versioned,
+   with the words and numbers final. Fields are added, never renamed.
+4. **Two doors onto the same stored views.** The app reads them from
+   Firestore (offline reading, a ball as it happens). The website and
+   anyone else read them through the public API (cached, listed by
+   Google, a preview in WhatsApp).
+5. **Screens and pages only display.** No cricket sums for published
+   data in the app's screens or the site's pages. For each view a test
+   proves the phone's own numbers and the stored view are the same, as
+   the match cards already do. A match not yet published is still worked
+   out on the phone by the same engine code.
+
+**Decided against, and why:** everything in the app through the API. It
+loses offline reading, the push of each ball to a watching phone and the
+tested Firestore rules, costs a server request per screen, and (for
+writes) risks offline scoring, for nothing a user sees. Flutter for the
+web: one codebase, but a heavy first load, no link previews, nothing for
+Google.
+
+**Trials (2026-12-03), both passed; trial code not kept.**
+- *A tournament's view kept by the server,* in the Firestore emulator: a
+  four-team league with a final, every ball saved, the triggers
+  delivered doubled, shuffled and eight at once. 15 of 15 checks: after
+  each league match, two matches scored at once, the final, three balls
+  undone in a finished match, a match deleted, the final deleted and the
+  cup deleted, the stored view (tables, fixtures, result wording,
+  champion) equalled what the phone works out. How: read the cup, then
+  its matches as they were at the same moment (Firestore's `readTime` on
+  `batchGet`), stamp the view with that moment (`sourceReadTime`), and
+  replace only a view from an earlier moment, with the write refused if
+  the view changed meanwhile (tried again; after four tries left for the
+  trigger to be sent again). A slow run that read old data and wrote
+  after a newer one was refused. 9 ms for a small cup; a cup of 90
+  twenty-over matches 200 ms and a 14 KB view (limit 1024 KB).
+  **For the real build:** rebuild a cup only when one of its matches
+  starts, ends or changes result (the server knows from the card), not
+  on every ball (the big cup re-read 3 MB each time); find the cup of a
+  match by `matchIds` on the tournament; check `readTime` once against
+  the live service; a deleted cup's view can be put back by a slow run
+  (keep a tombstone or check after writing).
+- *A match page built on the server:* a Cloudflare Worker
+  (`bnp-web-trial` on BitsNPixs's account, marked no-index) reading the
+  public API gave the page with the real score in the link preview
+  ("Melpuram Club 19/4 (1) v Anducode Kings 6/0 (1)", "Melpuram Club won
+  by 13 runs"), the same to WhatsApp's and Facebook's readers, in 0.5 to
+  0.9 s (the API 0.1 s), and a real 404 for a wrong id. **Not seen:**
+  the preview inside WhatsApp. The preview picture is the app icon; a
+  scorecard picture per match is later work. **The trial Worker is
+  still live; delete it on the owner's word.**
+- The first trial found that published tournaments never reached
+  Firestore (fixed the same day, CHANGELOG).
+
+**Order, each finished end to end before the next** (view, stored copy,
+API route, the app's screen reading it, the web page):
+1. Tournaments (the biggest gap; the trial's design).
+2. Players (profile and career; lines are stored already).
+3. Teams.
+4. The Pavilion (grounds, scorers, umpires, academies, boxes,
+   organisers).
+5. Leaderboards (running totals or a rebuild on a timer, never every
+   match on every save) and search (Firestore matches the start of words
+   only; a search service only if that proves too little).
+
+Alongside: the website's fresh design, as mockups (home, a live match, a
+player) for the owner to approve before any page is built; then the site
+on Cloudflare (BitsNPixs's account), page by page as each view lands.
+Each view carries over what is private exactly (hidden matches, payments
+never published, Show in search), with a test for each.
+
 ## Phases
 **Phase 0: make v0.1 real (next)**
 Done: Android folder, compile, analyzer and tests green, install on a phone, git.

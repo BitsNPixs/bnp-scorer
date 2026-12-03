@@ -47,11 +47,11 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   in `firestore.indexes.json`. 238 engine, 25 match view, 64 API, 793 app
   tests; team numbers from stored lines equal those from replayed matches
   for every demo team; debug build passes. No screen looks different.
-  **Not deployed, not in a build:** the owner runs
-  `sh cloud/api/deploy.sh` then `sh cloud/api/rebuild.sh`, then the
-  indexes (on the owner's word), then a build; a build before that shows
-  only the phone's own matches on those pages. Not checked in the
-  Firestore emulator (it does not enforce indexes).
+  **Deployed 2026-12-03:** the owner ran `sh cloud/api/deploy.sh` and
+  `sh cloud/api/rebuild.sh` (live: all 14 cards carry `teamIds`, all 4
+  lines `teamIds` and `innings`), then on the owner's word the five
+  indexes (all READY); the app's five queries answered live. Pushed.
+  **Not in a build, not on a phone.**
 - **Careers read the server's stored lines (2026-12-02); website stage 5,
   second half.** Agreed with the owner (one record per finished match; the
   latest 100 first, the rest on "Load older matches"; team stats later).

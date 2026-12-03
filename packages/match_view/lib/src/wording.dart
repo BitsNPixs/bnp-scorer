@@ -116,3 +116,18 @@ String matchStatus(MatchState state) {
 String scoreVersus(MatchSetup setup, InningsState innings) =>
     '${setup.teamById(innings.battingTeamId).name} ${scoreLine(innings)} (${innings.oversText} ov) '
     'v ${setup.teamById(innings.bowlingTeamId).name}';
+
+/// [value] to [digits] places, or a dash when it has no value yet.
+String decimal(double? value, [int digits = 2]) => value?.toStringAsFixed(digits) ?? '—';
+
+/// Net run rate style, always with a sign: "+1.25".
+String signedDecimal(double? value) {
+  if (value == null) return '—';
+  return '${value >= 0 ? '+' : ''}${value.toStringAsFixed(2)}';
+}
+
+/// "48*" for a not-out score.
+String highScoreText(HighScore? high) => high == null ? '—' : '${high.runs}${high.notOut ? '*' : ''}';
+
+/// Wickets then runs, e.g. "3/16".
+String bestBowlingText(BestBowling? best) => best == null ? '—' : '${best.wickets}/${best.runs}';

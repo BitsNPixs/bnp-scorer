@@ -23,6 +23,20 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Tournament view, slice 1 of 4 (2026-12-03): its definition.**
+  `packages/match_view/lib/src/tournament.dart`: `tournamentCard` (for
+  lists), `tournamentView` (the card, teams, every fixture with its
+  match's card, tables, bracket with side names, prizes, the stats),
+  `TournamentStage`, `tournamentStageOf`, `statsBookJson` /
+  `parseStatsBook` / `parseTeamStats` (a `StatsBook` through JSON, with
+  the leaderboards' orders as `leaders`), `tournamentViewVersion`. Never
+  who has paid. A knockout cup's `tables` is empty, a plain league's
+  `bracket` too: readers only show. `decimal`, `signedDecimal`,
+  `highScoreText`, `bestBowlingText` moved to `packages/match_view`
+  (still exported by `ui/format.dart`). 37 match view, 803 app tests:
+  every demo cup's view, through JSON, gives back the phone's numbers.
+  **Nothing stores or reads it yet:** next the server (slice 2), the
+  app's watched cup (3), the web page (4).
 - **Plan agreed (2026-12-03): one read side, and a website of its own.**
   The owner wants a dedicated, freshly designed website showing
   everything the app shows (view only), with no patchwork. Design: the
@@ -834,6 +848,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Big pad keys | `PadButton` (`widgets/score_pad.dart`) |
 | A published match's page on the website, and the message that shares it | `matchPageLink`, `matchPageAddress`, `matchLinkText`, `shareText(state, link:)` (`ui/format.dart`); `showShareScorecardSheet(..., publishedMatchId:)` |
 | Names, scores, figures, dismissal text, result line, rupees (`rupees`, Indian grouping) | `ui/format.dart` (the match wording comes from `packages/match_view`; add shared wording there) |
+| A tournament as JSON (a card for lists, the whole page), and a `StatsBook` through JSON | `tournamentCard`, `tournamentView`, `TournamentStage`, `tournamentStageOf`, `statsBookJson`, `parseStatsBook`, `parseTeamStats`, `tournamentViewVersion` (`packages/match_view`) |
 | A match as JSON for the API and website | `matchCard`, `matchView`, `stageOf`, `matchViewVersion` (`packages/match_view`) |
 | Is a match live, stopped or finished right now; the time in a widget | `matchNow`, `MatchNow`, `stoppedAfter` (`packages/match_view`); `nowOf`, `clockProvider` (`state/providers.dart`; override the clock in tests) |
 | A published match on a list, from the server's card | `PublishedCard`, `parsePublishedCard`, `PublishedCard.ballsIn`, `CloudMatches.recentCards` (`data/cloud_matches.dart`); `MatchCardData`, `MatchCard.published` (`widgets/match_card.dart`); `publicMatchesProvider`; `serverCardOf` in tests |
@@ -875,7 +890,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | A player edits their own profile | `showEditProfileSheet` (`widgets/edit_profile_sheet.dart`), `PlayerDirectory.saveDetails`, `BattingStyle`, `BowlingArm`, `BowlingType` |
 | Confirm the scorer's own number | `showPhoneLinkSheet` (`widgets/phone_link_sheet.dart`), `myProfileProvider` |
 | Tab bar pill | `PillTabIndicator` (`theme/app_theme.dart`), set in both themes |
-| Stat text (`+1.25`, `48*`, `3/16`) | `decimal`, `signedDecimal`, `highScoreText`, `bestBowlingText` (`ui/format.dart`) |
+| Stat text (`+1.25`, `48*`, `3/16`) | `decimal`, `signedDecimal`, `highScoreText`, `bestBowlingText` (`packages/match_view`, exported by `ui/format.dart`) |
 | JSON documents in prefs | `LocalDocuments` (`data/local_documents.dart`) |
 | Delete the account | `AccountDeletion`, `HttpAccountDeletion`, `AccountDeletionException` (`data/account_deletion.dart`), `accountDeletionProvider`, `DeleteAccountScreen` (`screens/settings_screen.dart`), `PhotoStore.removeAllMine`; Function `deleteMyAccount`; `FakeAccountDeletion` in tests |
 | Sign-in, the scorer | `Accounts` (Google, or a mobile number with `requestPhoneCode`/`confirmPhone`, `setName`, `linkGoogle`), `Scorer`, `accountsProvider`, `scorerProvider` (`data/accounts.dart`); `FakeAccounts` in tests |

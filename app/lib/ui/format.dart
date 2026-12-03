@@ -9,8 +9,11 @@ import '../state/upcoming.dart';
 // and the website (packages/match_view); screens still import them from here.
 export 'package:match_view/match_view.dart'
     show
+        bestBowlingText,
+        decimal,
         dismissalText,
         figures,
+        highScoreText,
         inningsHighlights,
         inningsLabel,
         matchStatus,
@@ -19,6 +22,7 @@ export 'package:match_view/match_view.dart'
         plural,
         scoreLine,
         scoreVersus,
+        signedDecimal,
         taggedPlayerName;
 
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -98,15 +102,6 @@ String initials(String name) {
   return (parts.first[0] + parts.last[0]).toUpperCase();
 }
 
-/// [value] to [digits] places, or a dash when it has no value yet.
-String decimal(double? value, [int digits = 2]) => value?.toStringAsFixed(digits) ?? '—';
-
-/// Net run rate style, always with a sign: "+1.25".
-String signedDecimal(double? value) {
-  if (value == null) return '—';
-  return '${value >= 0 ? '+' : ''}${value.toStringAsFixed(2)}';
-}
-
 /// Whole rupees with Indian grouping: "₹2,500", "₹1,00,000".
 String rupees(int amount) {
   final digits = amount.abs().toString();
@@ -117,14 +112,6 @@ String rupees(int amount) {
   }
   return '${amount < 0 ? '-' : ''}₹${groups.join(',')}';
 }
-
-/// "48*" for a not-out score.
-String highScoreText(HighScore? high) =>
-    high == null ? '—' : '${high.runs}${high.notOut ? '*' : ''}';
-
-/// Wickets then runs, e.g. "3/16".
-String bestBowlingText(BestBowling? best) =>
-    best == null ? '—' : '${best.wickets}/${best.runs}';
 
 /// The message that goes with a shared scorecard. A published match also
 /// carries the [link] to its page on the website.

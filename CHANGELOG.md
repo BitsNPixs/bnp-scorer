@@ -25,6 +25,12 @@
   changed" and tapping it only says so; one already played keeps its
   scorecard. It never affected the champion.
 
+### Internal
+- **A tournament as one finished view** (`tournamentCard`,
+  `tournamentView` in `packages/match_view`): the first slice of the
+  plan in docs/ROADMAP.md "One read side, and a website of its own".
+  Nothing stores or reads it yet.
+
 ### Tests
 - New match's Start checks (both teams, different names, two players a
   side, enough bowlers under the over limit) are now one function,

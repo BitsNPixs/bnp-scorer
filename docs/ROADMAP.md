@@ -570,7 +570,11 @@ Google.
 
 **Order, each finished end to end before the next** (view, stored copy,
 API route, the app's screen reading it, the web page):
-1. Tournaments (the biggest gap; the trial's design).
+1. Tournaments (the biggest gap; the trial's design). In four slices:
+   the view's definition (**done 2026-12-03:** `tournamentCard`,
+   `tournamentView` in `packages/match_view`; every demo cup's view,
+   through JSON, gives back the phone's numbers), the server storing it
+   with the API routes, the app's watched cup reading it, the web page.
 2. Players (profile and career; lines are stored already).
 3. Teams.
 4. The Pavilion (grounds, scorers, umpires, academies, boxes,

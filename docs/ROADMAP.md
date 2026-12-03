@@ -27,6 +27,29 @@
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
 ## Next, in order (as of 2026-12-02)
+**Pick up here (end of 2026-12-03).** The plan "One read side, and a
+website of its own" (below) is under way; tournaments are three slices of
+four in. Everything is pushed (`main` at the slice 3 commit, 1177ad2).
+Waiting on the owner, in this order:
+1. Run `sh cloud/api/deploy.sh` then `sh cloud/api/rebuild.sh`, so stored
+   tournament pages carry the "bye" mark slice 3 reads.
+2. Look at the website mockups (design direction A, "the ground's
+   scoreboard": home, a match, a player) and say go, change or another
+   direction. Slice 4, the tournament web page, starts after that.
+3. Say whether to release 0.9.0-beta.15. It would carry the fix for
+   published tournaments never arriving, the watched cup reading the
+   stored page, and the three small fixes of 2026-12-03. Until a phone
+   has it, the live database holds no tournament, so the tournament
+   trigger and the watched cup are proven only in the emulator and in
+   tests. A temporary test cup written to the live database would prove
+   them sooner; not done without the owner's word.
+4. Say when the trial Worker `bnp-web-trial` may be deleted, and whether
+   its link showed the score in a WhatsApp preview.
+5. A kinder message than "no longer published" for a cup the server has
+   not copied yet, if wanted.
+After the tournament web page: players, teams, the Pavilion, then
+leaderboards and search, each end to end.
+
 **You're playing, Not me and Tell the team (2026-12-02) are built and
 deployed (rules, indexes, Functions) and pushed; not on a phone**
 ("Notifications" step 6). Try with two phones: a signed-in scorer picking

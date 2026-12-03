@@ -47,7 +47,9 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   (the live database has no cup yet). A cup published seconds ago reads
   "no longer published" until the server has copied it, then fills in.
   The lists of cups (Everyone, Organisers) still read `tournaments`.
-  Next: slice 4, the web page, after a design direction is approved.
+  Pushed. Next: slice 4, the web page, after a design direction is
+  approved; what waits on the owner is listed at the top of
+  docs/ROADMAP.md "Next, in order".
 - **Tournament view, slice 2 of 4 (2026-12-03): the server stores it and
   the API serves it. Not deployed.** `cloud/api/lib/cups.dart`
   (`cupCopiesOf`, `CupProjector`, `CupStore`, `CupSnapshot`,

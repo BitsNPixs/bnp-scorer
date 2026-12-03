@@ -153,6 +153,18 @@ no rebuild). Tournaments are found from a match by `matchIds` on
 `tournaments/{id}`. These names are a storage and API format: add, never
 rename; `v` is `tournamentViewVersion`.
 
+The app shows a tournament from that view alone. `parseCupPage`
+(`data/cup_page.dart`) reads it into a `CupPage`, and `TournamentView`
+draws every tab from the page: `WatchTournamentScreen` from the stored
+copy (`CloudCups.watchPage`, `watchedCupProvider`), the organiser's own
+screen from a view made on the phone (`TournamentView.own`, which also
+keeps the `TournamentProgress` for what only the organiser does: start a
+game, set up a round, correct one, edit details, record payments). A
+game being played shows where it stands from the organiser's own match,
+or for a watcher from that match's card (`CloudMatches.watchCard`,
+`publishedStatusProvider`). A watcher never downloads a match's balls
+until they open the match.
+
 The app builds a player's career from a match's lines (`CloudMatches.linesOf`, by
 `playerIds` and `createdAt`, newest first, 100 a page;
 `playerLinesProvider`, `PlayerLinesNotifier.loadOlder`), with the matches
@@ -481,16 +493,18 @@ scheduled, `outdated` offers that game with the teams the results now call for.
   - `CloudCups` (`data/cloud_cups.dart`): `tournaments/{id}` holds
     `Tournament.toPublicJson` (never `paid`), `schedules/{id}` a
     `ScheduledMatch` without `publishedBy`, each plus `ownerUid`, `ownerName`,
-    `schema` and `savedAt`. `recentTournaments` (newest 20), `watchTournament`,
+    `schema` and `savedAt`. `recentTournaments` (newest 20), `watchPage` (the
+    server's `tournamentViews/{id}`, read as a `CupPage`),
     and `upcomingSchedules(from:)` (a range on the ISO `startsAt`, soonest
     first). `SyncingTournamentRepository` and `SyncingScheduleRepository`
     (`data/syncing_cups.dart`) publish one created while signed in
     (`Tournament.publishedBy`, `ScheduledMatch.publishedBy`), by that account.
   - `publicTournamentsProvider`, `publicSchedulesProvider`,
     `publicUpcomingProvider` (both joined by `upcomingMatches`), and
-    `publicTournamentProgressProvider`, which builds a watched tournament's
-    progress from the published matches of its fixtures (one listener each; a
-    match scored signed out counts as not played).
+    `watchedCupProvider`, a watched tournament's page as the server keeps it
+    (one document; a match scored signed out counts as not played), with
+    `publishedStatusProvider` for the score of a game being played (that
+    match's card).
   - `PlayerDirectory` (`data/player_directory.dart`): players by mobile number.
     `players/{id}` holds `id`, `name`, `createdBy`, `ownerUid` (null while only
     invited), `schema`, `savedAt`; the id is the `Player.id` squads and matches

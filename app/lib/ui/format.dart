@@ -44,10 +44,14 @@ String cupDates(({DateTime first, DateTime last}) range) {
 
 /// What a cup is at a glance: "Marthandam · Tennis ball · 10–18 Dec". Empty
 /// when the organiser gave none of it and no game is dated.
-String cupFacts(Tournament tournament) => [
-      ?tournament.city,
-      ?tournament.ballType?.label,
-      if (tournament.dateRange case final range?) cupDates(range),
+String cupFacts(Tournament tournament) =>
+    cupFactsOf(city: tournament.city, ball: tournament.ballType?.label, dates: tournament.dateRange);
+
+/// [cupFacts] from its parts: the town, the ball's name and the dates.
+String cupFactsOf({String? city, String? ball, ({DateTime first, DateTime last})? dates}) => [
+      ?city,
+      ?ball,
+      if (dates != null) cupDates(dates),
     ].join(' · ');
 
 /// "Sat 5 Dec, 9:00 AM", in the device's time zone.

@@ -1,7 +1,9 @@
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:match_view/match_view.dart' show tournamentView;
 
+import '../data/cup_page.dart';
 import '../state/providers.dart';
 import '../state/upcoming.dart';
 import '../theme/app_theme.dart';
@@ -37,34 +39,46 @@ class TournamentScreen extends ConsumerWidget {
             : const StatsEmpty(message: 'This tournament is no longer here.'),
       );
     }
-    return TournamentView(progress: progress);
+    return TournamentView.own(progress);
   }
 }
 
-/// One tournament's tabs. With an [organiser], it is someone else's published
-/// tournament, watched: nothing can be started, set up or edited, and
-/// payments are not there at all.
+/// One tournament's tabs, drawn from its [page] alone: the same finished
+/// view (`tournamentView` in `packages/match_view`) whoever looks. The
+/// organiser's phone makes it from its own matches ([TournamentView.own]),
+/// which adds what only the organiser does: start a game, set up a round,
+/// edit the details, record payments. Anyone else's comes from the server's
+/// copy, with the [organiser]'s name: nothing can be started, set up or
+/// edited, and payments are not there at all.
 class TournamentView extends StatelessWidget {
-  const TournamentView({super.key, required this.progress, this.organiser});
+  const TournamentView({super.key, required this.page, required String this.organiser}) : progress = null;
 
-  final TournamentProgress progress;
+  TournamentView.own(TournamentProgress this.progress, {super.key})
+      : page = parseCupPage(tournamentView(progress)),
+        organiser = null;
+
+  final CupPage page;
+
+  /// Who runs it, when it is someone else's.
   final String? organiser;
+
+  /// The organiser's own tournament; null when watching.
+  final TournamentProgress? progress;
 
   @override
   Widget build(BuildContext context) {
-    final watching = organiser != null;
-    final book = progress.book;
-    final tournament = progress.tournament;
+    final progress = this.progress;
+    final book = page.book;
     const noResults = StatsEmpty(message: 'Stats appear here once a match has finished.');
     // A cup has no table; a league without knockouts has no bracket.
-    final hasTable = !tournament.isKnockout;
-    final hasBracket = tournament.bracket.isNotEmpty;
+    final hasTable = page.tables.isNotEmpty;
+    final hasBracket = page.bracket.isNotEmpty;
     return DefaultTabController(
       length: 6 + (hasTable ? 1 : 0) + (hasBracket ? 1 : 0),
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          title: _CupTitle(tournament: tournament),
+          title: _CupTitle(page: page),
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
@@ -82,10 +96,15 @@ class TournamentView extends StatelessWidget {
         ),
         body: TabBarView(
           children: [
-            _MatchesTab(progress: progress, organiser: organiser),
-            if (hasBracket) _BracketTab(progress: progress, watching: watching),
-            if (hasTable) _TableTab(progress: progress),
-            PrizesTab(tournament: tournament, watching: watching),
+            _MatchesTab(page: page, progress: progress, organiser: organiser),
+            if (hasBracket) _BracketTab(page: page, progress: progress),
+            if (hasTable) _TableTab(page: page),
+            PrizesTab(
+              prizes: page.prizes,
+              entryFee: page.entryFee,
+              rules: page.rules,
+              tournament: progress?.tournament,
+            ),
             if (book.isEmpty) noResults else BattingTab(book: book),
             if (book.isEmpty) noResults else BowlingTab(book: book),
             if (book.isEmpty) noResults else MvpTab(book: book),
@@ -99,23 +118,23 @@ class TournamentView extends StatelessWidget {
 
 /// The cup's logo, name and, when known, its town, ball and dates.
 class _CupTitle extends StatelessWidget {
-  const _CupTitle({required this.tournament});
+  const _CupTitle({required this.page});
 
-  final Tournament tournament;
+  final CupPage page;
 
   @override
   Widget build(BuildContext context) {
-    final facts = cupFacts(tournament);
+    final facts = cupFactsOf(city: page.city, ball: page.ballLabel, dates: page.dates);
     return Row(
       children: [
-        CupLogo(logoUrl: tournament.logoUrl, size: 36),
+        CupLogo(logoUrl: page.logoUrl, size: 36),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(tournament.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(page.name, maxLines: 1, overflow: TextOverflow.ellipsis),
               if (facts.isNotEmpty)
                 Text(
                   facts,
@@ -135,14 +154,17 @@ class _CupTitle extends StatelessWidget {
 }
 
 class _MatchesTab extends ConsumerWidget {
-  const _MatchesTab({required this.progress, this.organiser});
+  const _MatchesTab({required this.page, this.progress, this.organiser});
 
-  final TournamentProgress progress;
+  final CupPage page;
+
+  /// The organiser's own tournament; null when watching.
+  final TournamentProgress? progress;
 
   /// Set when watching someone else's tournament.
   final String? organiser;
 
-  Future<void> _scheduleNextRound(BuildContext context, WidgetRef ref) async {
+  Future<void> _scheduleNextRound(BuildContext context, WidgetRef ref, TournamentProgress progress) async {
     final repository = ref.read(tournamentRepositoryProvider);
     try {
       await repository.save(progress.tournament.withFixtures(progress.nextRound));
@@ -153,10 +175,10 @@ class _MatchesTab extends ConsumerWidget {
     if (context.mounted) ref.invalidate(tournamentsProvider);
   }
 
-  Future<void> _correct(BuildContext context, WidgetRef ref, List<Fixture> fixtures) async {
+  Future<void> _correct(BuildContext context, WidgetRef ref, Tournament tournament, List<Fixture> fixtures) async {
     final repository = ref.read(tournamentRepositoryProvider);
     try {
-      await repository.save(progress.tournament.withCorrected(fixtures));
+      await repository.save(tournament.withCorrected(fixtures));
     } on Object catch (e) {
       if (context.mounted) showMessage(context, 'Could not update it: $e', isError: true);
       return;
@@ -165,7 +187,7 @@ class _MatchesTab extends ConsumerWidget {
   }
 
   /// "Set up the final: A v B", "Set up the quarter-finals", "Set up 3 games".
-  String _nextRoundLabel() {
+  String _nextRoundLabel(TournamentProgress progress) {
     final next = progress.nextRound;
     final tournament = progress.tournament;
     if (next.length == 1) {
@@ -185,9 +207,9 @@ class _MatchesTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tournament = progress.tournament;
-    final champion = progress.championId;
-    final watching = organiser != null;
+    final progress = this.progress;
+    final watching = progress == null;
+    final own = {for (final item in progress?.fixtures ?? const <FixtureProgress>[]) item.fixture.id: item};
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -208,46 +230,47 @@ class _MatchesTab extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
         ],
-        if (champion != null) ...[
+        if (page.championName case final champion?) ...[
           _ChampionBanner(
-            name: tournament.teamById(champion).name,
-            bestPlayer: progress.playerOfTheTournament?.name,
-            prize: tournament.prizes.firstOrNull?.reward,
+            name: champion,
+            bestPlayer: page.bestPlayer,
+            prize: page.prizes.firstOrNull?.reward,
           ),
           const SizedBox(height: 12),
         ],
-        if (!watching)
+        if (progress != null)
           for (final fixture in progress.outdated) ...[
-          _OutdatedFixture(
-            fixture: fixture,
-            tournament: tournament,
-            started: progress.fixtures.any(
-              (f) => f.fixture.id == fixture.id && f.match != null,
+            _OutdatedFixture(
+              fixture: fixture,
+              tournament: progress.tournament,
+              started: own[fixture.id]?.match != null,
+              onUpdate: () => _correct(context, ref, progress.tournament, [fixture]),
             ),
-            onUpdate: () => _correct(context, ref, [fixture]),
-          ),
-          const SizedBox(height: 12),
-        ],
-        for (final item in progress.fixtures) ...[
+            const SizedBox(height: 12),
+          ],
+        for (final fixture in page.fixtures) ...[
           _FixtureCard(
-            item: item,
-            tournament: tournament,
+            fixture: fixture,
             watching: watching,
-            unneeded: progress.unneededDeciders.contains(item.fixture.id),
-            onTap: () => _openFixture(context, ref, progress.tournament, item, watching: watching),
+            liveStatus: fixture.live ? _liveStatus(ref, fixture, own[fixture.id]) : null,
+            onTap: () => _openFixture(context, ref, fixture, progress?.tournament, own[fixture.id]),
             // Time, ground and invite, until it starts.
-            onLongPress: item.match == null && !watching
-                ? () => showUpcomingSheet(context, ref, UpcomingMatch.fixture(tournament, item.fixture))
+            onLongPress: progress != null && !fixture.started && own[fixture.id] != null
+                ? () => showUpcomingSheet(
+                      context,
+                      ref,
+                      UpcomingMatch.fixture(progress.tournament, own[fixture.id]!.fixture),
+                    )
                 : null,
           ),
           const SizedBox(height: 10),
         ],
-        if (progress.nextRound.isNotEmpty && !watching)
+        if (progress != null && progress.nextRound.isNotEmpty)
           FilledButton.icon(
-            onPressed: () => _scheduleNextRound(context, ref),
+            onPressed: () => _scheduleNextRound(context, ref, progress),
             icon: const Icon(Icons.emoji_events_rounded),
             label: Text(
-              _nextRoundLabel(),
+              _nextRoundLabel(progress),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -261,23 +284,34 @@ class _MatchesTab extends ConsumerWidget {
 /// "Quarter-finals", or "Final" and "Round of 16" as they are.
 String _roundTitle(String round, int games) => games == 1 || round.startsWith('Round of') ? round : '${round}s';
 
-/// Opens a fixture's match, or starts it through New match, filled in. When
-/// [watching], a played match opens read-only and an unplayed one does nothing.
+/// Where a game being played stands, in words: from the organiser's own
+/// match ([own]), or live from the server's card of a watched one. Null
+/// until that is read.
+String? _liveStatus(WidgetRef ref, PageFixture fixture, FixtureProgress? own) {
+  if (own?.match case final match?) return matchStatus(match);
+  final matchId = fixture.matchId;
+  return matchId == null ? null : ref.watch(publishedStatusProvider(matchId)).value;
+}
+
+/// Opens a fixture's match, or starts it through New match, filled in.
+/// Watching (no [tournament] of one's own), a match begun opens read-only
+/// and one not begun does nothing.
 Future<void> _openFixture(
   BuildContext context,
   WidgetRef ref,
-  Tournament tournament,
-  FixtureProgress item, {
-  bool watching = false,
-}) async {
+  PageFixture fixture,
+  Tournament? tournament,
+  FixtureProgress? item,
+) async {
   final navigator = Navigator.of(context);
-  final match = item.match;
-  if (watching) {
-    if (match != null) {
-      await navigator.push(MaterialPageRoute<void>(builder: (_) => WatchMatchScreen(matchId: match.setup.id)));
+  if (tournament == null || item == null) {
+    final matchId = fixture.matchId;
+    if (matchId != null && fixture.started) {
+      await navigator.push(MaterialPageRoute<void>(builder: (_) => WatchMatchScreen(matchId: matchId)));
     }
     return;
   }
+  final match = item.match;
   if (match != null) {
     await navigator.push(
       MaterialPageRoute<void>(builder: (_) => ScoringScreen(matchId: match.setup.id)),
@@ -291,19 +325,20 @@ Future<void> _openFixture(
 /// Every knockout game, round by round, with the teams known so far and who
 /// went through. A game that is set up opens like it does on Matches.
 class _BracketTab extends ConsumerWidget {
-  const _BracketTab({required this.progress, required this.watching});
+  const _BracketTab({required this.page, this.progress});
 
-  final TournamentProgress progress;
-  final bool watching;
+  final CupPage page;
+
+  /// The organiser's own tournament; null when watching.
+  final TournamentProgress? progress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tournament = progress.tournament;
-    final rounds = <String, List<BracketGame>>{};
-    for (final game in tournament.bracket) {
+    final progress = this.progress;
+    final rounds = <String, List<PageGame>>{};
+    for (final game in page.bracket) {
       (rounds[game.round] ??= []).add(game);
     }
-    final opening = tournament.bracket.first.round;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
@@ -313,11 +348,15 @@ class _BracketTab extends ConsumerWidget {
           for (final game in games) ...[
             _BracketGameCard(
               game: game,
-              progress: progress,
-              // In a cup, a team drawn straight into a later round had a bye.
-              byeRound: tournament.isKnockout && round != opening,
-              watching: watching,
-              onOpen: (item) => _openFixture(context, ref, tournament, item, watching: watching),
+              fixture: page.fixtures.where((f) => f.id == game.id).firstOrNull,
+              watching: progress == null,
+              onOpen: (fixture) => _openFixture(
+                context,
+                ref,
+                fixture,
+                progress?.tournament,
+                progress?.fixtures.where((f) => f.fixture.id == fixture.id).firstOrNull,
+              ),
             ),
             const SizedBox(height: 10),
           ],
@@ -331,43 +370,41 @@ class _BracketTab extends ConsumerWidget {
 class _BracketGameCard extends StatelessWidget {
   const _BracketGameCard({
     required this.game,
-    required this.progress,
-    required this.byeRound,
+    required this.fixture,
     required this.onOpen,
     this.watching = false,
   });
 
-  final BracketGame game;
-  final TournamentProgress progress;
-  final bool byeRound;
+  final PageGame game;
+
+  /// The game once it is set up on Matches.
+  final PageFixture? fixture;
   final bool watching;
-  final ValueChanged<FixtureProgress> onOpen;
+  final ValueChanged<PageFixture> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final tournament = progress.tournament;
-    final item = progress.fixtures.where((f) => f.fixture.id == game.id).firstOrNull;
-    final (teamA, teamB) = progress.bracketTeams[game.id] ?? (null, null);
-    final winner = progress.winners[game.id];
-    final match = item?.match;
-    final date = item?.fixture.scheduledAt;
+    final item = fixture;
+    final winner = game.winnerTeamId;
+    final date = item?.scheduledAt;
     final status = switch (item) {
-      null when teamA != null && teamB != null => watching ? 'Teams known' : 'Ready: set up on Matches',
+      null when game.a.teamId != null && game.b.teamId != null =>
+        watching ? 'Teams known' : 'Ready: set up on Matches',
       null => null,
       _ when winner != null => null,
-      _ when match == null => date == null ? (watching ? 'Not started' : 'Tap to start') : fixtureDate(date),
-      _ when item.isFinished => 'Super Over to come',
+      _ when !item.started => date == null ? (watching ? 'Not started' : 'Tap to start') : fixtureDate(date),
+      _ when item.finished => 'Super Over to come',
       _ => 'Live',
     };
     final isFinal = game.id == finalFixtureId;
 
-    Widget side(BracketSide from, String? teamId) {
-      final known = teamId != null;
-      final won = known && winner == teamId;
+    Widget side(PageSide from) {
+      final known = from.teamId != null;
+      final won = known && winner == from.teamId;
       final lost = known && winner != null && !won;
-      final name = known ? tournament.teamById(teamId).name : tournament.sideName(from);
+      final name = from.name;
       return Row(
         children: [
           if (known)
@@ -394,7 +431,7 @@ class _BracketGameCard extends StatelessWidget {
               ),
             ),
           ),
-          if (byeRound && from is DrawnTeam) ...[
+          if (from.bye) ...[
             const SizedBox(width: 8),
             Text('bye', style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
           ],
@@ -442,9 +479,9 @@ class _BracketGameCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              side(game.a, teamA),
+              side(game.a),
               const SizedBox(height: 8),
-              side(game.b, teamB),
+              side(game.b),
             ],
           ),
         ),
@@ -495,15 +532,15 @@ class _OutdatedFixture extends StatelessWidget {
 }
 
 class _TableTab extends StatelessWidget {
-  const _TableTab({required this.progress});
+  const _TableTab({required this.page});
 
-  final TournamentProgress progress;
+  final CupPage page;
 
   @override
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          for (final group in progress.tables) ...[
+          for (final group in page.tables) ...[
             if (group.name case final name?) ...[
               SectionLabel(name),
               const SizedBox(height: 8),
@@ -585,21 +622,18 @@ const _unneededText = 'Not needed: the result changed';
 
 class _FixtureCard extends StatelessWidget {
   const _FixtureCard({
-    required this.item,
-    required this.tournament,
+    required this.fixture,
     required this.onTap,
     required this.onLongPress,
+    this.liveStatus,
     this.watching = false,
-    this.unneeded = false,
   });
 
   final bool watching;
+  final PageFixture fixture;
 
-  /// A Super Over left over from a corrected result
-  /// ([TournamentProgress.unneededDeciders]).
-  final bool unneeded;
-  final FixtureProgress item;
-  final Tournament tournament;
+  /// Where a game being played stands, once known.
+  final String? liveStatus;
   final VoidCallback onTap;
 
   /// Sets the time and ground, or sends an invite.
@@ -609,15 +643,14 @@ class _FixtureCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final fixture = item.fixture;
-    final match = item.match;
-    final teamA = tournament.teamById(fixture.teamAId).name;
-    final teamB = tournament.teamById(fixture.teamBId).name;
+    // A Super Over left over from a corrected result
+    // ([TournamentProgress.unneededDeciders]).
+    final unneeded = fixture.unneeded;
     final date = fixture.scheduledAt;
     final when = [if (date != null) fixtureDate(date), ?fixture.venue].join(' · ');
 
     // One never started is not offered: starting it would decide nothing.
-    final idle = unneeded && match == null;
+    final idle = unneeded && !fixture.started;
     return SurfacePanel(
       padding: EdgeInsets.zero,
       child: InkWell(
@@ -646,22 +679,23 @@ class _FixtureCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                '$teamA v $teamB',
+                '${fixture.teamA} v ${fixture.teamB}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 2),
               Text(
-                switch (match) {
+                switch (fixture) {
                   _ when unneeded => _unneededText,
-                  null => watching ? 'Not started' : 'Tap to start',
-                  _ => matchStatus(match),
+                  PageFixture(:final result?) => result,
+                  PageFixture(live: true) => liveStatus ?? 'Live',
+                  _ => watching ? 'Not started' : 'Tap to start',
                 },
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: text.bodySmall?.copyWith(
-                  color: item.isFinished && !unneeded ? scheme.primary : scheme.onSurfaceVariant,
+                  color: fixture.finished && !unneeded ? scheme.primary : scheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),

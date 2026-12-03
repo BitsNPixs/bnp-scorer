@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cricket_engine/cricket_engine.dart';
-import 'package:match_view/match_view.dart' show matchCard, matchLines;
+import 'package:match_view/match_view.dart' show matchCard, matchLines, tournamentView;
 import 'package:bnp_scorer/data/accounts.dart';
 import 'package:bnp_scorer/data/app_links.dart';
 import 'package:bnp_scorer/data/cloud_cups.dart';
@@ -165,6 +165,27 @@ PublishedCard? serverCardOf(PublishedMatch match) {
   });
 }
 
+/// The page the server stores for a published cup (`cupCopiesOf` in
+/// `cloud/api`): the shared `tournamentView` of the cup with the published
+/// matches that replay, through JSON as storage would take it, with who
+/// organises it. Null without a cup.
+WatchedCup? serverCupOf(PublishedTournament? cup, FakeCloudMatches? matches) {
+  if (cup == null) return null;
+  final states = <String, MatchState>{};
+  for (final fixture in cup.tournament.fixtures) {
+    final record = matches?.published[fixture.matchId];
+    if (record == null) continue;
+    try {
+      states[record.id] = ScoringEngine.replay(record.setup, record.events);
+    } on Object {
+      // Counts as not played, as on the server.
+    }
+  }
+  final view = tournamentView(progressOf(cup.tournament, states));
+  checkStorable(view);
+  return parseWatchedCup(jsonDecode(jsonEncode({...view, 'ownerUid': cup.ownerUid, 'ownerName': cup.ownerName})) as Json);
+}
+
 /// The lines the server stores for [match] once it is finished (`copiesOf`
 /// in `cloud/api`): the shared `matchLines` of its replayed state, through
 /// JSON as storage would take them. Null while it does not count for stats.
@@ -304,6 +325,9 @@ class FakeCloudMatches implements CloudMatches {
   final published = <String, MatchRecord>{};
   final owners = <String, Scorer>{};
   final unpublished = <String>[];
+
+  /// The matches whose every ball was asked for ([watch]), in order.
+  final watched = <String>[];
 
   /// When true, every write fails, as with no connection and no queue.
   bool failWrites = false;
@@ -465,11 +489,21 @@ class FakeCloudMatches implements CloudMatches {
 
   @override
   Stream<PublishedMatch?> watch(String matchId) async* {
+    watched.add(matchId);
     PublishedMatch? current() {
       if (unreadable.contains(matchId)) throw const FormatException('Cannot read this match');
       return published.containsKey(matchId) ? _published(matchId) : null;
     }
 
+    yield current();
+    await for (final _ in _changes.stream) {
+      yield current();
+    }
+  }
+
+  @override
+  Stream<PublishedCard?> watchCard(String matchId) async* {
+    PublishedCard? current() => published.containsKey(matchId) ? serverCardOf(_published(matchId)) : null;
     yield current();
     await for (final _ in _changes.stream) {
       yield current();
@@ -541,6 +575,11 @@ void checkStorable(Object? value, [String path = '']) {
 }
 
 class FakeCloudCups implements CloudCups {
+  /// With [matches], a cup's page counts the matches published there, as
+  /// the server's copy does.
+  FakeCloudCups({this.matches});
+
+  final FakeCloudMatches? matches;
   final tournaments = <String, PublishedTournament>{};
   final schedules = <String, PublishedSchedule>{};
   final sentTournaments = <String, Json>{};
@@ -548,7 +587,7 @@ class FakeCloudCups implements CloudCups {
   /// When true, publishing a tournament fails, as with no connection.
   bool failWrites = false;
 
-  /// Ids whose [watchTournament] reports an error, as for a newer format.
+  /// Ids whose [watchPage] reports an error, as for a newer format.
   final unreadable = <String>{};
 
   final _changes = StreamController<void>.broadcast();
@@ -590,16 +629,37 @@ class FakeCloudCups implements CloudCups {
   }
 
   @override
-  Stream<PublishedTournament?> watchTournament(String id) async* {
-    PublishedTournament? current() {
+  Stream<WatchedCup?> watchPage(String id) {
+    WatchedCup? current() {
       if (unreadable.contains(id)) throw const FormatException('Cannot read this tournament');
-      return tournaments[id];
+      return serverCupOf(tournaments[id], matches);
     }
 
-    yield current();
-    await for (final _ in _changes.stream) {
-      yield current();
+    // Like the stored copy, it follows the cup and its matches.
+    late final StreamController<WatchedCup?> out;
+    final subscriptions = <StreamSubscription<void>>[];
+    void send() {
+      try {
+        out.add(current());
+      } on Object catch (e, stack) {
+        out.addError(e, stack);
+      }
     }
+
+    out = StreamController<WatchedCup?>(
+      onListen: () {
+        send();
+        for (final changes in [_changes.stream, ?matches?._changes.stream]) {
+          subscriptions.add(changes.listen((_) => send()));
+        }
+      },
+      onCancel: () async {
+        for (final s in subscriptions) {
+          await s.cancel();
+        }
+      },
+    );
+    return out.stream;
   }
 
   @override

@@ -12,14 +12,23 @@ import '../ui/inputs.dart';
 import 'avatars.dart';
 import 'surface_panel.dart';
 
-/// A tournament's prizes, house rules and entry fees, with who has paid.
-/// Payments are the organiser's own record and never leave this phone. When
-/// [watching] someone else's tournament, it only shows what they published.
+/// A tournament's prizes, house rules and entry fee. With the organiser's
+/// own [tournament], also who has paid, and the way to edit it all: payments
+/// are the organiser's own record and never leave this phone. Without one,
+/// it is someone else's tournament, watched: only what they published.
 class PrizesTab extends ConsumerWidget {
-  const PrizesTab({super.key, required this.tournament, this.watching = false});
+  const PrizesTab({super.key, required this.prizes, this.entryFee, this.rules, Tournament? tournament})
+      : _own = tournament;
 
-  final Tournament tournament;
-  final bool watching;
+  final List<Prize> prizes;
+  final int? entryFee;
+  final String? rules;
+  final Tournament? _own;
+
+  bool get watching => _own == null;
+
+  /// The organiser's own tournament; never asked for when [watching].
+  Tournament get tournament => _own!;
 
   static const noneListed = 'No prizes or rules listed yet.';
 
@@ -62,9 +71,9 @@ class PrizesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final fee = tournament.entryFee;
-    final rules = tournament.rules;
-    final nothingYet = tournament.prizes.isEmpty && fee == null && rules == null;
+    final fee = entryFee;
+    final rules = this.rules;
+    final nothingYet = prizes.isEmpty && fee == null && rules == null;
     if (nothingYet && watching) return const Center(child: Text(noneListed));
     if (nothingYet) {
       return ListView(
@@ -94,17 +103,17 @@ class PrizesTab extends ConsumerWidget {
       );
     }
 
-    final collected = tournament.teams.fold(0, (sum, t) => sum + tournament.paidBy(t.id));
+    final collected = watching ? 0 : tournament.teams.fold(0, (sum, t) => sum + tournament.paidBy(t.id));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        if (tournament.prizes.isNotEmpty) ...[
+        if (prizes.isNotEmpty) ...[
           const SectionTitle('Prizes'),
           const SizedBox(height: 10),
           SurfacePanel(
             child: Column(
               children: [
-                for (final (i, prize) in tournament.prizes.indexed) ...[
+                for (final (i, prize) in prizes.indexed) ...[
                   if (i > 0) const Divider(height: 24),
                   Row(
                     children: [

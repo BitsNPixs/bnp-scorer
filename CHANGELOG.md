@@ -9,6 +9,18 @@
   owner's call). Only the words change: the stored margin is still the
   wickets in hand.
 
+- **Someone else's tournament opens from one stored page:** watching a
+  published tournament downloaded every ball of every one of its matches
+  and worked the table, bracket and stats out on the phone. It now reads
+  the page the server keeps (`tournamentViews`), and a game being played
+  shows its score from that match's small card. The organiser's own
+  tournament is drawn from the same page, made on the phone, so both look
+  and count alike; tests compare the page with the phone's own numbers
+  for every demo tournament. Nothing looks different. A tournament
+  published seconds ago shows "no longer published" until the server has
+  made its page, then fills in by itself. The "bye" mark in a watched
+  cup's bracket needs the API server redeployed and `rebuild.sh`.
+
 ### Fixed
 - **Published tournaments never reached anyone else:** every tournament
   made while signed in was refused by the cloud (its groups were sent as a
@@ -33,8 +45,15 @@
   serves it** (`tournamentCards`, `tournamentViews`;
   `GET /v1/tournaments`, `GET /v1/tournaments/{id}`): the second slice.
   Kept in step when the tournament is saved and when one of its matches
-  starts, ends, changes result or is deleted. Not deployed; the app and
-  the website do not read it yet.
+  starts, ends, changes result or is deleted.
+- **The app's watched tournament reads the stored view:** the third
+  slice. `CupPage`, `parseCupPage` (`data/cup_page.dart`),
+  `CloudCups.watchPage`, `CloudMatches.watchCard`, `watchedCupProvider`,
+  `publishedStatusProvider`; `TournamentView` draws from a `CupPage`
+  alone (`TournamentView.own` for the organiser). A bracket side drawn
+  straight into a later round of a cup carries `bye` in the view.
+  `CloudCups.watchTournament`, `publishedTournamentProvider` and
+  `publicTournamentProgressProvider` are gone.
 
 ### Tests
 - New match's Start checks (both teams, different names, two players a

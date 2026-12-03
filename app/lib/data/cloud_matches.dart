@@ -190,6 +190,10 @@ abstract interface class CloudMatches {
   /// when it cannot be read.
   Stream<PublishedMatch?> watch(String matchId);
 
+  /// One match's card as the server keeps it, live: where it stands, without
+  /// its balls. Null while the server has none this app can read.
+  Stream<PublishedCard?> watchCard(String matchId);
+
   /// The ids of the matches [playerId] is picked in that are not over, as
   /// the server's copies have them (`matchCards`), latest first, updated
   /// live. Looks at the player's [limit] most recent matches only.
@@ -281,6 +285,13 @@ class FirestoreCloudMatches implements CloudMatches {
   Stream<PublishedMatch?> watch(String matchId) => _matches.doc(matchId).snapshots().map((doc) {
         final data = doc.data();
         return data == null ? null : parsePublishedMatch(data);
+      });
+
+  @override
+  Stream<PublishedCard?> watchCard(String matchId) =>
+      _db.collection('matchCards').doc(matchId).snapshots().map((doc) {
+        final data = doc.data();
+        return data == null ? null : _tryParseCard(matchId, data);
       });
 
   @override

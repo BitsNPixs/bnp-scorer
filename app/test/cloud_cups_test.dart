@@ -2,6 +2,7 @@ import 'package:bnp_scorer/app.dart';
 import 'package:bnp_scorer/data/accounts.dart';
 import 'package:bnp_scorer/data/app_settings.dart';
 import 'package:bnp_scorer/data/cloud_cups.dart';
+import 'package:bnp_scorer/data/cloud_matches.dart';
 import 'package:bnp_scorer/data/demo_data.dart';
 import 'package:bnp_scorer/data/match_record.dart';
 import 'package:bnp_scorer/data/scheduled_match.dart';
@@ -64,7 +65,7 @@ ScheduledMatch _friendly(DateTime startsAt, {String? by = 'u1'}) => ScheduledMat
     );
 
 /// A finished one-over match that Bravo wins, as published by its scorer.
-MatchRecord _played(String id) {
+MatchRecord _played(String id, {int? balls}) {
   final at = DateTime.utc(2026);
   final setup = MatchSetup(
     id: id,
@@ -82,7 +83,7 @@ MatchRecord _played(String id) {
       ];
   return MatchRecord(
     setup: setup,
-    events: [...innings(_teams[1], _teams[2], 2), ...innings(_teams[2], _teams[1], 0)],
+    events: [...innings(_teams[1], _teams[2], 2), ...innings(_teams[2], _teams[1], 0)].take(balls == null ? 99 : balls + 2).toList(),
     createdAt: at,
     updatedAt: at,
     publishedBy: 'u1',
@@ -192,8 +193,8 @@ void main() {
     late FakeCloudMatches matches;
 
     setUp(() {
-      cups = FakeCloudCups();
       matches = FakeCloudMatches();
+      cups = FakeCloudCups(matches: matches);
     });
 
     Future<void> settle(WidgetTester tester) async {
@@ -308,6 +309,72 @@ void main() {
       await tester.tap(find.text('Bravo won by 12 runs'));
       await settle(tester);
       expect(find.byType(WatchMatchScreen), findsOneWidget);
+    });
+
+    testWidgets('a watched cup is one stored page: no match is downloaded ball by ball', (tester) async {
+      await matches.publish(_played('m1'), _asha);
+      await cups.publishTournament(_cup().withMatch('sf1', 'm1'), _asha);
+      await pump(tester, const WatchTournamentScreen(tournamentId: 'cup'));
+      expect(find.text('Bravo won by 12 runs'), findsOneWidget);
+      expect(matches.watched, isEmpty);
+
+      // The stats come with the page too.
+      final batting = find.descendant(of: find.byType(TabBar), matching: find.text('Batting'));
+      await tester.ensureVisible(batting);
+      await tester.tap(batting);
+      await settle(tester);
+      expect(find.text('Bravo P1'), findsWidgets);
+      expect(matches.watched, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a game being played in a watched cup reads live, follows the score, and opens', (tester) async {
+      await matches.publish(_played('m1', balls: 2), _asha);
+      await cups.publishTournament(_cup().withMatch('sf1', 'm1'), _asha);
+      await pump(tester, const WatchTournamentScreen(tournamentId: 'cup'));
+      String standing() => serverCardOf(PublishedMatch(
+            record: matches.published['m1']!,
+            ownerUid: _asha.uid,
+            ownerName: _asha.name,
+          ))!
+              .status;
+      final first = standing();
+      expect(find.text(first), findsOneWidget);
+      expect(find.text('Not started'), findsNothing);
+
+      await matches.publish(_played('m1', balls: 9), _asha);
+      await settle(tester);
+      expect(standing(), isNot(first));
+      expect(find.text(standing()), findsOneWidget);
+
+      await tester.tap(find.text('Bracket'));
+      await settle(tester);
+      expect(find.text('Live'), findsOneWidget);
+      expect(find.text('bye'), findsOneWidget, reason: 'Alpha waits in the final');
+
+      await tester.tap(find.text('Matches'));
+      await settle(tester);
+      await tester.tap(find.text(standing()));
+      await settle(tester);
+      expect(find.byType(WatchMatchScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a match its scorer never published counts as not played in a watched cup', (tester) async {
+      await cups.publishTournament(_cup().withMatch('sf1', 'm1'), _asha);
+      await pump(tester, const WatchTournamentScreen(tournamentId: 'cup'));
+      expect(find.text('Not started'), findsOneWidget);
+      await tester.tap(find.text('Not started'));
+      await settle(tester);
+      expect(find.byType(WatchMatchScreen), findsNothing);
+    });
+
+    testWidgets('a cup the server has not copied yet fills in by itself', (tester) async {
+      await pump(tester, const WatchTournamentScreen(tournamentId: 'cup'));
+      expect(find.text(WatchTournamentScreen.goneMessage), findsOneWidget);
+      await cups.publishTournament(_cup(), _asha);
+      await settle(tester);
+      expect(find.textContaining('Organised by Asha Organiser'), findsOneWidget);
     });
 
     testWidgets('an unpublished or unreadable cup says so', (tester) async {

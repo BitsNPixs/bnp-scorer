@@ -265,34 +265,20 @@ final organiserCupsProvider = StreamProvider.autoDispose.family<List<PublishedTo
   retry: _noRetry,
 );
 
-/// One published tournament as it changes. Null once unpublished.
-final publishedTournamentProvider = StreamProvider.autoDispose.family<PublishedTournament?, String>(
-  (ref, id) => ref.watch(cloudCupsProvider)?.watchTournament(id) ?? Stream.value(null),
+/// A published tournament's page, live, as the server keeps it: its table,
+/// bracket and stats already worked out. Null while there is none.
+final watchedCupProvider = StreamProvider.autoDispose.family<WatchedCup?, String>(
+  (ref, id) => ref.watch(cloudCupsProvider)?.watchPage(id) ?? Stream.value(null),
   retry: _noRetry,
 );
 
-/// A published tournament with its table, bracket and stats, from the matches
-/// its organiser published. A match not published (scored signed out) counts
-/// as not played yet.
-final publicTournamentProgressProvider =
-    Provider.autoDispose.family<AsyncValue<(TournamentProgress, String)?>, String>((ref, id) {
-  return ref.watch(publishedTournamentProvider(id)).whenData((published) {
-    if (published == null) return null;
-    final states = <String, MatchState>{};
-    for (final fixture in published.tournament.fixtures) {
-      final matchId = fixture.matchId;
-      if (matchId == null) continue;
-      final match = ref.watch(publishedMatchProvider(matchId)).value;
-      if (match == null) continue;
-      try {
-        states[matchId] = ScoringEngine.replay(match.record.setup, match.record.events);
-      } on Object catch (e) {
-        debugPrint('Leaving out published match $matchId: $e');
-      }
-    }
-    return (progressOf(published.tournament, states), published.ownerName);
-  });
-});
+/// Where a published match stands, in words, live from the server's card:
+/// a watched cup's game being played. Null until the card is read.
+final publishedStatusProvider = StreamProvider.autoDispose.family<String?, String>(
+  (ref, matchId) =>
+      ref.watch(cloudMatchesProvider)?.watchCard(matchId).map((card) => card?.status) ?? Stream.value(null),
+  retry: _noRetry,
+);
 
 /// Overridden in `main()` with the log the error handlers write to.
 final errorLogProvider = Provider<ErrorLog>(

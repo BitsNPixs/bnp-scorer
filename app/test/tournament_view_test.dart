@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:bnp_scorer/data/cup_page.dart';
 import 'package:bnp_scorer/data/demo_data.dart';
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,5 +72,57 @@ void main() {
       expect((view['bracket']! as List<Object?>).length, cup.bracket.length, reason: cup.name);
       expect(jsonEncode(view), isNot(contains('"paid"')));
     }
+  });
+
+  test("a cup's page says what the organiser's phone knows, made there or read from storage", () {
+    for (final cup in demoTournaments(now)) {
+      final progress = progressOf(cup, states);
+      final made = tournamentView(progress);
+      for (final page in [parseCupPage(made), parseCupPage(jsonDecode(jsonEncode(made)) as Json)]) {
+        expect([page.id, page.name, page.city, page.logoUrl, page.ballLabel],
+            [cup.id, cup.name, cup.city, cup.logoUrl, cup.ballType?.label]);
+        expect(page.dates, cup.dateRange);
+        expect(page.championName, progress.championId == null ? null : cup.teamById(progress.championId!).name);
+        expect(page.bestPlayer, progress.playerOfTheTournament?.name);
+        expect(
+          [for (final f in page.fixtures) (f.id, f.label, f.teamA, f.teamB, f.scheduledAt, f.venue, f.matchId)],
+          [
+            for (final f in progress.fixtures.map((i) => i.fixture))
+              (f.id, f.label, cup.teamById(f.teamAId).name, cup.teamById(f.teamBId).name, f.scheduledAt, f.venue, f.matchId),
+          ],
+          reason: cup.name,
+        );
+        expect(
+          [for (final f in page.fixtures) (f.live, f.result, f.unneeded)],
+          [
+            for (final i in progress.fixtures)
+              (
+                i.match != null && !i.isFinished,
+                i.isFinished ? matchStatus(i.match!) : null,
+                progress.unneededDeciders.contains(i.fixture.id),
+              ),
+          ],
+          reason: cup.name,
+        );
+        expect(page.tables.map((t) => t.name), progress.tables.map((t) => t.name));
+        expect(
+          [for (final g in page.bracket) (g.id, g.label, g.round, g.a.teamId, g.b.teamId, g.winnerTeamId)],
+          [
+            for (final g in cup.bracket)
+              (g.id, g.label, g.round, progress.bracketTeams[g.id]?.$1, progress.bracketTeams[g.id]?.$2, progress.winners[g.id]),
+          ],
+          reason: cup.name,
+        );
+        expect([for (final p in page.prizes) (p.title, p.reward)], [for (final p in cup.prizes) (p.title, p.reward)]);
+        expect([page.entryFee, page.rules], [cup.entryFee, cup.rules]);
+        expect(page.book.matches, progress.book.matches);
+      }
+    }
+  });
+
+  test('a page from a newer version is refused, never half shown', () {
+    final view = tournamentView(progressOf(demoTournaments(now).first, states));
+    expect(() => parseCupPage({...view, 'v': tournamentViewVersion + 1}), throwsFormatException);
+    expect(parseCupPage({...view, 'someNewField': 1}).id, view['id']);
   });
 }

@@ -3,6 +3,7 @@ import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/foundation.dart';
 
 import 'accounts.dart';
+import 'cup_page.dart';
 import 'scheduled_match.dart';
 
 /// A tournament someone published, and who organises it. It never carries who
@@ -14,6 +15,10 @@ class PublishedTournament {
   final String ownerUid;
   final String ownerName;
 }
+
+/// A published tournament's page as the server worked it out, and who
+/// organises it.
+typedef WatchedCup = ({CupPage page, String organiser});
 
 /// A scheduled friendly someone published.
 class PublishedSchedule {
@@ -35,9 +40,13 @@ abstract interface class CloudCups {
   /// The latest published tournaments, most recently saved first, live.
   Stream<List<PublishedTournament>> recentTournaments({int limit = 20});
 
-  /// One tournament as it changes. Null once unpublished; an error when it
-  /// cannot be read.
-  Stream<PublishedTournament?> watchTournament(String id);
+  /// One tournament's page, live, as the server keeps it
+  /// (`tournamentViews/{id}`: table, bracket and stats already worked out
+  /// from the matches its organiser published). It changes when a match
+  /// starts, ends or changes its result, never per ball. Null while the
+  /// server has no copy: unpublished, or published seconds ago. An error
+  /// when it cannot be read.
+  Stream<WatchedCup?> watchPage(String id);
 
   /// The cups one organiser published, at most [limit], in no set order
   /// (one equality filter, so no extra index); the caller sorts.
@@ -100,9 +109,9 @@ class FirestoreCloudCups implements CloudCups {
           ]);
 
   @override
-  Stream<PublishedTournament?> watchTournament(String id) => _tournaments.doc(id).snapshots().map((doc) {
+  Stream<WatchedCup?> watchPage(String id) => _db.collection('tournamentViews').doc(id).snapshots().map((doc) {
         final data = doc.data();
-        return data == null ? null : parsePublishedTournament(data);
+        return data == null ? null : parseWatchedCup(data);
       });
 
   @override
@@ -167,6 +176,10 @@ PublishedTournament parsePublishedTournament(Map<String, Object?> data) {
     ownerName: data['ownerName'] as String? ?? 'An organiser',
   );
 }
+
+/// Reads a tournament's stored page. Throws on one this app cannot read.
+WatchedCup parseWatchedCup(Map<String, Object?> data) =>
+    (page: parseCupPage(data), organiser: data['ownerName'] as String? ?? 'An organiser');
 
 /// Reads a published friendly. Throws on one this app cannot read.
 PublishedSchedule parsePublishedSchedule(Map<String, Object?> data) {

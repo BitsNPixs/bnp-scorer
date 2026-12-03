@@ -221,7 +221,7 @@ void main() {
           {'id': best.playerId, 'name': best.name, 'teamName': best.teamName});
     });
 
-    test('a knockout cup has no table', () {
+    test('a knockout cup has no table, and marks the side drawn straight into a later round', () {
       final cup = Tournament(
         id: 'ko',
         name: 'Knockout',
@@ -236,6 +236,14 @@ void main() {
       expect(view['format'], 'knockout');
       expect(_list(view['bracket']).map((g) => g['id']), [for (final g in cup.bracket) g.id]);
       expect(view['tables'], isEmpty);
+      // Three teams: one semi-final, and the third waits in the final.
+      final byes = [
+        for (final game in _list(view['bracket']))
+          for (final side in ['a', 'b'])
+            if ((game[side]! as Json)['bye'] == true) '${game['id']}: ${(game[side]! as Json)['name']}',
+      ];
+      expect(byes, hasLength(1));
+      expect(byes.single, startsWith('$finalFixtureId: '));
     });
   });
 

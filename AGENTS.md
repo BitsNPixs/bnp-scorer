@@ -23,6 +23,31 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Tournament view, slice 3 of 4 (2026-12-03): the app's watched cup
+  reads the stored page. Not in a build.** `CupPage`, `PageFixture`,
+  `PageGame`, `PageSide`, `parseCupPage` (`data/cup_page.dart`);
+  `CloudCups.watchPage`, `WatchedCup`, `parseWatchedCup`;
+  `CloudMatches.watchCard`; `watchedCupProvider`,
+  `publishedStatusProvider`. `TournamentView` draws every tab from a
+  `CupPage` alone: the watched screen from `tournamentViews/{id}` (one
+  document, no match's balls), the organiser's own from the same view
+  made on the phone (`TournamentView.own`, keeping the progress for the
+  organiser's actions). A game being played reads its score from the
+  match's card. `PrizesTab` takes the prizes, fee and rules, and the
+  tournament only when it is the organiser's. The view gained `bye` on a
+  bracket side (a cup's team drawn into a later round).
+  `watchTournament`, `publishedTournamentProvider` and
+  `publicTournamentProgressProvider` are gone. 37 match view, 87 API,
+  809 app tests (the page against the phone's numbers for every demo
+  cup; no match downloaded when watching); real-font renders of the
+  watched cup at 360 dp in both themes; debug build passes. No screen
+  looks different. **Owner to run `sh cloud/api/deploy.sh` and
+  `sh cloud/api/rebuild.sh`** for `bye` to reach stored pages (nothing
+  else needs it). **Not on a phone, not against the real Firestore**
+  (the live database has no cup yet). A cup published seconds ago reads
+  "no longer published" until the server has copied it, then fills in.
+  The lists of cups (Everyone, Organisers) still read `tournaments`.
+  Next: slice 4, the web page, after a design direction is approved.
 - **Tournament view, slice 2 of 4 (2026-12-03): the server stores it and
   the API serves it. Not deployed.** `cloud/api/lib/cups.dart`
   (`cupCopiesOf`, `CupProjector`, `CupStore`, `CupSnapshot`,
@@ -50,8 +75,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   seen live with a real cup:** the live `tournaments` collection is
   empty until a phone with the publishing fix (not in a build yet)
   saves one, so the trigger and Firestore's `readTime` are proven only
-  in the emulator. Next: slice 3, the
-  app's watched cup reads the view.
+  in the emulator. Slice 3 followed the same day (above).
 - **Tournament view, slice 1 of 4 (2026-12-03): its definition.**
   `packages/match_view/lib/src/tournament.dart`: `tournamentCard` (for
   lists), `tournamentView` (the card, teams, every fixture with its
@@ -925,8 +949,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Delete the account | `AccountDeletion`, `HttpAccountDeletion`, `AccountDeletionException` (`data/account_deletion.dart`), `accountDeletionProvider`, `DeleteAccountScreen` (`screens/settings_screen.dart`), `PhotoStore.removeAllMine`; Function `deleteMyAccount`; `FakeAccountDeletion` in tests |
 | Sign-in, the scorer | `Accounts` (Google, or a mobile number with `requestPhoneCode`/`confirmPhone`, `setName`, `linkGoogle`), `Scorer`, `accountsProvider`, `scorerProvider` (`data/accounts.dart`); `FakeAccounts` in tests |
 | Published matches | `CloudMatches`, `PublishedMatch`, `parsePublishedMatch` (`data/cloud_matches.dart`), `SyncingMatchRepository`, `publisherOf`, `sendInBackground`, `cloudMatchesProvider`, `publicMatchesProvider`, `publishedMatchProvider`; `FakeCloudMatches` in tests |
-| Published tournaments and friendlies | `CloudCups`, `PublishedTournament`, `PublishedSchedule`, `tournamentDocument` (what is stored; engine `groupsForStore`) (`data/cloud_cups.dart`), `checkStorable` in fakes of Firestore stores, `SyncingTournamentRepository`, `SyncingScheduleRepository` (`data/syncing_cups.dart`), `cloudCupsProvider`, `publicTournamentsProvider`, `publicUpcomingProvider`, `publicTournamentProgressProvider`; `FakeCloudCups` in tests |
-| A tournament's tabs, own or watched | `TournamentView` (`screens/tournament_screen.dart`) |
+| Published tournaments and friendlies | `CloudCups`, `PublishedTournament`, `PublishedSchedule`, `tournamentDocument` (what is stored; engine `groupsForStore`) (`data/cloud_cups.dart`), `checkStorable` in fakes of Firestore stores, `SyncingTournamentRepository`, `SyncingScheduleRepository` (`data/syncing_cups.dart`), `cloudCupsProvider`, `publicTournamentsProvider`, `publicUpcomingProvider`; `FakeCloudCups` in tests |
+| A tournament's tabs, own or watched, and the page they draw | `TournamentView`, `TournamentView.own` (`screens/tournament_screen.dart`); `CupPage`, `PageFixture`, `PageGame`, `PageSide`, `parseCupPage` (`data/cup_page.dart`); `CloudCups.watchPage`, `WatchedCup`, `parseWatchedCup`, `watchedCupProvider`; a live game's score: `CloudMatches.watchCard`, `publishedStatusProvider`; `cupFactsOf` (`ui/format.dart`); `serverCupOf`, `FakeCloudCups(matches:)`, `FakeCloudMatches.watched` in tests |
 | Gone or unreadable notice | `ScreenMessage` (`screens/watch_match_screen.dart`) |
 | Overs stepper and presets | `OversPicker` (`widgets/overs_picker.dart`) |
 | Tournament logic | `roundRobinFixtures`, `leagueFixtures`, `knockoutFixtures`, `knockoutBracket`, `Tournament.bracket`, `sideName`, `progressOf`, `TournamentProgress.outdated`, `unneededDeciders` (`cricket_engine`, `tournament.dart`) |

@@ -107,8 +107,17 @@ Json tournamentView(TournamentProgress progress) {
           'id': game.id,
           'label': game.label,
           'round': game.round,
-          'a': _sideJson(t, game.a, progress.bracketTeams[game.id]?.$1),
-          'b': _sideJson(t, game.b, progress.bracketTeams[game.id]?.$2),
+          for (final (key, side, teamId) in [
+            ('a', game.a, progress.bracketTeams[game.id]?.$1),
+            ('b', game.b, progress.bracketTeams[game.id]?.$2),
+          ])
+            key: _sideJson(
+              t,
+              side,
+              teamId,
+              // In a cup, a team drawn straight into a later round had a bye.
+              bye: t.isKnockout && side is DrawnTeam && game.round != t.bracket.first.round,
+            ),
           'winnerTeamId': progress.winners[game.id],
         },
     ],
@@ -123,9 +132,10 @@ Json tournamentView(TournamentProgress progress) {
 
 /// One side of a knockout game: the team once known, and what to call the
 /// side either way ("Lions", "Winner of Semi-final 1").
-Json _sideJson(Tournament t, BracketSide side, String? teamId) => {
+Json _sideJson(Tournament t, BracketSide side, String? teamId, {required bool bye}) => {
       'teamId': teamId,
       'name': teamId == null ? t.sideName(side) : t.teamById(teamId).name,
+      if (bye) 'bye': true,
     };
 
 /// [book] as JSON, read back by [parseStatsBook]: every team's and player's

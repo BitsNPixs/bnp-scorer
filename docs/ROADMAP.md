@@ -128,6 +128,21 @@ lapses after about 7 days; no push on iOS).
    links on places once someone reviews links. Done since this list was
    written: Pavilion Organisers, cup details, handing a match to another
    scorer, the Everyone list and careers from the stored copies.
+4b. **A new look for the whole app: designed, on hold (2026-12-03).** The
+   owner asked for a sportier, cricket-themed redesign and chose "G1 Night
+   gold" from several rounds of mockups: the score on a glowing stadium
+   scoreboard in a drawn night stadium, big word tabs (LIVE / UPCOMING /
+   RESULTS), one match as a poster, tilted white batter cards, slanted
+   scoring keys with the runs in one row, deep navy with a single gold
+   accent and red only for wickets, OUT and Live. Rejected on the way: a
+   recolour of today's layout, and team-coloured versions ("many colours
+   look unprofessional"). Eight screens are drawn (Matches, scoring,
+   result, scorecard, player, team, tournament, new match). **On hold by
+   the owner's call:** it touches all 31 screens, about 50 widgets and the
+   47 files with fixed colours, so it waits until it is needed. Open when
+   it resumes: a light version for sunlight, whether 4 and 6 keep amber
+   and purple (G1 makes them a gold fill and a gold outline), and new
+   bundled fonts (Anton, Archivo).
 5. **iOS:** the paid Apple account (APNs push, TestFlight). The app icon
    and the Swift sides of the contact picker and join link are done
    (2026-12-01); try both on the iPhone.

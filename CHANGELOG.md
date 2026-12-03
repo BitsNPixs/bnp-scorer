@@ -10,6 +10,15 @@
   wickets in hand.
 
 ### Fixed
+- **Published tournaments never reached anyone else:** every tournament
+  made while signed in was refused by the cloud (its groups were sent as a
+  list inside a list, which Firestore does not store), and the failure was
+  silent. Everyone's Cups, a cup's page for other people and the
+  Pavilion's Organisers were empty for all users; the live database held
+  no tournament on 2026-12-03. The groups are now sent in a form that is
+  stored (older saves still read), and each signed-in organiser's
+  tournaments are sent once more the first time this version opens. The
+  tests' stand-in for the cloud now refuses what Firestore refuses.
 - **A corrected final kept its old Super Over:** when a tied knockout game
   was corrected to a win, its Super Over stayed in the fixture list as if
   still to play ("Tap to start"). It now reads "Not needed: the result

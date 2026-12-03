@@ -54,6 +54,16 @@ abstract interface class CloudCups {
   Future<PublishedSchedule?> schedule(String id);
 }
 
+/// What is stored for a published [tournament], before its owner is added:
+/// never its payments. Firestore refuses a list inside a list, which threw
+/// away every cup published up to 0.9.0-beta.14, so the groups go as maps.
+Json tournamentDocument(Tournament tournament) => {
+      ...tournament.toPublicJson(),
+      'groups': groupsForStore(tournament.groups),
+      // Finds a cup from one of its matches: the Functions, for results.
+      'matchIds': [for (final f in tournament.fixtures) ?f.matchId],
+    };
+
 class FirestoreCloudCups implements CloudCups {
   FirestoreCloudCups(this._db);
 
@@ -75,11 +85,7 @@ class FirestoreCloudCups implements CloudCups {
 
   @override
   Future<void> publishTournament(Tournament tournament, Scorer owner) =>
-      _tournaments.doc(tournament.id).set(_owned({
-        ...tournament.toPublicJson(),
-        // Lets the Functions find a cup from one of its matches, for results.
-        'matchIds': [for (final f in tournament.fixtures) ?f.matchId],
-      }, owner));
+      _tournaments.doc(tournament.id).set(_owned(tournamentDocument(tournament), owner));
 
   @override
   Future<void> unpublishTournament(String id) => _tournaments.doc(id).delete();

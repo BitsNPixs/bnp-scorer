@@ -275,6 +275,17 @@ void main() {
       expect(_pair(fixtures[3]), (fixtures[0].teamBId, fixtures[0].teamAId));
     });
 
+    test('groups are read as plain lists or as a store keeps them, and come back the same', () {
+      final cup = _tournament(['a', 'b', 'c', 'd'], hasFinal: true, twoGroups: true);
+      final stored = {...cup.toJson(), 'groups': groupsForStore(cup.groups)};
+      expect(stored['groups'], [
+        {'teamIds': cup.groups[0]},
+        {'teamIds': cup.groups[1]},
+      ]);
+      expect(Tournament.fromJson(stored).groups, cup.groups);
+      expect(Tournament.fromJson(cup.toJson()).groups, cup.groups);
+    });
+
     test('groups split evenly and play only inside the group', () {
       final teams = [for (final id in 'abcde'.split('')) _team(id)];
       final groups = splitIntoTwoGroups(teams);

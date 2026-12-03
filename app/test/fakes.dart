@@ -527,10 +527,26 @@ class FakeMatchHandovers implements MatchHandovers {
 
 /// Published tournaments and friendlies, in memory, updating live. Keeps what
 /// was sent ([sentTournaments]) so tests can check nothing private left.
+/// Throws on what Firestore refuses to store: a list directly inside a
+/// list. Fakes of Firestore stores run what they are sent through it.
+void checkStorable(Object? value, [String path = '']) {
+  if (value is Map) {
+    value.forEach((key, child) => checkStorable(child, '$path/$key'));
+  } else if (value is List) {
+    for (final (i, child) in value.indexed) {
+      if (child is List) throw ArgumentError('Nested arrays are not allowed (at $path/$i)');
+      checkStorable(child, '$path/$i');
+    }
+  }
+}
+
 class FakeCloudCups implements CloudCups {
   final tournaments = <String, PublishedTournament>{};
   final schedules = <String, PublishedSchedule>{};
   final sentTournaments = <String, Json>{};
+
+  /// When true, publishing a tournament fails, as with no connection.
+  bool failWrites = false;
 
   /// Ids whose [watchTournament] reports an error, as for a newer format.
   final unreadable = <String>{};
@@ -542,7 +558,9 @@ class FakeCloudCups implements CloudCups {
 
   @override
   Future<void> publishTournament(Tournament tournament, Scorer owner) async {
-    final json = tournament.toPublicJson();
+    if (failWrites) throw StateError('No connection');
+    final json = tournamentDocument(tournament);
+    checkStorable(json);
     sentTournaments[tournament.id] = json;
     tournaments[tournament.id] = parsePublishedTournament(_owned(json, owner));
     _changes.add(null);

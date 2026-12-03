@@ -23,6 +23,21 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Published tournaments never arrived; fixed (2026-12-03); not in a
+  build.** Found by a trial for the website plan: Firestore refuses a
+  list inside a list, and `Tournament.toPublicJson` sends `groups` as
+  one, so every `publishTournament` failed silently (`sendInBackground`);
+  the live `tournaments` collection was empty. Now `tournamentDocument`
+  (`data/cloud_cups.dart`) stores groups as `{teamIds: [...]}` (engine
+  `groupsForStore`; `Tournament.fromJson` reads both), and
+  `SyncingTournamentRepository.republishAll` sends an organiser's cups
+  once more per account (`bnp_scorer.cupsRepublished`). `FakeCloudCups`
+  runs what it is sent through `checkStorable` (`test/fakes.dart`), which
+  refuses what Firestore refuses. 241 engine, 802 app tests; in the
+  Firestore emulator under the repo's rules the old shape is refused, the
+  new one stored and read back the same; debug build passes. **Not on a
+  phone, not against the real Firestore.** Phones up to beta.14 skip
+  cups in the new shape (they could never see any).
 - **Small fixes (2026-12-03), owner's "go 5"; not in a build.** Last man
   stands results never read more than "won by 10 wickets" (owner's call:
   cap at 10; `matchStatus` in `packages/match_view`, the stored margin
@@ -853,7 +868,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | Delete the account | `AccountDeletion`, `HttpAccountDeletion`, `AccountDeletionException` (`data/account_deletion.dart`), `accountDeletionProvider`, `DeleteAccountScreen` (`screens/settings_screen.dart`), `PhotoStore.removeAllMine`; Function `deleteMyAccount`; `FakeAccountDeletion` in tests |
 | Sign-in, the scorer | `Accounts` (Google, or a mobile number with `requestPhoneCode`/`confirmPhone`, `setName`, `linkGoogle`), `Scorer`, `accountsProvider`, `scorerProvider` (`data/accounts.dart`); `FakeAccounts` in tests |
 | Published matches | `CloudMatches`, `PublishedMatch`, `parsePublishedMatch` (`data/cloud_matches.dart`), `SyncingMatchRepository`, `publisherOf`, `sendInBackground`, `cloudMatchesProvider`, `publicMatchesProvider`, `publishedMatchProvider`; `FakeCloudMatches` in tests |
-| Published tournaments and friendlies | `CloudCups`, `PublishedTournament`, `PublishedSchedule` (`data/cloud_cups.dart`), `SyncingTournamentRepository`, `SyncingScheduleRepository` (`data/syncing_cups.dart`), `cloudCupsProvider`, `publicTournamentsProvider`, `publicUpcomingProvider`, `publicTournamentProgressProvider`; `FakeCloudCups` in tests |
+| Published tournaments and friendlies | `CloudCups`, `PublishedTournament`, `PublishedSchedule`, `tournamentDocument` (what is stored; engine `groupsForStore`) (`data/cloud_cups.dart`), `checkStorable` in fakes of Firestore stores, `SyncingTournamentRepository`, `SyncingScheduleRepository` (`data/syncing_cups.dart`), `cloudCupsProvider`, `publicTournamentsProvider`, `publicUpcomingProvider`, `publicTournamentProgressProvider`; `FakeCloudCups` in tests |
 | A tournament's tabs, own or watched | `TournamentView` (`screens/tournament_screen.dart`) |
 | Gone or unreadable notice | `ScreenMessage` (`screens/watch_match_screen.dart`) |
 | Overs stepper and presets | `OversPicker` (`widgets/overs_picker.dart`) |
@@ -915,7 +930,12 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `bnp_scorer.pushRegistered`, `bnp_scorer.followedMatches`,
   `bnp_scorer.hiddenTeamIds`, `bnp_scorer.linkedTeams`,
   `bnp_scorer.teamsPublished`, `bnp_scorer.teamIdsBackfill`,
-  `bnp_scorer.news` and `bnp_scorer.teamLeftNotes`. Changing them loses users' data.
+  `bnp_scorer.news`, `bnp_scorer.teamLeftNotes` and
+  `bnp_scorer.cupsRepublished`. Changing them loses users' data.
+- **Firestore refuses a list inside a list.** A document with one is
+  thrown away whole, and background sends hide the error. Store such a
+  list as maps (`groupsForStore`), and make every fake of a Firestore
+  store run what it is sent through `checkStorable`.
 - **Cloud config:** `app/android/app/google-services.json` is gitignored. Builds
   without it have no sign-in. Firestore field names on `matches/{id}` are a
   storage format: never rename them. Rule changes go in `firestore.rules` and

@@ -517,9 +517,7 @@ class Tournament {
         hasQuarterFinals: json['hasQuarterFinals'] as bool? ?? false,
         legs: json['legs'] as int? ?? 1,
         groups: switch (json['groups']) {
-          final List<Object?> list => [
-              for (final group in list) [for (final id in group! as List<Object?>) id! as String],
-            ],
+          final List<Object?> list => [for (final group in list) _groupOf(group)],
           _ => null,
         },
         venue: json['venue'] as String?,
@@ -545,6 +543,18 @@ class Tournament {
         ballType: BallType.byNameOrNull(json['ballType']),
       );
 }
+
+/// A group's team ids: a plain list, or `{teamIds: [...]}` as a published
+/// tournament keeps it ([groupsForStore]).
+List<String> _groupOf(Object? group) => [
+      for (final id in (group is Map ? group['teamIds'] : group)! as List<Object?>) id! as String,
+    ];
+
+/// [groups] for a store that refuses a list inside a list, as Firestore
+/// does: each group as `{teamIds: [...]}`. [Tournament.fromJson] reads both.
+List<Json> groupsForStore(List<List<String>> groups) => [
+      for (final group in groups) {'teamIds': group},
+    ];
 
 String? _blankToNull(String? text) {
   final trimmed = text?.trim();

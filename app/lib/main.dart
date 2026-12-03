@@ -79,12 +79,18 @@ Future<void> main() async {
   final TeamRepository teams = syncingTeams ?? localTeams;
   final localTournaments = LocalTournamentRepository(prefs);
   final localSchedules = LocalScheduleRepository(prefs);
-  final TournamentRepository tournaments =
-      cups == null ? localTournaments : SyncingTournamentRepository(localTournaments, cups, accounts);
+  final syncingTournaments = cups == null ? null : SyncingTournamentRepository(localTournaments, cups, accounts);
+  final TournamentRepository tournaments = syncingTournaments ?? localTournaments;
   final ScheduleRepository schedules =
       cups == null ? localSchedules : SyncingScheduleRepository(localSchedules, cups, accounts);
   if (cloud != null) {
     republishMatchesOnSignIn(accounts: accounts, prefs: prefs, local: local, cloud: cloud);
+  }
+  if (syncingTournaments != null) {
+    // Cups published by a version whose publishing never arrived.
+    accounts.changes.listen((scorer) {
+      if (scorer != null) unawaited(syncingTournaments.republishAll(scorer, prefs));
+    });
   }
   if (syncingTeams != null) {
     // Own teams saved before search existed, or signed out, become findable.

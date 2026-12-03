@@ -2,6 +2,7 @@ import 'package:bnp_scorer/app.dart';
 import 'package:bnp_scorer/data/accounts.dart';
 import 'package:bnp_scorer/data/app_settings.dart';
 import 'package:bnp_scorer/data/cloud_cups.dart';
+import 'package:bnp_scorer/data/demo_data.dart';
 import 'package:bnp_scorer/data/match_record.dart';
 import 'package:bnp_scorer/data/scheduled_match.dart';
 import 'package:bnp_scorer/data/syncing_cups.dart';
@@ -92,6 +93,42 @@ void main() {
   setUpAll(() => AppFonts.useGoogleFonts = false);
 
   group('publishing', () {
+    test('what is stored for a tournament is something Firestore accepts, and reads back the same', () {
+      for (final cup in demoTournaments(DateTime.utc(2026, 12, 3))) {
+        final stored = tournamentDocument(cup);
+        checkStorable(stored);
+        final back = parsePublishedTournament({...stored, 'ownerUid': 'u1'}).tournament;
+        expect(back.toPublicJson(), cup.toPublicJson(), reason: cup.name);
+        expect(stored['matchIds'], [for (final f in cup.fixtures) ?f.matchId], reason: cup.name);
+      }
+      // The shape sent up to 0.9.0-beta.14, which Firestore refused.
+      expect(() => checkStorable(_cup().toPublicJson()), throwsArgumentError);
+    });
+
+    test('tournaments published before are sent once more, once per account, only their own', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final cloud = FakeCloudCups();
+      final local = InMemoryTournamentRepository();
+      await local.save(_cup());
+      await local.save(Tournament.fromJson({..._cup(by: null).toJson(), 'id': 'private'}));
+      await local.save(Tournament.fromJson({..._cup().toJson(), 'id': 'other', 'publishedBy': 'u2'}));
+      final repository = SyncingTournamentRepository(local, cloud, FakeAccounts(signedIn: _asha));
+
+      cloud.failWrites = true;
+      await repository.republishAll(_asha, prefs);
+      expect(cloud.tournaments, isEmpty);
+      cloud.failWrites = false;
+      await repository.republishAll(_asha, prefs);
+      expect(cloud.tournaments.keys, ['cup'], reason: 'a failed try runs again');
+
+      cloud.tournaments.clear();
+      await repository.republishAll(_asha, prefs);
+      expect(cloud.tournaments, isEmpty, reason: 'only once');
+      await repository.republishAll(_bilal, prefs);
+      expect(cloud.tournaments.keys, ['other']);
+    });
+
     test('a tournament goes out only from its signed-in organiser, never with payments', () async {
       final cloud = FakeCloudCups();
       final local = InMemoryTournamentRepository();

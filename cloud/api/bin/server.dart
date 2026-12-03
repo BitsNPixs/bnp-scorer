@@ -1,8 +1,9 @@
 // BNP Scorer's server (docs/ROADMAP.md "Website and API"), one image run as
 // two Cloud Run services, chosen by ROLE:
 //
-// - projector (private): Firestore calls it whenever a match is saved; it
-//   replays the match with the cricket engine and stores its copies.
+// - projector (private): Firestore calls it whenever a match or a
+//   tournament is saved; it replays the matches with the cricket engine and
+//   stores their copies and the tournament's.
 // - api (public): serves those copies, read-only, with an account that
 //   cannot write. The internet never reaches the service that writes.
 import 'dart:convert';
@@ -10,6 +11,7 @@ import 'dart:io';
 
 import 'package:bnp_api/api.dart';
 import 'package:bnp_api/awards.dart';
+import 'package:bnp_api/cups.dart';
 import 'package:bnp_api/projector.dart';
 import 'package:bnp_api/reads.dart';
 import 'package:bnp_api/server.dart';
@@ -46,7 +48,15 @@ Future<void> main() async {
   if (role == 'projector') {
     final store = FirestoreMatchStore(firestore, project);
     final awards = Awards(FirestoreAwardStore(firestore, project), from: awardsFrom, log: log);
-    handler = projectorHandler(Projector(store, awards: awards, log: log), store, log: log);
+    final cupStore = FirestoreCupStore(firestore, project);
+    final cups = CupProjector(cupStore, log: log);
+    handler = projectorHandler(
+      Projector(store, awards: awards, cups: cups, log: log),
+      store,
+      cups: cups,
+      cupStore: cupStore,
+      log: log,
+    );
   } else {
     handler = apiHandler(FirestoreMatchReads(firestore, project), log: log);
   }

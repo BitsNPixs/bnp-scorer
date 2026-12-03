@@ -24,6 +24,23 @@ class FakeReads implements MatchReads {
     return hall.take(limit).toList();
   }
   ({int limit, List<String>? stages, DateTime? savedSince, DateTime? savedBefore, String? before})? lastQuery;
+  final cupViews = <String, Json>{};
+  var cupCardList = <Json>[];
+
+  @override
+  Future<Json?> cupView(String id) async {
+    reads++;
+    if (failure != null) throw failure!;
+    return cupViews[id];
+  }
+
+  @override
+  Future<List<Json>> cupCards({required int limit, String? stage, String? before}) async {
+    reads++;
+    if (failure != null) throw failure!;
+    final from = before == null ? 0 : cupCardList.indexWhere((c) => c['sourceReadTime'] == before) + 1;
+    return cupCardList.skip(from).where((c) => stage == null || c['stage'] == stage).take(limit).toList();
+  }
 
   @override
   Future<Json?> view(String id) async {
@@ -84,6 +101,64 @@ void main() {
     reads = FakeReads();
     now = DateTime.utc(2026, 11, 27, 12);
     handler = apiHandler(reads, now: () => now);
+  });
+
+  group('tournaments', () {
+    Json cup(int n, {String stage = 'underway'}) => {
+          'id': 'cup$n',
+          'name': 'Cup $n',
+          'stage': stage,
+          'ownerUid': 'secret-uid',
+          'ownerName': 'Asha',
+          'matchStates': {'m1': 'live'},
+          'sourceReadTime': '2026-11-27T10:00:${(59 - n).toString().padLeft(2, '0')}Z',
+        };
+
+    test('one is its stored view, without the server-only fields, reusable for half a minute', () async {
+      reads.cupViews['cup1'] = {...cup(1), 'fixtures': <Object?>[]};
+      final response = await get('/v1/tournaments/cup1');
+      expect(response.statusCode, 200);
+      expect(response.headers['cache-control'], 'public, max-age=$cupSeconds');
+      final json = await body(response);
+      expect([json['name'], json['ownerName'], json['fixtures']], ['Cup 1', 'Asha', isEmpty]);
+      expect(json.keys, isNot(anyOf(contains('ownerUid'), contains('matchStates'), contains('state'))));
+    });
+
+    test('one that does not exist is a 404, and so is an id that could not be one', () async {
+      expect((await get('/v1/tournaments/nope')).statusCode, 404);
+      final before = reads.reads;
+      expect((await get('/v1/tournaments/a%2Fb')).statusCode, 404);
+      expect(reads.reads, before, reason: 'never asked of Firestore');
+    });
+
+    test('the list is the cards, newest change first, a page at a time', () async {
+      reads.cupCardList = [for (var n = 1; n <= 3; n++) cup(n)];
+      final first = await body(await get('/v1/tournaments?limit=2'));
+      final cards = (first['tournaments']! as List<Object?>).cast<Json>();
+      expect(cards.map((c) => c['id']), ['cup1', 'cup2']);
+      expect(cards.first.keys, isNot(anyOf(contains('ownerUid'), contains('matchStates'))));
+      expect(first['next'], '2026-11-27T10:00:57Z');
+      final rest = await body(await get('/v1/tournaments?limit=2&before=${first['next']}'));
+      expect((rest['tournaments']! as List<Object?>).cast<Json>().map((c) => c['id']), ['cup3']);
+      expect(rest['next'], isNull);
+    });
+
+    test('the list narrows to a stage, and refuses one that is not a stage', () async {
+      reads.cupCardList = [cup(1), cup(2, stage: 'finished'), cup(3, stage: 'upcoming')];
+      final done = await body(await get('/v1/tournaments?stage=finished'));
+      expect((done['tournaments']! as List<Object?>).cast<Json>().map((c) => c['id']), ['cup2']);
+      for (final bad in ['stage=live', 'limit=0', 'limit=51', 'before=']) {
+        expect((await get('/v1/tournaments?$bad')).statusCode, 400, reason: bad);
+      }
+    });
+
+    test('a made-up parameter gets the kept answer, not another read', () async {
+      reads.cupCardList = [cup(1)];
+      await get('/v1/tournaments');
+      final before = reads.reads;
+      await get('/v1/tournaments?x=1');
+      expect(reads.reads, before);
+    });
   });
 
   group('one match', () {

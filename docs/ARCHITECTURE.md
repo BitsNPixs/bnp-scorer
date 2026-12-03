@@ -127,7 +127,33 @@ The same commit deletes it when the match no longer counts
 (an undo of the winning ball). These names are a storage format: add,
 never rename; `v` is `matchLinesVersion`.
 
-The app builds a player's career from these (`CloudMatches.linesOf`, by
+### Tournament views
+A published tournament gets two copies too, `tournamentCards/{id}` and
+`tournamentViews/{id}` (`tournamentCard`, `tournamentView` in
+`packages/match_view`; `cupCopiesOf`, `CupProjector`, `CupStore` in
+`cloud/api/lib/cups.dart`). The view is the card plus the teams, every
+fixture (a finished one with its match's card, one being played marked
+`live`: its score is on the match's own card), the tables (none for a
+knockout cup), the bracket with each side's name before it is known, the
+prizes, and `stats` (`statsBookJson`: every team's and player's numbers
+and each leaderboard's order, read back by `parseStatsBook`). Never who
+has paid. Both carry `ownerUid`, `ownerName`, `sourceReadTime` and
+`projectedAt`; the card also `matchStates` (each match as `live` or the
+save a finished one was read at), which the API does not send.
+
+A view is made from many documents, so the server reads the tournament
+and then its matches as they were at that same moment (Firestore's
+`readTime`), stamps the copies with it (`sourceReadTime`) and replaces a
+copy only with one read at a later moment, refusing the write if the copy
+changed meanwhile. It runs on every save of the tournament (its own
+trigger) and, from the match's run, when a match starts, ends, changes
+its result or is deleted (`CupProjector.matchChanged`, which compares
+with `matchStates`, so a ball of a match in play costs one small read and
+no rebuild). Tournaments are found from a match by `matchIds` on
+`tournaments/{id}`. These names are a storage and API format: add, never
+rename; `v` is `tournamentViewVersion`.
+
+The app builds a player's career from a match's lines (`CloudMatches.linesOf`, by
 `playerIds` and `createdAt`, newest first, 100 a page;
 `playerLinesProvider`, `PlayerLinesNotifier.loadOlder`), with the matches
 on its own phone turned into the same lines there. `computeStats` adds up

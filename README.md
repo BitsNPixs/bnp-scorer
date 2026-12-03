@@ -396,6 +396,14 @@ API read the first two, never the balls. After a deploy that adds or
 changes a copy, `sh cloud/api/rebuild.sh` stores it for every match
 already published.
 
+It is called for every save of a tournament too, and stores
+`tournamentCards/{id}` for lists and `tournamentViews/{id}` for a
+tournament's page: its fixtures, tables, bracket, prizes and stats, worked
+out from the tournament and its published matches (shapes:
+docs/ARCHITECTURE.md "Tournament views"). A match starting, ending or
+changing its result brings its tournament's copies up to date; the balls
+in between do not. `rebuild.sh` stores these again as well.
+
 ```sh
 cd cloud/api && dart pub get && dart analyze && dart test
 sh cloud/api/deploy.sh     # build in Cloud Build, deploy, make sure the trigger exists
@@ -407,8 +415,9 @@ Deploying needs the Google Cloud CLI (`brew install --cask gcloud-cli`,
 then `gcloud auth login`) and the Firebase CLI. One image runs as two
 services, chosen by `ROLE`:
 
-- `bnp-api-projector` (`ROLE=projector`) is private: only the trigger
-  `bnp-api-projector-matches` and the owner may call it. It runs as the
+- `bnp-api-projector` (`ROLE=projector`) is private: only the triggers
+  `bnp-api-projector-matches` and `bnp-api-projector-tournaments` and the
+  owner may call it. It runs as the
   service account `bnp-api`, which holds Firestore access and nothing else.
 - `bnp-api` (`ROLE=api`) is the public, read-only API, at
   `https://bnp-api-482745302753.asia-south1.run.app`. It runs as
@@ -420,6 +429,11 @@ GET /v1/matches?state=live|stopped|finished&limit=20&before=<next>
     {"matches": [card, …], "next": cursor or null}   newest save first
 GET /v1/matches/{id}
     the match's full view, or 404
+GET /v1/tournaments?stage=upcoming|underway|finished&limit=20&before=<next>
+    {"tournaments": [card, …], "next": cursor or null}   newest change first (kept 30 s)
+GET /v1/tournaments/{id}
+    the tournament's full view, or 404 (kept 30 s); a fixture marked "live"
+    has its score at /v1/matches/{matchId}
 GET /v1/hall-of-fame
     {"entries": [entry, …]}   approved hat-trick gifts, newest first (kept 60 s)
 ```

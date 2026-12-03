@@ -69,5 +69,16 @@ if ! gcloud eventarc triggers describe "$SERVICE-matches" --project "$PROJECT" -
     --event-data-content-type application/protobuf --service-account "$CALLER"
 fi
 
-echo "Deployed. After a change to the view's shape, rebuild every match:"
+# Every write to a tournament too: its table, bracket and stats are stored
+# from it and its matches.
+if ! gcloud eventarc triggers describe "$SERVICE-tournaments" --project "$PROJECT" --location "$REGION" >/dev/null 2>&1; then
+  gcloud eventarc triggers create "$SERVICE-tournaments" --project "$PROJECT" --location "$REGION" \
+    --destination-run-service "$SERVICE" --destination-run-region "$REGION" \
+    --event-filters type=google.cloud.firestore.document.v1.written \
+    --event-filters 'database=(default)' --event-filters 'namespace=(default)' \
+    --event-filters-path-pattern 'document=tournaments/{tournamentId}' \
+    --event-data-content-type application/protobuf --service-account "$CALLER"
+fi
+
+echo "Deployed. After a change to a view's shape, rebuild every match and tournament:"
 echo "  sh cloud/api/rebuild.sh"

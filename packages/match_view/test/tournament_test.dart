@@ -152,19 +152,25 @@ void main() {
       expect(jsonEncode(view), isNot(contains('paid')));
     });
 
-    test('each fixture has its match as the match card reads, or none before it starts', () {
+    test('a finished fixture has its match as the match card reads; one being played is only marked', () {
       final progress = _played(ballsOfLast: 2);
       final fixtures = _list(tournamentView(progress)['fixtures']);
       expect(fixtures.map((f) => f['label']), ['Match 1', 'Match 2', 'Match 3']);
       for (final (i, item) in progress.fixtures.indexed) {
         expect(fixtures[i]['matchId'], item.fixture.matchId);
-        expect(fixtures[i]['match'], matchCard(item.match!), reason: item.fixture.label);
         expect([fixtures[i]['teamAId'], fixtures[i]['teamBId']], [item.fixture.teamAId, item.fixture.teamBId]);
         expect(fixtures[i]['knockout'], isFalse);
       }
+      for (final i in [0, 1]) {
+        expect(fixtures[i]['match'], matchCard(progress.fixtures[i].match!));
+        expect(fixtures[i].containsKey('live'), isFalse);
+      }
       expect((fixtures[0]['match']! as Json)['status'], contains('won by'));
-      expect((fixtures[2]['match']! as Json)['stage'], 'live');
+      // Its score would be out of date by the next ball.
+      expect([fixtures[2]['live'], fixtures[2]['match']], [true, null]);
       expect(fixtures[0]['scheduledAt'], '2026-12-05T10:00:00.000Z');
+      // Two balls further on, nothing in the view has changed.
+      expect(jsonEncode(tournamentView(_played(ballsOfLast: 4))), jsonEncode(tournamentView(progress)));
 
       final fresh = _list(tournamentView(progressOf(_cup(), const {}))['fixtures']);
       expect(fresh.map((f) => f['match']), everyElement(isNull));

@@ -499,6 +499,20 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // A tournament worked out by the server from its matches (tables,
+    // bracket, stats), as a card for lists and the full view. Anyone may
+    // read them, as they may the tournament; only the server writes them.
+    // Never who has paid.
+    match /tournamentCards/{tournamentId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /tournamentViews/{tournamentId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Each player's line in a finished match, for careers: written by the
     // server with the copies above, read by everyone as the match is.
     match /matchLines/{matchId} {

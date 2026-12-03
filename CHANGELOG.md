@@ -29,7 +29,12 @@
 - **A tournament as one finished view** (`tournamentCard`,
   `tournamentView` in `packages/match_view`): the first slice of the
   plan in docs/ROADMAP.md "One read side, and a website of its own".
-  Nothing stores or reads it yet.
+- **The server stores each published tournament's view and the API
+  serves it** (`tournamentCards`, `tournamentViews`;
+  `GET /v1/tournaments`, `GET /v1/tournaments/{id}`): the second slice.
+  Kept in step when the tournament is saved and when one of its matches
+  starts, ends, changes result or is deleted. Not deployed; the app and
+  the website do not read it yet.
 
 ### Tests
 - New match's Start checks (both teams, different names, two players a

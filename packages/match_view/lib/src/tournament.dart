@@ -55,8 +55,9 @@ Json tournamentCard(TournamentProgress progress) {
 }
 
 /// Everything a tournament's page shows: the card, the teams, every fixture
-/// with its match's card, the tables, the bracket, the prizes and the
-/// stats. Never who has paid.
+/// (a finished one with its match's card, one being played marked `live`),
+/// the tables, the bracket, the prizes and the stats. Never who has paid.
+/// It changes only when a match starts, ends or changes its result.
 Json tournamentView(TournamentProgress progress) {
   final t = progress.tournament;
   final best = progress.playerOfTheTournament;
@@ -82,8 +83,12 @@ Json tournamentView(TournamentProgress progress) {
           'matchId': item.fixture.matchId,
           // A Super Over that no longer decides anything.
           if (progress.unneededDeciders.contains(item.fixture.id)) 'unneeded': true,
-          // Null before it starts, or when its match is not published.
-          'match': item.match == null ? null : matchCard(item.match!),
+          // Being played: its score changes with every ball, so it is read
+          // from the match's own card, never kept here.
+          if (item.match != null && !item.isFinished) 'live': true,
+          // The finished match's card. Null until then, or when its match
+          // is not published.
+          'match': item.isFinished ? matchCard(item.match!) : null,
         },
     ],
     // A knockout cup has no table, and a league without knockouts no

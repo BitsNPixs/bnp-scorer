@@ -23,6 +23,29 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Tournament view, slice 2 of 4 (2026-12-03): the server stores it and
+  the API serves it. Not deployed.** `cloud/api/lib/cups.dart`
+  (`cupCopiesOf`, `CupProjector`, `CupStore`, `CupSnapshot`,
+  `cupCardsCollection`, `cupViewsCollection`, `liveMatchState`,
+  `cupSchema`), `FirestoreCupStore` (`store.dart`), `Projector(cups:)`,
+  `cupIdOf` and `POST /rebuild-cups` (`server.dart`),
+  `MatchReads.cupView` / `cupCards`, `GET /v1/tournaments` and
+  `/v1/tournaments/{id}` (`api.dart`, kept `cupSeconds`). A tournament
+  and its matches are read as they were at one moment and a copy is
+  replaced only by one read later (`sourceReadTime`). `tournamentView`
+  now marks a fixture being played `live` and embeds a match's card only
+  once finished, so a view changes when a match starts, ends or changes
+  result, never per ball (`matchStates` on the card tells). Rules:
+  `tournamentCards`, `tournamentViews` (read all, write none). Index:
+  `tournamentCards` by `stage`, `sourceReadTime`. `deploy.sh` adds the
+  trigger `bnp-api-projector-tournaments`; `rebuild.sh` rebuilds cups
+  after matches. 87 API, 37 match view, 803 app tests; the Firestore
+  store, the rules and a full run in the emulator (26 checks). **To go
+  live:** the owner runs `sh cloud/api/deploy.sh` then
+  `sh cloud/api/rebuild.sh`; rules and the index on the owner's word.
+  The live `tournaments` collection is empty until a phone with the
+  publishing fix (not in a build yet) saves a cup. Next: slice 3, the
+  app's watched cup reads the view.
 - **Tournament view, slice 1 of 4 (2026-12-03): its definition.**
   `packages/match_view/lib/src/tournament.dart`: `tournamentCard` (for
   lists), `tournamentView` (the card, teams, every fixture with its
@@ -856,6 +879,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | The server's stored copies of a match | `copiesOf`, `Projector`, `MatchStore`, `FirestoreMatchStore`, `projectorHandler`, `cardsCollection`, `viewsCollection` (`cloud/api/lib`); `FakeMatchStore`, `matchDoc` in its tests |
 | The website's match pages | `site/matches.js` (helpers `sides`, `tabsOf`, `groupMatches`, `ago`, `trustedLogo`, `refreshMs`, `stateOf`, `viewFromCopy`, `mayReplace`; live updates `watchMatch`; `BnpMatches.initList`, `initMatch`), `site/matches.css`, `site/vendor/firebase` (never edit by hand beyond its README); sample API answers for previews: `dart run tool/sample_views.dart <folder>` in `packages/match_view` |
 | Hat-trick awards on the server: find, keep in step with undos, never touch the review | `Awards`, `AwardStore`, `StoredAward`, `FirestoreAwardStore`, `awardIdOf`, `awardsFromSetting`, `awardsCollection`, `reviewFields`, `pendingStatus` (`cloud/api/lib/awards.dart`, `store.dart`); `FakeAwardStore`, `hatTrickDoc` in its tests |
+| A tournament's stored copies on the server: build, keep in step, read | `cupCopiesOf`, `CupProjector` (`project`, `matchChanged`), `CupStore`, `CupSnapshot`, `CupCopyState`, `FirestoreCupStore`, `cupCardsCollection`, `cupViewsCollection`, `liveMatchState`, `cupIdOf`, `MatchReads.cupView` / `cupCards` (`cloud/api/lib`); `FakeCupStore`, `cupOf`, `cupDoc`, `cupMatchDoc`, `cupMatchId` in its tests |
 | The public API over the copies | `apiHandler`, `MatchReads`, `FirestoreMatchReads`, `matchNow`, `MatchNow`, `stoppedAfter`, `saveTimeText`, `liveSeconds`, `finishedSeconds` (`cloud/api/lib`); `FakeReads` in its tests |
 | Snackbars / action results | `showMessage`, `reportResult` (`ui/feedback.dart`) |
 | Text field styling | `fieldDecoration` (`ui/inputs.dart`) |
@@ -970,7 +994,8 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `matchViews/{id}` are written only by the server (`cloud/api`); their
   field names are a storage and API format too, and so are
   `matchLines/{id}`'s (each player's line in a finished match, read by the
-  app for careers). So are `awards/{id}`'s:
+  app for careers), and `tournamentCards/{id}`'s and
+  `tournamentViews/{id}`'s (a tournament worked out by the server). So are `awards/{id}`'s:
   the server writes what happened, the admin page the review fields.
   `matchNotices/{id}` (`ownerUid`, `startedAt`) is written by the Functions
   alone. The app writes the whole match document on every save, so a

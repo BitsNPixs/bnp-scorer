@@ -1,4 +1,5 @@
 import 'awards.dart';
+import 'cups.dart';
 import 'projection.dart';
 import 'store.dart';
 
@@ -19,8 +20,14 @@ enum Outcome {
 
 /// Keeps each match's stored copies in step with the match.
 class Projector {
-  Projector(this._store, {Awards? awards, DateTime Function()? now, void Function(Map<String, Object?>)? log})
-      : _awards = awards,
+  Projector(
+    this._store, {
+    Awards? awards,
+    CupProjector? cups,
+    DateTime Function()? now,
+    void Function(Map<String, Object?>)? log,
+  })  : _awards = awards,
+        _cups = cups,
         _now = now ?? DateTime.now,
         _log = log ?? ((_) {});
 
@@ -28,6 +35,10 @@ class Projector {
 
   /// Keeps the hat-trick awards in step; none when not given.
   final Awards? _awards;
+
+  /// Keeps the tournaments a match is played in in step; none when not
+  /// given.
+  final CupProjector? _cups;
   final DateTime Function() _now;
   final void Function(Map<String, Object?>) _log;
 
@@ -46,6 +57,7 @@ class Projector {
       if (match == null) {
         await _store.deleteCopies(id);
         await _awards?.matchRemoved(id);
+        await _cups?.matchChanged(id, state: null);
         _log({'message': 'removed', 'matchId': id});
         return Outcome.removed;
       }
@@ -82,12 +94,16 @@ class Projector {
     final from = seen?.sourceUpdateTime;
     if (from != null && DateTime.parse(from).isAfter(DateTime.parse(match.updateTime))) {
       _log({'message': 'already newer', 'matchId': match.id});
+      // The run for that newer save tells the tournaments.
       return Outcome.alreadyNewer;
     }
     await _store.writeCopies(match.id, card: copies.card, view: copies.view, lines: copies.lines, seen: seen);
     // After the copies, so a failure here (sent again by Eventarc) only
     // stores the same copies once more.
     await _awards?.sync(match.id, match.data, copies.state, sourceUpdateTime: match.updateTime);
+    // After the copies too: sent again, it finds the tournaments already
+    // in step or brings them there.
+    await _cups?.matchChanged(match.id, state: copies.state.isCompleted ? match.updateTime : liveMatchState);
     _log({
       'message': 'stored',
       'matchId': match.id,

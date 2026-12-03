@@ -2,6 +2,7 @@ import 'package:cricket_engine/cricket_engine.dart' show Json;
 import 'package:googleapis/firestore/v1.dart';
 
 import 'awards.dart';
+import 'cups.dart';
 import 'firestore_values.dart';
 
 /// A published match as the scorer's app saved it.
@@ -160,6 +161,139 @@ class FirestoreMatchStore implements MatchStore {
 
 /// Awards in Firestore (`awards/{id}`), written with the server's account;
 /// the rules let no app read or write them.
+class FirestoreCupStore implements CupStore {
+  FirestoreCupStore(FirestoreApi api, String project)
+      : _docs = api.projects.databases.documents,
+        _database = 'projects/$project/databases/(default)';
+
+  final ProjectsDatabasesDocumentsResource _docs;
+  final String _database;
+
+  String get _root => '$_database/documents';
+
+  /// How many matches one `batchGet` asks for. A cup of 64 has 63 and its
+  /// Super Overs; a longer list is read in parts, all at the same moment.
+  static const _batch = 100;
+
+  /// The tournament first, then its matches at the very moment the
+  /// tournament was read (`readTime`), so a view is never made from a
+  /// tournament and matches that never existed together.
+  @override
+  Future<CupSnapshot?> readCup(String id) async {
+    final first = await _docs.batchGet(BatchGetDocumentsRequest(documents: ['$_root/tournaments/$id']), _database);
+    final cup = first.map((row) => row.found).nonNulls.firstOrNull;
+    if (cup == null) return null;
+    final readTime = first.map((row) => row.readTime).nonNulls.first;
+    final data = plainFields(cup.fields);
+    final ids = [
+      for (final fixture in data['fixtures'] as List<Object?>? ?? const [])
+        if (fixture is Map && fixture['matchId'] is String) fixture['matchId'] as String,
+    ];
+    final matches = <String, SourceMatch>{};
+    for (var from = 0; from < ids.length; from += _batch) {
+      final part = ids.sublist(from, from + _batch > ids.length ? ids.length : from + _batch);
+      final rows = await _docs.batchGet(
+        BatchGetDocumentsRequest(documents: [for (final m in part) '$_root/matches/$m'], readTime: readTime),
+        _database,
+      );
+      for (final doc in rows.map((row) => row.found).nonNulls) {
+        final matchId = doc.name!.split('/').last;
+        matches[matchId] = SourceMatch(id: matchId, data: plainFields(doc.fields), updateTime: doc.updateTime!);
+      }
+    }
+    return CupSnapshot(cup: data, matches: matches, readTime: readTime);
+  }
+
+  @override
+  Future<bool> cupExists(String id) async =>
+      await _get('tournaments/$id', const ['id']) != null;
+
+  @override
+  Future<CupCopyState?> readCopy(String id) async {
+    final doc = await _get('$cupViewsCollection/$id', const ['sourceReadTime']);
+    if (doc == null) return null;
+    return CupCopyState(
+      sourceReadTime: plainFields(doc.fields)['sourceReadTime'] as String?,
+      updateTime: doc.updateTime!,
+    );
+  }
+
+  @override
+  Future<({bool stored, String? state})> matchStateIn(String cupId, String matchId) async {
+    final doc = await _get('$cupCardsCollection/$cupId', const ['matchStates']);
+    if (doc == null) return (stored: false, state: null);
+    final states = plainFields(doc.fields)['matchStates'];
+    return (stored: true, state: states is Map ? states[matchId] as String? : null);
+  }
+
+  Future<Document?> _get(String path, List<String> fields) async {
+    try {
+      return await _docs.get('$_root/$path', mask_fieldPaths: fields);
+    } on DetailedApiRequestError catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> writeCopies(String id, {required Json card, required Json view, required CupCopyState? seen}) async {
+    final request = CommitRequest(writes: [
+      Write(update: Document(name: '$_root/$cupCardsCollection/$id', fields: typedFields(card))),
+      Write(
+        update: Document(name: '$_root/$cupViewsCollection/$id', fields: typedFields(view)),
+        currentDocument: seen == null ? Precondition(exists: false) : Precondition(updateTime: seen.updateTime),
+      ),
+    ]);
+    try {
+      await _docs.commit(request, _database);
+    } on DetailedApiRequestError catch (e) {
+      final error = e.jsonResponse?['error'];
+      if (error is Map && FirestoreMatchStore._conflicts.contains(error['status'])) throw const CopyChanged();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> deleteCopies(String id) => _docs.commit(
+        CommitRequest(writes: [
+          Write(delete: '$_root/$cupCardsCollection/$id'),
+          Write(delete: '$_root/$cupViewsCollection/$id'),
+        ]),
+        _database,
+      );
+
+  @override
+  Future<List<String>> cupsOfMatch(String matchId) async {
+    final query = StructuredQuery(
+      from: [CollectionSelector(collectionId: 'tournaments')],
+      where: Filter(
+        fieldFilter: FieldFilter(
+          field: FieldReference(fieldPath: 'matchIds'),
+          op: 'ARRAY_CONTAINS',
+          value: Value(stringValue: matchId),
+        ),
+      ),
+      // Only which tournaments, not what is in them.
+      select: Projection(fields: [FieldReference(fieldPath: '__name__')]),
+    );
+    final rows = await _docs.runQuery(RunQueryRequest(structuredQuery: query), _root);
+    return [
+      for (final row in rows)
+        if (row.document case final doc?) doc.name!.split('/').last,
+    ];
+  }
+
+  @override
+  Future<({List<String> ids, String? nextPageToken})> listCups({String? pageToken, int pageSize = 50}) async {
+    final page = await _docs.list(_root, 'tournaments',
+        pageSize: pageSize, pageToken: pageToken, mask_fieldPaths: const ['id']);
+    return (
+      ids: [for (final doc in page.documents ?? const <Document>[]) doc.name!.split('/').last],
+      nextPageToken: page.nextPageToken,
+    );
+  }
+}
+
 class FirestoreAwardStore implements AwardStore {
   FirestoreAwardStore(FirestoreApi api, String project)
       : _docs = api.projects.databases.documents,

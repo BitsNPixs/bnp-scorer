@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:bnp_api/awards.dart';
+import 'package:bnp_api/cups.dart';
 import 'package:bnp_api/store.dart';
 import 'package:cricket_engine/cricket_engine.dart';
 
@@ -205,4 +208,188 @@ class FakeAwardStore implements AwardStore {
 
   @override
   Future<bool> playerClaimed(String playerId) async => claimed.contains(playerId);
+}
+
+Team _cupTeam(String id, String name) => Team(
+      id: id,
+      name: name,
+      players: [for (var i = 1; i <= 3; i++) Player(id: '$id$i', name: '$name $i')],
+    );
+
+/// Lions, Tigers and Kings play a one-over league, then a final.
+Tournament cupOf({String id = 'cup'}) {
+  final teams = [_cupTeam('a', 'Lions'), _cupTeam('b', 'Tigers'), _cupTeam('c', 'Kings')];
+  return Tournament(
+    id: id,
+    name: 'Night Cup',
+    oversPerInnings: 1,
+    hasFinal: true,
+    teams: teams,
+    fixtures: roundRobinFixtures(teams),
+    createdAt: DateTime.utc(2026, 12, 1),
+    prizes: const [Prize(title: 'Winner', reward: '₹10,000')],
+  );
+}
+
+/// A `tournaments/{id}` document as the app publishes [cup].
+Json cupDoc(Tournament cup, {Object? schema = 1}) => {
+      ...cup.toPublicJson(),
+      'groups': groupsForStore(cup.groups),
+      'matchIds': [for (final f in cup.fixtures) ?f.matchId],
+      'ownerUid': 'u1',
+      'ownerName': 'Asha',
+      'schema': schema,
+    };
+
+/// The id of the match played for [fixture].
+String cupMatchId(Fixture fixture) => 'match-${fixture.id}';
+
+/// A `matches/{id}` document for [fixture] of [cup]: the home side scores
+/// [first] off every ball of its over, then the away side [second] until
+/// the match ends. With [balls], it stops after that many, still in play.
+Json cupMatchDoc(Tournament cup, Fixture fixture, {int first = 4, int second = 1, int? balls}) {
+  final setup = MatchSetup(
+    id: cupMatchId(fixture),
+    teamA: cup.teamById(fixture.teamAId),
+    teamB: cup.teamById(fixture.teamBId),
+    rules: MatchRules(oversPerInnings: 1),
+    tossWinnerId: fixture.teamAId,
+    tossDecision: TossDecision.bat,
+  );
+  final events = <MatchEvent>[];
+  var state = ScoringEngine.replay(setup, events);
+  var bowled = 0;
+  while (!state.isCompleted && (balls == null || bowled < balls)) {
+    final innings = state.current;
+    final MatchEvent next;
+    switch (state.phase) {
+      case MatchPhase.awaitingOpeners || MatchPhase.inningsBreak:
+        final side = state.phase == MatchPhase.inningsBreak
+            ? setup.opponentOf(innings.battingTeamId)
+            : setup.teamById(innings.battingTeamId);
+        next = OpenersSelected(
+            id: 'e${events.length}', at: _at, strikerId: side.players[0].id, nonStrikerId: side.players[1].id);
+      case MatchPhase.awaitingBowler:
+        next = BowlerChanged(id: 'e${events.length}', at: _at, bowlerId: innings.eligibleBowlerIds.last);
+      default:
+        final runs = state.innings.length == 1 ? first : second;
+        next = BallBowled(id: 'e${events.length}', at: _at, runsOffBat: runs, boundary: runs >= 4);
+        bowled++;
+    }
+    state = ScoringEngine.apply(setup, events, next);
+    events.add(next);
+  }
+  return {
+    'setup': setup.toJson(),
+    'events': [for (final e in events) e.toJson()],
+    'createdAt': '2026-12-01T10:00:00.000Z',
+    'updatedAt': '2026-12-01T10:05:00.000Z',
+    'ownerUid': 'u1',
+    'ownerName': 'Asha',
+    'schema': 1,
+  };
+}
+
+/// Tournaments in memory, over the matches of [matches]. Time moves on a
+/// second with every read and write, as Firestore's read and update times
+/// do.
+class FakeCupStore implements CupStore {
+  FakeCupStore(this.matches);
+
+  final FakeMatchStore matches;
+  final cups = <String, Json>{};
+  final cards = <String, Json>{};
+  final views = <String, Json>{};
+  final _copyTimes = <String, String>{};
+  var _tick = 0;
+  var writes = 0;
+
+  /// The next [readCup] waits for this after taking its snapshot, as a slow
+  /// run would.
+  Completer<void>? hold;
+
+  /// Rival writes to slip in just before the next [writeCopies].
+  final rivals = <void Function()>[];
+
+  String _time() => DateTime.utc(2026, 12, 3).add(Duration(seconds: _tick++)).toIso8601String();
+
+  /// Saves a match the way the store under [matches] expects, at the next
+  /// moment.
+  void saveMatch(String id, Json data) => matches.save(id, data, _time());
+
+  /// Stores a copy as another instance of the server would, read now.
+  void rivalCopy(String id) {
+    final at = _time();
+    views[id] = {'sourceReadTime': at, 'rival': true};
+    cards[id] = {'sourceReadTime': at, 'rival': true};
+    _copyTimes[id] = 'copy-${_tick++}';
+  }
+
+  @override
+  Future<CupSnapshot?> readCup(String id) async {
+    final cup = cups[id];
+    if (cup == null) return null;
+    final ids = {
+      for (final fixture in cup['fixtures']! as List<Object?>) (fixture! as Json)['matchId'],
+    };
+    final snapshot = CupSnapshot(
+      cup: cup,
+      matches: {
+        for (final match in matches.matches.values)
+          if (ids.contains(match.id)) match.id: match,
+      },
+      readTime: _time(),
+    );
+    final wait = hold;
+    hold = null;
+    if (wait != null) await wait.future;
+    return snapshot;
+  }
+
+  @override
+  Future<bool> cupExists(String id) async => cups.containsKey(id);
+
+  @override
+  Future<CupCopyState?> readCopy(String id) async {
+    final view = views[id];
+    if (view == null) return null;
+    return CupCopyState(sourceReadTime: view['sourceReadTime'] as String?, updateTime: _copyTimes[id]!);
+  }
+
+  @override
+  Future<({bool stored, String? state})> matchStateIn(String cupId, String matchId) async {
+    final states = cards[cupId]?['matchStates'];
+    return (stored: cards.containsKey(cupId), state: states is Map ? states[matchId] as String? : null);
+  }
+
+  @override
+  Future<void> writeCopies(String id, {required Json card, required Json view, required CupCopyState? seen}) async {
+    if (rivals.isNotEmpty) rivals.removeAt(0)();
+    if (seen?.updateTime != _copyTimes[id]) throw const CopyChanged();
+    cards[id] = card;
+    views[id] = view;
+    _copyTimes[id] = 'copy-${_tick++}';
+    writes++;
+  }
+
+  @override
+  Future<void> deleteCopies(String id) async {
+    cards.remove(id);
+    views.remove(id);
+    _copyTimes.remove(id);
+  }
+
+  @override
+  Future<List<String>> cupsOfMatch(String matchId) async => [
+        for (final MapEntry(:key, :value) in cups.entries)
+          if ((value['matchIds']! as List<Object?>).contains(matchId)) key,
+      ];
+
+  @override
+  Future<({List<String> ids, String? nextPageToken})> listCups({String? pageToken, int pageSize = 50}) async {
+    final all = cups.keys.toList();
+    final from = pageToken == null ? 0 : int.parse(pageToken);
+    final to = from + pageSize > all.length ? all.length : from + pageSize;
+    return (ids: all.sublist(from, to), nextPageToken: to < all.length ? '$to' : null);
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:cricket_engine/cricket_engine.dart' show Json;
 import 'package:googleapis/firestore/v1.dart';
 
+import 'cups.dart';
 import 'firestore_values.dart';
 import 'store.dart';
 
@@ -21,6 +22,14 @@ abstract interface class MatchReads {
     DateTime? savedBefore,
     String? before,
   });
+
+  /// A tournament's full view, or null when there is none.
+  Future<Json?> cupView(String id);
+
+  /// Tournament cards, the most recently changed first. [stage] narrows
+  /// them to that stage name; [before] continues after the card with that
+  /// `sourceReadTime`.
+  Future<List<Json>> cupCards({required int limit, String? stage, String? before});
 
   /// The Hall of fame (`hallOfFame`, kept by the awardWritten Function):
   /// approved hat-tricks, the newest approval first.
@@ -93,6 +102,41 @@ class FirestoreMatchReads implements MatchReads {
         _ => Filter(compositeFilter: CompositeFilter(op: 'AND', filters: filters)),
       },
       orderBy: [Order(field: FieldReference(fieldPath: 'sourceUpdateTime'), direction: 'DESCENDING')],
+      startAt: before == null ? null : Cursor(values: [Value(stringValue: before)], before: false),
+      limit: limit,
+    );
+    final rows = await _docs.runQuery(RunQueryRequest(structuredQuery: query), _root);
+    return [
+      for (final row in rows)
+        if (row.document case final doc?) plainFields(doc.fields),
+    ];
+  }
+
+  @override
+  Future<Json?> cupView(String id) async {
+    try {
+      return plainFields((await _docs.get('$_root/$cupViewsCollection/$id')).fields);
+    } on DetailedApiRequestError catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// With [stage] it needs the index in `firestore.indexes.json`.
+  @override
+  Future<List<Json>> cupCards({required int limit, String? stage, String? before}) async {
+    final query = StructuredQuery(
+      from: [CollectionSelector(collectionId: cupCardsCollection)],
+      where: stage == null
+          ? null
+          : Filter(
+              fieldFilter: FieldFilter(
+                field: FieldReference(fieldPath: 'stage'),
+                op: 'EQUAL',
+                value: Value(stringValue: stage),
+              ),
+            ),
+      orderBy: [Order(field: FieldReference(fieldPath: 'sourceReadTime'), direction: 'DESCENDING')],
       startAt: before == null ? null : Cursor(values: [Value(stringValue: before)], before: false),
       limit: limit,
     );

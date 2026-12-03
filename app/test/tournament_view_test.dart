@@ -65,7 +65,7 @@ void main() {
       expect(fixtures.length, progress.fixtures.length);
       for (final (i, item) in progress.fixtures.indexed) {
         final match = fixtures[i]['match'] as Json?;
-        expect(match?['status'], item.match == null ? null : matchStatus(item.match!), reason: item.fixture.label);
+        expect(match?['status'], item.isFinished ? matchStatus(item.match!) : null, reason: item.fixture.label);
       }
       expect((view['champion'] as Json?)?['id'], progress.championId, reason: cup.name);
       expect((view['bracket']! as List<Object?>).length, cup.bracket.length, reason: cup.name);

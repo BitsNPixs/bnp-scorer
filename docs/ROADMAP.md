@@ -574,7 +574,8 @@ API route, the app's screen reading it, the web page):
    the view's definition (**done 2026-12-03:** `tournamentCard`,
    `tournamentView` in `packages/match_view`; every demo cup's view,
    through JSON, gives back the phone's numbers), the server storing it
-   with the API routes (**built 2026-12-03, not deployed:**
+   with the API routes (**built and deployed 2026-12-03,** not yet seen
+   with a real cup, as none is published:
    `cloud/api/lib/cups.dart`, `tournamentCards`, `tournamentViews`,
    `/v1/tournaments`; a view changes only when a match starts, ends or
    changes result, so a fixture being played is marked `live` and its

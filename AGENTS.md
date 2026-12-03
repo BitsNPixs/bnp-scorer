@@ -40,11 +40,17 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
   `tournamentCards` by `stage`, `sourceReadTime`. `deploy.sh` adds the
   trigger `bnp-api-projector-tournaments`; `rebuild.sh` rebuilds cups
   after matches. 87 API, 37 match view, 803 app tests; the Firestore
-  store, the rules and a full run in the emulator (26 checks). **To go
-  live:** the owner runs `sh cloud/api/deploy.sh` then
-  `sh cloud/api/rebuild.sh`; rules and the index on the owner's word.
-  The live `tournaments` collection is empty until a phone with the
-  publishing fix (not in a build yet) saves a cup. Next: slice 3, the
+  store, the rules and a full run in the emulator (26 checks).
+  **Deployed 2026-12-03:** the owner ran `sh cloud/api/deploy.sh` and
+  `sh cloud/api/rebuild.sh`, then on the owner's word the rules (the
+  live rules matched the repo's before they were replaced). Checked
+  live: the trigger `bnp-api-projector-tournaments` exists, the index is
+  READY, anyone reads the two collections and nobody writes them (404
+  and 403), `/v1/tournaments` answers with and without `stage`. **Not
+  seen live with a real cup:** the live `tournaments` collection is
+  empty until a phone with the publishing fix (not in a build yet)
+  saves one, so the trigger and Firestore's `readTime` are proven only
+  in the emulator. Next: slice 3, the
   app's watched cup reads the view.
 - **Tournament view, slice 1 of 4 (2026-12-03): its definition.**
   `packages/match_view/lib/src/tournament.dart`: `tournamentCard` (for

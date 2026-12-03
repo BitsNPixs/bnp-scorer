@@ -23,6 +23,12 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **0.9.0-beta.14 (build 15) built 2026-12-03** on the Mac, upload-signed
+  (same key as beta.13; versionCode 15 read back from the APK), with the
+  team, ground, scorer and umpire pages read from the server's copies
+  (below, deployed); notes in `docs/releases/0.9.0-beta.14.md`.
+  **Released 2026-12-03** as GitHub Release `v0.9.0-beta.14` (Latest).
+  **Not on a phone yet.**
 - **0.9.0-beta.13 (build 14) built 2026-12-02** on the Mac, upload-signed
   (same key as beta.12; versionCode 14 read back from the APK), with match
   reports, the notice for a match set for later, the Everyone list from

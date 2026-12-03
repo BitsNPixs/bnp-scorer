@@ -12,8 +12,6 @@ import '../widgets/stat_widgets.dart';
 import '../widgets/surface_panel.dart';
 import 'ground_page_screen.dart';
 import 'people_screen.dart';
-import 'scoring_screen.dart';
-import 'watch_match_screen.dart';
 
 /// How many of someone's matches their page lists, newest first.
 const shownPersonMatches = 20;
@@ -106,7 +104,7 @@ class PersonPageScreen extends ConsumerWidget {
     final matches = ref.watch(personMatchesProvider(key));
     final hidden = shown.hiddenMatchIds.toSet();
     final all = matches.value?.matches ?? const [];
-    final found = [for (final m in all) if (!hidden.contains(m.record.id)) m];
+    final found = [for (final m in all) if (!hidden.contains(m.id)) m];
     final now = ref.watch(clockProvider)();
     final scheme = Theme.of(context).colorScheme;
 
@@ -116,9 +114,11 @@ class PersonPageScreen extends ConsumerWidget {
     final done = readAll ? found.length : shownCount(counted, shown);
     final overs = [
       for (final m in found)
-        for (final innings in m.state.innings) innings.legalBalls / innings.ballsPerOver,
+        if (m.card case final card?)
+          for (final innings in card.innings) card.ballsIn(innings) / card.ballsPerOver,
     ].fold<double>(0, (a, b) => a + b).floor();
-    final last = found.isEmpty ? null : found.map((m) => m.record.updatedAt).reduce((a, b) => a.isAfter(b) ? a : b);
+    final saved = [for (final m in found) m.card?.lastSaved ?? m.summary!.record.updatedAt];
+    final last = saved.isEmpty ? null : saved.reduce((a, b) => a.isAfter(b) ? a : b);
     final canHide = mine && role == PavilionRole.umpire;
 
     return Scaffold(
@@ -226,24 +226,16 @@ class PersonPageScreen extends ConsumerWidget {
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   )
                 else
-                  for (final m in found.reversed.take(shownPersonMatches)) ...[
-                    MatchCard(
-                      summary: (record: m.record, state: m.state),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              m.onPhone ? ScoringScreen(matchId: m.record.id) : WatchMatchScreen(matchId: m.record.id),
-                        ),
-                      ),
-                    ),
+                  for (final m in found.take(shownPersonMatches)) ...[
+                    FoundMatchCard(match: m),
                     if (canHide)
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
-                          key: ValueKey('hide:${m.record.id}'),
+                          key: ValueKey('hide:${m.id}'),
                           onPressed: shown.hiddenMatchIds.length >= maxHiddenMatches
                               ? null
-                              : () => _setHidden(context, ref, shown, [...shown.hiddenMatchIds, m.record.id]),
+                              : () => _setHidden(context, ref, shown, [...shown.hiddenMatchIds, m.id]),
                           icon: const Icon(Icons.visibility_off_outlined, size: 18),
                           label: const Text("I didn't umpire this"),
                         ),

@@ -106,7 +106,9 @@ reads the match as it is now (the event only names it), replays it and
 writes `matchCards/{id}` and `matchViews/{id}` in one commit. Each copy
 carries `seq` (events it was made from), `ownerUid`, `ownerName`,
 `createdAt`, `updatedAt`, `sourceUpdateTime` (Firestore's save time of the
-match) and `projectedAt`; the card also has `playerIds`.
+match) and `projectedAt`; the card also has what finds a match, as on the
+match itself: `playerIds`, `teamIds`, and `groundId` and `umpireIds` when
+set.
 
 A match that counts for stats (finished, with a result, not a Super Over)
 gets a third copy in the same commit, `matchLines/{id}`: `matchLines` in
@@ -116,8 +118,12 @@ result and one entry per player picked: `id`, `name`, `teamId`, `role`,
 `bat` (`runs`, `balls`, `fours`, `sixes`, `out`), `bowl` (`balls`, `runs`,
 `wickets`, `maidens`, `dots`, `wides`, `noBalls`), `catches`, `stumpings`,
 `runOuts`, `mvp`, `potm` and `hatTricks` (`kind`, `innings`, `over`); what
-a player did not do is left out. It carries the same save fields and
-`playerIds`. The same commit deletes it when the match no longer counts
+a player did not do is left out. Then one entry per innings, `innings`
+(`battingTeamId`, `bowlingTeamId`, `runs`, `wickets`, `balls`, and
+`rateBalls`: the balls net run rate divides by, the full quota for a side
+bowled out); lines stored before 2026-12-03 have none until the next
+`rebuild.sh`. It carries the same save fields, `playerIds` and `teamIds`.
+The same commit deletes it when the match no longer counts
 (an undo of the winning ball). These names are a storage format: add,
 never rename; `v` is `matchLinesVersion`.
 
@@ -125,8 +131,17 @@ The app builds a player's career from these (`CloudMatches.linesOf`, by
 `playerIds` and `createdAt`, newest first, 100 a page;
 `playerLinesProvider`, `PlayerLinesNotifier.loadOlder`), with the matches
 on its own phone turned into the same lines there. `computeStats` adds up
-those lines too (`PlayerCareerBuilder`), so a career from stored lines and
-one from replayed matches are the same sum.
+those lines too (`statsOfLines`, `PlayerCareerBuilder`), so a career from
+stored lines and one from replayed matches are the same sum. A team's
+stats are added up the same way from its lines (`CloudMatches.teamLinesOf`
+by `teamIds` and `createdAt`, the latest 100; `teamLinesProvider`).
+
+A team's, ground's, scorer's and umpire's lists of matches, and the count
+on a scorer's or umpire's card, read the cards (`CloudMatches.cardsWhere`
+and `countWhere` with `MatchesOf`: `teamIds`, `groundId`, `ownerUid`,
+`umpireIds`, most recently saved first, the latest 100); a match's balls
+are downloaded only when it is opened. Each of these queries has its
+index in `firestore.indexes.json`.
 
 Events can arrive twice or out of order, and two instances can work on one
 match at once. So a copy is replaced only by one from a save that is not
@@ -577,7 +592,8 @@ from `state.phase` / `state.current` → record saved → home list invalidated.
   balls are downloaded only when it is opened. A player's profile likewise
   reads each finished match's stored lines (`matchLines`), the latest 100
   first with Load older matches for the rest, and its lists of matches
-  read the cards.
+  read the cards; so do the pages of a team (its stats from the lines), a
+  ground, a scorer and an umpire.
 - **New match:**
   - teams and players (type names, "Fill to 11", or pick a saved team, with extra
     squad members sitting out);

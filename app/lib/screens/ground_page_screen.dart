@@ -13,8 +13,6 @@ import '../widgets/scoring_sheets.dart';
 import '../widgets/surface_panel.dart';
 import 'ground_edit_screen.dart';
 import 'grounds_screen.dart';
-import 'scoring_screen.dart';
-import 'watch_match_screen.dart';
 
 /// Opens a ground's page.
 Future<void> openGround(BuildContext context, Ground ground) => Navigator.of(context).push(
@@ -204,16 +202,8 @@ class GroundPageScreen extends ConsumerWidget {
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   )
                 else
-                  for (final m in played.reversed) ...[
-                    MatchCard(
-                      summary: (record: m.record, state: m.state),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              m.onPhone ? ScoringScreen(matchId: m.record.id) : WatchMatchScreen(matchId: m.record.id),
-                        ),
-                      ),
-                    ),
+                  for (final m in played) ...[
+                    FoundMatchCard(match: m),
                     const SizedBox(height: 10),
                   ],
                 if (!mine) ...[

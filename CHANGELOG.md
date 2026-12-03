@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **A team's, ground's, scorer's and umpire's pages load from the
+  server's copies:** they downloaded every ball of every match they
+  listed (up to 100) and replayed them on the phone. A team's stats now
+  add up the small per-match record the server keeps for careers
+  (`matchLines`, now with each innings' score and the team ids), and the
+  lists, the matches a ground has had and the counts on scorers' and
+  umpires' cards read the server's match cards (now with the team,
+  ground and umpire ids). A match is downloaded only when it is opened.
+  The numbers are unchanged: the engine adds team records up from those
+  records (`statsOfLines`, which `computeStats` now uses too), and tests
+  compare both ways for every team of the demo. Each list shows the latest
+  100 matches, newest first. Needs the API server redeployed, then
+  `rebuild.sh`, then five new Firestore indexes, before an app build
+  (docs/ROADMAP.md). Website stage 5, done.
+
 ## 0.9.0-beta.13 (build 14), 2026-12-02
 
 ### Added

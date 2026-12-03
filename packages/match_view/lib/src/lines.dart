@@ -27,6 +27,19 @@ Json matchLinesJson(MatchLines lines) => {
       'ballsPerOver': lines.ballsPerOver,
       'result': {'kind': lines.resultKind.name, 'winnerTeamId': lines.winnerTeamId},
       'players': [for (final player in lines.players) _playerJson(player)],
+      // Each innings' score, for a team's record: `rateBalls` are the balls
+      // its net run rate divides by.
+      'innings': [
+        for (final i in lines.innings)
+          {
+            'battingTeamId': i.battingTeamId,
+            'bowlingTeamId': i.bowlingTeamId,
+            'runs': i.runs,
+            'wickets': i.wickets,
+            'balls': i.legalBalls,
+            'rateBalls': i.rateBalls,
+          },
+      ],
     };
 
 Json _playerJson(PlayerLine line) {
@@ -82,6 +95,18 @@ MatchLines parseMatchLines(Json data) {
     resultKind: ResultKind.values.byName(result['kind']! as String),
     winnerTeamId: result['winnerTeamId'] as String?,
     players: [for (final player in (data['players']! as List<Object?>).cast<Json>()) _playerOf(player)],
+    // Missing in lines stored before innings were kept.
+    innings: [
+      for (final i in (data['innings'] as List<Object?>? ?? const []).cast<Json>())
+        InningsLine(
+          battingTeamId: i['battingTeamId']! as String,
+          bowlingTeamId: i['bowlingTeamId']! as String,
+          runs: i['runs']! as int,
+          wickets: i['wickets'] as int? ?? 0,
+          legalBalls: i['balls']! as int,
+          rateBalls: i['rateBalls'] as int? ?? i['balls']! as int,
+        ),
+    ],
   );
 }
 

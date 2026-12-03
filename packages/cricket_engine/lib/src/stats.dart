@@ -232,13 +232,6 @@ MatchFormat formatOfOvers(int oversPerInnings) => switch (oversPerInnings) {
       _ => MatchFormat.long,
     };
 
-MatchOutcome _outcomeFor(String teamId, MatchResult result) => switch (result) {
-      MatchResult(kind: ResultKind.noResult) => MatchOutcome.noResult,
-      MatchResult(winnerTeamId: null) => MatchOutcome.tied,
-      MatchResult(:final winnerTeamId) when winnerTeamId == teamId => MatchOutcome.won,
-      _ => MatchOutcome.lost,
-    };
-
 class TeamStats {
   const TeamStats({
     required this.teamId,
@@ -358,35 +351,35 @@ class StatsBook {
 /// out, so a live match joins the numbers once it has a result, and so are
 /// Super Overs, which decide a tie but are not part of the record. [entrants] are
 /// listed even if they have not played yet.
-StatsBook computeStats(Iterable<MatchState> matches, {Iterable<Team> entrants = const []}) {
+StatsBook computeStats(Iterable<MatchState> matches, {Iterable<Team> entrants = const []}) =>
+    statsOfLines(matches.map(matchLinesOf).nonNulls, entrants: entrants);
+
+/// The book from matches' [lines] ([matchLinesOf]), oldest first: what
+/// [computeStats] gives for the same matches, without their balls, as the
+/// server stores them.
+StatsBook statsOfLines(Iterable<MatchLines> lines, {Iterable<Team> entrants = const []}) {
   final players = <String, PlayerCareerBuilder>{};
   final teams = <String, _TeamBuilder>{
     for (final team in entrants) team.id: _TeamBuilder()..name = team.name,
   };
   var counted = 0;
 
-  for (final match in matches) {
-    final lines = matchLinesOf(match);
-    if (lines == null) continue;
-    final result = match.result!;
+  for (final match in lines) {
     counted++;
-    final setup = match.setup;
-
-    for (final team in [setup.teamA, setup.teamB]) {
+    for (final team in match.teams) {
       final record = teams.putIfAbsent(team.id, _TeamBuilder.new)..name = team.name;
-      record.form.add(_outcomeFor(team.id, result));
+      record.form.add(match.outcomeFor(team.id));
     }
-    for (final line in lines.players) {
-      players.putIfAbsent(line.playerId, PlayerCareerBuilder.new).add(line, lines.teamById(line.teamId).name);
+    for (final line in match.players) {
+      players.putIfAbsent(line.playerId, PlayerCareerBuilder.new).add(line, match.teamById(line.teamId).name);
     }
-
+    // Abandoned matches stay out of run rates: the sides did not face the
+    // same overs.
+    if (match.resultKind == ResultKind.noResult) continue;
     for (final innings in match.innings) {
-      final batting = setup.teamById(innings.battingTeamId);
-      if (result.kind != ResultKind.noResult) {
-        final overs = _oversForRunRate(innings, batting, setup.rules);
-        teams[innings.battingTeamId]!.addInningsBatted(innings.runs, overs);
-        teams[innings.bowlingTeamId]!.addInningsBowled(innings.runs, overs);
-      }
+      final overs = innings.rateBalls / match.ballsPerOver;
+      teams[innings.battingTeamId]?.addInningsBatted(innings.runs, overs);
+      teams[innings.bowlingTeamId]?.addInningsBowled(innings.runs, overs);
     }
   }
 
@@ -402,12 +395,6 @@ StatsBook computeStats(Iterable<MatchState> matches, {Iterable<Team> entrants = 
     players: [for (final player in players.entries) player.value.build(player.key)],
     teams: List.unmodifiable(book),
   );
-}
-
-double _oversForRunRate(InningsState innings, Team batting, MatchRules rules) {
-  final allOut = innings.wickets >= rules.maxWicketsFor(batting.players.length);
-  final balls = allOut ? innings.maxBalls : innings.legalBalls;
-  return balls / innings.ballsPerOver;
 }
 
 class _TeamBuilder {

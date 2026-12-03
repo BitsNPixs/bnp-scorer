@@ -1,5 +1,6 @@
 import 'package:bnp_scorer/data/accounts.dart';
 import 'package:bnp_scorer/data/app_settings.dart';
+import 'package:bnp_scorer/data/cloud_matches.dart';
 import 'package:bnp_scorer/data/match_record.dart';
 import 'package:bnp_scorer/data/pavilion_people.dart';
 import 'package:bnp_scorer/screens/new_match_screen.dart';
@@ -366,6 +367,42 @@ void main() {
       expect(grounds.reports.single.kind, 'scorer');
       expect(grounds.reports.single.targetId, 'ravi');
       expect(grounds.reports.single.reason, 'Not a real scorer');
+    });
+
+    testWidgets("overs scored add up every innings of the server's cards", (tester) async {
+      final ravi = _listing(_ravi, 'Kochi');
+      await people.save(ravi);
+      final at = _now.subtract(const Duration(days: 1));
+      List<MatchEvent> over(String bowler, String id) => [
+            BowlerChanged(id: '$id-b', at: at, bowlerId: bowler),
+            for (var i = 0; i < 6; i++) BallBowled(id: '$id-$i', at: at, runsOffBat: 0),
+          ];
+      // Two full overs, then one ball of the chase: 2.1 overs.
+      final first = [
+        OpenersSelected(id: 'o1', at: at, strikerId: 'a1', nonStrikerId: 'a2'),
+        ...over('b1', 'x'),
+        ...over('b2', 'y'),
+        OpenersSelected(id: 'o2', at: at, strikerId: 'b1', nonStrikerId: 'b2'),
+        BowlerChanged(id: 'c', at: at, bowlerId: 'a1'),
+        BallBowled(id: 'z', at: at, runsOffBat: 1),
+      ];
+      // Two full overs: 2 overs.
+      final second = [
+        OpenersSelected(id: 'o1', at: at, strikerId: 'a1', nonStrikerId: 'a2'),
+        ...over('b1', 'x'),
+        ...over('b2', 'y'),
+      ];
+      for (final (id, events) in [('m1', first), ('m2', second)]) {
+        final base = _match(id, at: at);
+        await cloudMatches.publish(
+          MatchRecord(setup: base.setup, events: events, createdAt: base.createdAt, updatedAt: at),
+          _ravi,
+        );
+      }
+      await pump(tester, PersonPageScreen(listing: ravi));
+      expect(find.widgetWithText(HeaderTile, '2'), findsOneWidget, reason: 'two matches');
+      expect(find.widgetWithText(HeaderTile, '4'), findsOneWidget, reason: '4.1 overs, whole overs shown');
+      expect(cloudMatches.cardQueries, [(MatchesOf.scorer, 'ravi')]);
     });
 
     testWidgets('an umpire hides a match they did not umpire, and can show it again', (tester) async {

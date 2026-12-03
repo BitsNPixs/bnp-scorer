@@ -48,16 +48,26 @@ MatchCopies copiesOf(Json match, {required String sourceUpdateTime, required Dat
     'sourceUpdateTime': sourceUpdateTime,
     'projectedAt': now.toUtc().toIso8601String(),
   };
-  // For finding a player's matches, as on the match itself.
-  final playerIds = [
-    for (final team in [setup.teamA, setup.teamB])
-      for (final player in team.players) player.id,
-  ];
+  // For finding a player's, a team's, a ground's or an umpire's matches,
+  // as on the match itself.
+  final find = {
+    'playerIds': [
+      for (final team in [setup.teamA, setup.teamB])
+        for (final player in team.players) player.id,
+    ],
+    'teamIds': [setup.teamA.id, setup.teamB.id],
+  };
   final lines = matchLines(state);
   return MatchCopies(
-    card: {...matchCard(state), ...about, 'playerIds': playerIds},
+    card: {
+      ...matchCard(state),
+      ...about,
+      ...find,
+      'groundId': ?setup.groundId,
+      if (setup.umpireIds.isNotEmpty) 'umpireIds': setup.umpireIds,
+    },
     view: {...matchView(state), ...about},
-    lines: lines == null ? null : {...lines, ...about, 'playerIds': playerIds},
+    lines: lines == null ? null : {...lines, ...about, ...find},
     state: state,
   );
 }

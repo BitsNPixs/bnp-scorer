@@ -724,6 +724,57 @@ void main() {
       expect(careerOf('a1', [lines.last])!.matches, 1);
     });
 
+    test('each innings has its score and the balls its run rate counts', () {
+      final lines = matchLinesOf(second)!;
+      expect(
+        [
+          for (final i in lines.innings)
+            (i.battingTeamId, i.bowlingTeamId, i.runs, i.wickets, i.legalBalls, i.rateBalls),
+        ],
+        [('a', 'b', 11, 1, 6, 6), ('b', 'a', 2, 1, 6, 6)],
+      );
+      // Bowled out: charged the full two overs, though it lasted one ball.
+      final allOut = (_Match(_setup(id: 'out', size: 2, overs: 2))
+            ..openers('a1', 'a2')
+            ..bowler('b1')
+            ..balls([4])
+            ..wicket(DismissalType.bowled, 'a1')
+            ..openers('b1', 'b2')
+            ..bowler('a1')
+            ..balls([1, 1, 1, 1, 1]))
+          .state;
+      final first = matchLinesOf(allOut)!.innings.first;
+      expect([first.legalBalls, first.rateBalls], [2, 12]);
+    });
+
+    test('a team record added up from lines is the one computeStats gives', () {
+      final matches = [first, second];
+      final want = computeStats(matches);
+      final got = statsOfLines([for (final m in matches) matchLinesOf(m)!]);
+      List<Object?> numbers(TeamStats t) => [
+            t.teamId, t.name, t.won, t.lost, t.tied, t.noResults, t.runsFor, t.runsAgainst,
+            t.oversFaced, t.oversBowled, t.highest, t.lowest, t.form,
+          ];
+      expect(got.matches, want.matches);
+      expect(got.teams.map(numbers), want.teams.map(numbers));
+    });
+
+    test('lines kept before innings were stored count results but no runs', () {
+      final full = matchLinesOf(second)!;
+      final old = MatchLines(
+        matchId: full.matchId,
+        teams: full.teams,
+        oversPerInnings: full.oversPerInnings,
+        ballsPerOver: full.ballsPerOver,
+        resultKind: full.resultKind,
+        winnerTeamId: full.winnerTeamId,
+        players: full.players,
+      );
+      final a = _teamStats(statsOfLines([old]), 'a');
+      expect([a.won, a.points, a.runsFor, a.highest], [1, 2, 0, 0]);
+      expect(a.netRunRate, isNull);
+    });
+
     test('hat-tricks are on the line of who made them', () {
       final m = _Match(_setup(id: 'hat', size: 4))
         ..openers('a1', 'a2')

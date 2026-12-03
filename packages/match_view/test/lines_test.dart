@@ -64,6 +64,11 @@ void main() {
       final read = parseMatchLines(stored);
       expect(matchLinesJson(read), matchLines(state));
       final book = computeStats([state]);
+      final team = statsOfLines([read]).teams;
+      expect(
+        [for (final t in team) (t.teamId, t.runsFor, t.runsAgainst, t.oversFaced, t.oversBowled, t.form.join())],
+        [for (final t in book.teams) (t.teamId, t.runsFor, t.runsAgainst, t.oversFaced, t.oversBowled, t.form.join())],
+      );
       for (final want in book.players) {
         final got = careerOf(want.playerId, [read])!;
         expect(
@@ -112,6 +117,22 @@ void main() {
       final passed = parseMatchLines(newer).players.single;
       expect(passed.role, isNull);
       expect(passed.hatTricks, isEmpty);
+    });
+
+    test('each innings is stored with the balls its run rate counts', () {
+      final state = finished().state;
+      final innings = (matchLines(state)!['innings']! as List<Object?>).cast<Json>();
+      for (final i in innings) {
+        expect(i.keys, unorderedEquals(['battingTeamId', 'bowlingTeamId', 'runs', 'wickets', 'balls', 'rateBalls']));
+      }
+      expect(innings.map((i) => i['runs']), [for (final i in state.innings) i.runs]);
+    });
+
+    test('lines stored before innings were kept still read, with none', () {
+      final json = matchLines(finished().state)!..remove('innings');
+      final read = parseMatchLines(json);
+      expect(read.innings, isEmpty);
+      expect(read.players, isNotEmpty);
     });
 
     test('lines from a newer format, or missing what a career needs, are refused', () {

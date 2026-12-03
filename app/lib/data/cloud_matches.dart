@@ -67,6 +67,35 @@ class PublishedCard {
   final String ownerName;
 
   bool get finished => stage == MatchStage.finished;
+
+  /// The legal balls bowled in [inn], from its overs ("10.3").
+  int ballsIn(CardInnings inn) {
+    final parts = inn.overs.split('.');
+    return (int.tryParse(parts.first) ?? 0) * ballsPerOver + (parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0);
+  }
+}
+
+/// Whose published matches to find, and the field of the server's copies
+/// that finds them.
+enum MatchesOf {
+  /// A team's, by its id.
+  team('teamIds', many: true),
+
+  /// A registered ground's, by its id.
+  ground('groundId'),
+
+  /// A scorer's, by account id.
+  scorer('ownerUid'),
+
+  /// A listed umpire's, by account id.
+  umpire('umpireIds', many: true);
+
+  const MatchesOf(this.field, {this.many = false});
+
+  final String field;
+
+  /// The field holds a list of ids, not one.
+  final bool many;
 }
 
 /// Reads a `matchCards` document. Throws on one this app cannot read: a
@@ -180,25 +209,18 @@ abstract interface class CloudMatches {
   /// or cannot be read is left out.
   Future<List<PublishedCard>> cardsById(Iterable<String> ids);
 
-  /// Published matches team [teamId] played, up to [limit], in no order.
-  /// Matches published before `teamIds` existed are not found.
-  Future<List<PublishedMatch>> byTeam(String teamId, {int limit = 100});
+  /// The server's cards of the published matches of [id] (a team, ground,
+  /// scorer or umpire, as [of] says), most recently saved first, up to
+  /// [limit]. A card this app cannot read is left out.
+  Future<List<PublishedCard>> cardsWhere(MatchesOf of, String id, {int limit = 100});
 
-  /// Published matches played at the registered ground [groundId].
-  Future<List<PublishedMatch>> byGround(String groundId, {int limit = 100});
-
-  /// Published matches the account [uid] scored, up to [limit], in no order.
-  Future<List<PublishedMatch>> byOwner(String uid, {int limit = 100});
-
-  /// How many matches the account [uid] has published, counted by the cloud
+  /// How many published matches [of] [id] has, counted by the cloud
   /// without reading them.
-  Future<int> countByOwner(String uid);
+  Future<int> countWhere(MatchesOf of, String id);
 
-  /// Published matches that name the listed umpire [uid], up to [limit].
-  Future<List<PublishedMatch>> byUmpire(String uid, {int limit = 100});
-
-  /// How many published matches name the listed umpire [uid].
-  Future<int> countByUmpire(String uid);
+  /// The finished published matches team [teamId] played, as the server's
+  /// lines, newest first, up to [limit].
+  Future<List<PublishedLines>> teamLinesOf(String teamId, {int limit = 100});
 }
 
 /// Everyone picked in the match, both sides: the `playerIds` field of a
@@ -321,49 +343,35 @@ class FirestoreCloudMatches implements CloudMatches {
     ];
   }
 
-  @override
-  Future<List<PublishedMatch>> byTeam(String teamId, {int limit = 100}) async {
-    final query = await _matches.where('teamIds', arrayContains: teamId).limit(limit).get();
-    return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
+  Query<Map<String, Object?>> _where(String collection, MatchesOf of, String id) {
+    final all = _db.collection(collection);
+    return of.many ? all.where(of.field, arrayContains: id) : all.where(of.field, isEqualTo: id);
   }
 
   @override
-  Future<List<PublishedMatch>> byGround(String groundId, {int limit = 100}) async {
-    final query = await _matches.where('groundId', isEqualTo: groundId).limit(limit).get();
-    return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
+  Future<List<PublishedCard>> cardsWhere(MatchesOf of, String id, {int limit = 100}) async {
+    final query = await _where('matchCards', of, id)
+        // Needs an index on the field and sourceUpdateTime (firestore.indexes.json).
+        .orderBy('sourceUpdateTime', descending: true)
+        .limit(limit)
+        .get();
+    return [for (final doc in query.docs) ?_tryParseCard(doc.id, doc.data())];
   }
 
   @override
-  Future<List<PublishedMatch>> byOwner(String uid, {int limit = 100}) async {
-    final query = await _matches.where('ownerUid', isEqualTo: uid).limit(limit).get();
-    return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
-  }
-
-  @override
-  Future<int> countByOwner(String uid) async {
-    final counted = await _matches.where('ownerUid', isEqualTo: uid).count().get();
+  Future<int> countWhere(MatchesOf of, String id) async {
+    final counted = await _where('matchCards', of, id).count().get();
     return counted.count ?? 0;
   }
 
   @override
-  Future<List<PublishedMatch>> byUmpire(String uid, {int limit = 100}) async {
-    final query = await _matches.where('umpireIds', arrayContains: uid).limit(limit).get();
-    return [for (final doc in query.docs) ?_tryParse(doc.id, doc.data())];
-  }
-
-  @override
-  Future<int> countByUmpire(String uid) async {
-    final counted = await _matches.where('umpireIds', arrayContains: uid).count().get();
-    return counted.count ?? 0;
-  }
-
-  static PublishedMatch? _tryParse(String id, Map<String, Object?> data) {
-    try {
-      return parsePublishedMatch(data);
-    } on Object catch (e) {
-      debugPrint('Skipping published match $id that cannot be read: $e');
-      return null;
-    }
+  Future<List<PublishedLines>> teamLinesOf(String teamId, {int limit = 100}) async {
+    final query = await _where('matchLines', MatchesOf.team, teamId)
+        // Needs the index on teamIds and createdAt (firestore.indexes.json).
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .get();
+    return [for (final doc in query.docs) ?_tryParseLines(doc.id, doc.data())];
   }
 }
 

@@ -94,17 +94,6 @@ final publicMatchesProvider = StreamProvider.autoDispose<List<PublishedCard>>(
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// [match] replayed, or null when its log does not replay (left out, like a
-/// broken match on the phone).
-MatchState? _stateOf(PublishedMatch match) {
-  try {
-    return ScoringEngine.replay(match.record.setup, match.record.events);
-  } on Object catch (e) {
-    debugPrint('Leaving out published match ${match.record.id}: $e');
-    return null;
-  }
-}
-
 /// One published match as it is scored. Null once it is unpublished. A match
 /// this app cannot read stays an error: retrying would not help.
 final publishedMatchProvider = StreamProvider.autoDispose.family<PublishedMatch?, String>(
@@ -495,45 +484,6 @@ MatchNow nowOf(MatchSummary summary, DateTime now) => matchNow(
 /// the website's screenshots (drawn for a fixed day) set their own.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// A match in a player's career. One [onPhone] opens for scoring; any other
-/// was published by someone else and opens read-only.
-typedef CareerMatch = ({MatchRecord record, MatchState state, bool onPhone});
-
-/// Matches found for a player or a team, oldest first: those on this phone
-/// and, in cloud builds, everyone's published matches. [cloudMissed] is
-/// true when the cloud could not be read, so only this phone's are shown.
-typedef FoundMatches = ({List<CareerMatch> matches, bool cloudMissed});
-
-Future<FoundMatches> _findMatches(
-  Ref ref, {
-  required bool Function(MatchSetup setup) onPhone,
-  required Future<List<PublishedMatch>> Function(CloudMatches cloud) published,
-  required String what,
-}) async {
-  final byId = <String, CareerMatch>{};
-  for (final m in await ref.watch(matchListProvider.future)) {
-    if (onPhone(m.record.setup)) {
-      byId[m.record.id] = (record: m.record, state: m.state, onPhone: true);
-    }
-  }
-  var cloudMissed = false;
-  final cloud = ref.watch(cloudMatchesProvider);
-  if (cloud != null) {
-    try {
-      for (final match in await published(cloud)) {
-        if (byId.containsKey(match.record.id)) continue;
-        final state = _stateOf(match);
-        if (state != null) byId[match.record.id] = (record: match.record, state: state, onPhone: false);
-      }
-    } on Object catch (e) {
-      debugPrint('Could not read the published matches of $what: $e');
-      cloudMissed = true;
-    }
-  }
-  final matches = byId.values.toList()..sort((a, b) => a.record.createdAt.compareTo(b.record.createdAt));
-  return (matches: matches, cloudMissed: cloudMissed);
-}
-
 /// A finished match in a player's career: everyone's line in it and when
 /// it was played. One [onPhone] opens for scoring; any other was published
 /// by someone else and opens read-only.
@@ -654,30 +604,38 @@ final playerCareerProvider = Provider.autoDispose.family<AsyncValue<PlayerCareer
       );
 });
 
-/// A match in a list of a player's matches, finished or not: from this
-/// phone ([summary]) or, for a published one, the server's [card].
+/// A match in a list of a player's, team's, ground's or Pavilion person's
+/// matches, finished or not: from this phone ([summary]) or, for a
+/// published one, the server's [card].
 typedef PlayerMatchCard = ({String id, DateTime createdAt, MatchSummary? summary, PublishedCard? card});
+
+/// Matches found for a list, newest first: those on this phone and, in
+/// cloud builds, the server's cards of everyone's published ones.
+/// [cloudMissed] is true when the cloud could not be read, so only this
+/// phone's are shown.
+typedef FoundCards = ({List<PlayerMatchCard> matches, bool cloudMissed});
 
 List<PlayerMatchCard> _newestFirst(Iterable<PlayerMatchCard> matches) =>
     matches.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-/// The matches on this phone that name [playerId], by id.
-Future<Map<String, PlayerMatchCard>> _onPhoneCards(Ref ref, String playerId) async => {
+/// The matches on this phone [picks] chooses, by id.
+Future<Map<String, PlayerMatchCard>> _onPhoneCards(Ref ref, bool Function(MatchSetup setup) picks) async => {
       for (final m in await ref.watch(matchListProvider.future))
-        if (matchPlayerIds(m.record.setup).contains(playerId))
+        if (picks(m.record.setup))
           m.record.id: (id: m.record.id, createdAt: m.record.createdAt, summary: m, card: null),
     };
+
+bool Function(MatchSetup setup) _naming(String playerId) => (setup) => matchPlayerIds(setup).contains(playerId);
 
 PlayerMatchCard _cloudCard(PublishedCard card) => (id: card.id, createdAt: card.createdAt, summary: null, card: card);
 
 /// Every match that names a player, finished or not, newest first, without
 /// those they took off their profile: this phone's and the latest hundred
 /// published ones, as cards. [cloudMissed] as on [PlayerCareer].
-final playerMatchCardsProvider =
-    FutureProvider.autoDispose.family<({List<PlayerMatchCard> matches, bool cloudMissed}), String>(
+final playerMatchCardsProvider = FutureProvider.autoDispose.family<FoundCards, String>(
   (ref, playerId) async {
     final hidden = ref.watch(hiddenMatchIdsProvider(playerId));
-    final byId = await _onPhoneCards(ref, playerId);
+    final byId = await _onPhoneCards(ref, _naming(playerId));
     var cloudMissed = false;
     final cloud = ref.watch(cloudMatchesProvider);
     if (cloud != null) {
@@ -701,7 +659,7 @@ final hiddenMatchCardsProvider = FutureProvider.autoDispose.family<List<PlayerMa
   (ref, playerId) async {
     final hidden = ref.watch(hiddenMatchIdsProvider(playerId));
     if (hidden.isEmpty) return const [];
-    final onPhone = await _onPhoneCards(ref, playerId);
+    final onPhone = await _onPhoneCards(ref, _naming(playerId));
     final found = [
       for (final id in hidden) ?onPhone[id],
     ];
@@ -736,24 +694,81 @@ final myUnfinishedMatchesProvider = StreamProvider.autoDispose<List<String>>(
   retry: _noRetry,
 );
 
+/// The matches on this phone [onPhone] picks, and the server's cards of
+/// the published matches [of] [id], newest first.
+Future<FoundCards> _findCards(
+  Ref ref, {
+  required bool Function(MatchSetup setup) onPhone,
+  required MatchesOf of,
+  required String id,
+}) async {
+  final byId = await _onPhoneCards(ref, onPhone);
+  var cloudMissed = false;
+  final cloud = ref.watch(cloudMatchesProvider);
+  if (cloud != null) {
+    try {
+      for (final card in await cloud.cardsWhere(of, id)) {
+        byId.putIfAbsent(card.id, () => _cloudCard(card));
+      }
+    } on Object catch (e) {
+      debugPrint('Could not read the match cards of ${of.name} $id: $e');
+      cloudMissed = true;
+    }
+  }
+  return (matches: _newestFirst(byId.values), cloudMissed: cloudMissed);
+}
+
 /// A team's matches, by its id, for its page.
-final teamMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, String>(
-  (ref, teamId) => _findMatches(
+final teamMatchesProvider = FutureProvider.autoDispose.family<FoundCards, String>(
+  (ref, teamId) => _findCards(
     ref,
     onPhone: (setup) => setup.teamA.id == teamId || setup.teamB.id == teamId,
-    published: (cloud) => cloud.byTeam(teamId),
-    what: 'team $teamId',
+    of: MatchesOf.team,
+    id: teamId,
   ),
   retry: _noRetry,
 );
 
+/// A team's finished matches, oldest first, for its stats: this phone's
+/// replayed here, and the latest hundred published ones as the server
+/// stored their lines. [cloudMissed] as on [FoundCards].
+final teamLinesProvider = FutureProvider.autoDispose.family<({List<CareerLine> matches, bool cloudMissed}), String>(
+  (ref, teamId) async {
+    final onPhone = <String>{};
+    final found = <CareerLine>[];
+    for (final m in await ref.watch(matchListProvider.future)) {
+      final setup = m.record.setup;
+      if (setup.teamA.id != teamId && setup.teamB.id != teamId) continue;
+      onPhone.add(m.record.id);
+      final lines = matchLinesOf(m.state);
+      if (lines != null) found.add((lines: lines, createdAt: m.record.createdAt, onPhone: true));
+    }
+    var cloudMissed = false;
+    final cloud = ref.watch(cloudMatchesProvider);
+    if (cloud != null) {
+      try {
+        for (final match in await cloud.teamLinesOf(teamId)) {
+          if (onPhone.contains(match.lines.matchId)) continue;
+          found.add((lines: match.lines, createdAt: match.createdAt, onPhone: false));
+        }
+      } on Object catch (e) {
+        debugPrint('Could not read the match lines of team $teamId: $e');
+        cloudMissed = true;
+      }
+    }
+    found.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return (matches: found, cloudMissed: cloudMissed);
+  },
+  retry: _noRetry,
+);
+
 /// A registered ground's matches, by its id, for its page.
-final groundMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, String>(
-  (ref, groundId) => _findMatches(
+final groundMatchesProvider = FutureProvider.autoDispose.family<FoundCards, String>(
+  (ref, groundId) => _findCards(
     ref,
     onPhone: (setup) => setup.groundId == groundId,
-    published: (cloud) => cloud.byGround(groundId),
-    what: 'ground $groundId',
+    of: MatchesOf.ground,
+    id: groundId,
   ),
   retry: _noRetry,
 );
@@ -770,17 +785,14 @@ typedef PersonKey = (PavilionRole role, String uid);
 
 /// A listed person's published matches, for their page: the matches a
 /// scorer published, or the matches that name an umpire.
-final personMatchesProvider = FutureProvider.autoDispose.family<FoundMatches, PersonKey>(
-  (ref, key) => _findMatches(
+final personMatchesProvider = FutureProvider.autoDispose.family<FoundCards, PersonKey>(
+  (ref, key) => _findCards(
     ref,
     // Matches on this phone are found through the cloud like everyone's, so
     // the page shows only what anyone can check.
     onPhone: (_) => false,
-    published: (cloud) => switch (key.$1) {
-      PavilionRole.scorer => cloud.byOwner(key.$2),
-      PavilionRole.umpire => cloud.byUmpire(key.$2),
-    },
-    what: '${key.$1.person} ${key.$2}',
+    of: _matchesOf(key.$1),
+    id: key.$2,
   ),
   retry: _noRetry,
 );
@@ -791,13 +803,15 @@ final matchesDoneProvider = FutureProvider.autoDispose.family<int?, PersonKey>(
   (ref, key) async {
     final cloud = ref.watch(cloudMatchesProvider);
     if (cloud == null) return null;
-    return switch (key.$1) {
-      PavilionRole.scorer => cloud.countByOwner(key.$2),
-      PavilionRole.umpire => cloud.countByUmpire(key.$2),
-    };
+    return cloud.countWhere(_matchesOf(key.$1), key.$2);
   },
   retry: _noRetry,
 );
+
+MatchesOf _matchesOf(PavilionRole role) => switch (role) {
+      PavilionRole.scorer => MatchesOf.scorer,
+      PavilionRole.umpire => MatchesOf.umpire,
+    };
 
 /// People of a role whose name, town or places start the words typed; the
 /// newest when nothing is typed. Empty without the cloud; an error offline.

@@ -22,6 +22,9 @@ void main() {
       expect(copy['projectedAt'], '2026-11-27T12:00:00.000Z');
     }
     expect(copies.card['playerIds'], ['a1', 'a2', 'b1', 'b2']);
+    expect(copies.card['teamIds'], ['a', 'b']);
+    expect(copies.card.containsKey('groundId'), isFalse, reason: 'no registered ground');
+    expect(copies.card.containsKey('umpireIds'), isFalse, reason: 'no listed umpire');
     expect(copies.card.containsKey('toss'), isFalse, reason: 'the card stays small');
     expect(copies.view['toss'], isNotNull);
   });
@@ -32,6 +35,8 @@ void main() {
     expect(lines['v'], matchLinesVersion);
     expect(lines['id'], 'm1');
     expect(lines['playerIds'], ['a1', 'a2', 'b1', 'b2']);
+    expect(lines['teamIds'], ['a', 'b']);
+    expect(lines.containsKey('groundId'), isFalse, reason: 'lines are found by player and team only');
     expect(lines['createdAt'], '2026-11-27T10:00:00.000Z');
     expect(lines['sourceUpdateTime'], '2026-11-27T10:05:01.5Z');
     expect(lines['ownerUid'], 'u1');
@@ -39,6 +44,20 @@ void main() {
     expect(read.winnerTeamId, 'b');
     expect(read.lineOf('b1')!.batting!.runs, 7);
     expect(read.lineOf('a1')!.bowling!.legalBalls, 2);
+    expect([for (final i in read.innings) (i.battingTeamId, i.runs, i.legalBalls)], [('a', 6, 6), ('b', 7, 2)]);
+  });
+
+  test('a card is findable by its registered ground and listed umpires', () {
+    final doc = matchDoc();
+    (doc['setup']! as Map<String, Object?>)
+      ..['groundId'] = 'g1'
+      ..['umpires'] = [
+        {'name': 'Ravi', 'uid': 'u7'},
+        {'name': 'A friend'},
+      ];
+    final card = copiesOf(doc, sourceUpdateTime: 't', now: now).card;
+    expect(card['groundId'], 'g1');
+    expect(card['umpireIds'], ['u7'], reason: 'only umpires with a listing have an id');
   });
 
   test('a scorer with no name is still credited', () {

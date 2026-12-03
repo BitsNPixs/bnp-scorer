@@ -53,9 +53,16 @@ in the admin console in a browser.
 Functions) and released in beta.12 (build 13)** ("Notifications" step 7).
 The owner installed it on the Android phone from the website the same
 day. Still to do: a try with two phones.
-**Left from stage 5:** a team's page still downloads its matches for its
-stats, and so do a ground's, a scorer's and an umpire's lists (the
-stored lines would do for team stats, the cards for the lists).
+**Stage 5 finished in code (2026-12-03), not deployed:** a team's stats
+come from the server's stored lines, and the lists of a team's, a
+ground's, a scorer's and an umpire's matches (and the counts) from its
+cards, so no page downloads whole matches for a list any more. The server
+now stores `teamIds`, `groundId` and `umpireIds` on cards, and `teamIds`
+and each innings' score on lines. **Go-live order (it matters: a build
+before the rebuild shows only the phone's own matches on those pages):**
+the owner runs `sh cloud/api/deploy.sh` then `sh cloud/api/rebuild.sh`;
+then the five new indexes (`firebase deploy --only firestore:indexes`, on
+the owner's word), waiting until they are built; then an app build.
 
 **0.9.0-beta.10 (build 11) released 2026-12-01** with items 2 to 2d and
 the iOS polish below; their rules, Functions and admin console are
@@ -389,9 +396,11 @@ profile on top. **Live since 2026-12-02**, in this order (it matters:
 a build before the rebuild would show only the phone's own matches):
 `sh cloud/api/deploy.sh`, `sh cloud/api/rebuild.sh` (14 matches
 re-stored, the 4 finished ones got lines), the rules and the index, then
-beta.13. Left: a team's page still downloads its matches
-for its stats, and so do a ground's, a scorer's and an umpire's lists
-(cards would do for those).
+beta.13. The rest followed on 2026-12-03 (in code, not yet deployed): a
+team's stats from its lines (`statsOfLines`; lines gained each innings'
+score and `teamIds`), and the lists of a team's, ground's, scorer's and
+umpire's matches from the cards (`cardsWhere`; cards gained `teamIds`,
+`groundId`, `umpireIds`).
 
 **Stage 4b (2026-11-27): the match page updates as the app does.** The
 owner asked why a web page could not be as live as the app (it asked the

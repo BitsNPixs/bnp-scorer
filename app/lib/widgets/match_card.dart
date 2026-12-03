@@ -6,6 +6,7 @@ import 'package:match_view/match_view.dart' show MatchNow, MatchStage, matchNow;
 import '../data/cloud_matches.dart';
 
 import '../screens/scoring_screen.dart';
+import '../screens/watch_match_screen.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import '../ui/feedback.dart';
@@ -24,6 +25,33 @@ InningsState? inningsOf(MatchState state, String teamId) {
     }
   }
   return null;
+}
+
+/// [match] as a card on a team's, ground's or Pavilion person's page: one
+/// on this phone opens for scoring, a published one read-only.
+class FoundMatchCard extends ConsumerWidget {
+  const FoundMatchCard({super.key, required this.match});
+
+  final PlayerMatchCard match;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (match.summary case final summary?) {
+      return MatchCard(
+        summary: summary,
+        onTap: () async {
+          await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScoringScreen(matchId: match.id)));
+          if (context.mounted) ref.invalidate(matchListProvider);
+        },
+      );
+    }
+    return MatchCard.published(
+      card: match.card!,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => WatchMatchScreen(matchId: match.id)),
+      ),
+    );
+  }
 }
 
 /// What a [MatchCard] draws, worked out the same way from a match replayed
@@ -75,7 +103,7 @@ class MatchCardData {
     // Shown once a side has faced a ball, or its innings is behind it.
     bool begun(CardInnings inn) =>
         inn.runs > 0 ||
-        _ballsOf(card, inn) > 0 ||
+        card.ballsIn(inn) > 0 ||
         inn.number < (current?.number ?? 0) ||
         card.stage == MatchStage.inningsBreak;
     final scores = <String, ({String score, String overs})>{};
@@ -97,16 +125,10 @@ class MatchCardData {
     );
   }
 
-  /// The legal balls bowled in [inn], from its overs as text ("6.2", "7").
-  static int _ballsOf(PublishedCard card, CardInnings inn) {
-    final parts = inn.overs.split('.');
-    return (int.tryParse(parts.first) ?? 0) * card.ballsPerOver + (parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0);
-  }
-
   /// How much of [inn] is bowled. A Super Over is one over long.
   static double? _progressOf(PublishedCard card, CardInnings inn) {
     final most = (inn.number > 2 ? 1 : card.oversPerInnings) * card.ballsPerOver;
-    return most > 0 ? _ballsOf(card, inn) / most : null;
+    return most > 0 ? card.ballsIn(inn) / most : null;
   }
 
   final DateTime date;

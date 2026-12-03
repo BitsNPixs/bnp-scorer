@@ -43,6 +43,76 @@
       ]
     },
     {
+      "collectionGroup": "matchCards",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "teamIds",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "sourceUpdateTime",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "matchCards",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "groundId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sourceUpdateTime",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "matchCards",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "ownerUid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sourceUpdateTime",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "matchCards",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "umpireIds",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "sourceUpdateTime",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "matchLines",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "teamIds",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "matchNotices",
       "queryScope": "COLLECTION",
       "fields": [

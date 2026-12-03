@@ -14,10 +14,8 @@ import '../widgets/avatars.dart';
 import '../widgets/match_card.dart';
 import '../widgets/stat_widgets.dart';
 import 'player_profile_screen.dart';
-import 'scoring_screen.dart';
 import 'team_edit_screen.dart';
 import 'team_stats_screen.dart';
-import 'watch_match_screen.dart';
 
 /// Opens a team's page: one found by search, or one on this phone.
 Future<void> openTeamPage(BuildContext context, Team team, {String? ownerName}) => Navigator.of(context).push(
@@ -263,9 +261,9 @@ class _Stats extends ConsumerWidget {
   final String teamId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(teamMatchesProvider(teamId))) {
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(teamLinesProvider(teamId))) {
     AsyncData(:final value) => () {
-      final book = computeStats(value.matches.map((m) => m.state));
+      final book = statsOfLines(value.matches.map((m) => m.lines));
       final stats = book.teams.where((t) => t.teamId == teamId).firstOrNull;
       if (stats == null) return const StatsEmpty(message: 'No finished matches for this team yet.');
       return ListView(
@@ -291,16 +289,8 @@ class _Matches extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                for (final m in value.matches.reversed) ...[
-                  MatchCard(
-                    summary: (record: m.record, state: m.state),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            m.onPhone ? ScoringScreen(matchId: m.record.id) : WatchMatchScreen(matchId: m.record.id),
-                      ),
-                    ),
-                  ),
+                for (final m in value.matches) ...[
+                  FoundMatchCard(match: m),
                   const SizedBox(height: 10),
                 ],
                 if (value.cloudMissed) _cloudNote(context),

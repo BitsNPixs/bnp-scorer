@@ -61,6 +61,29 @@ class HatTrickLine {
   final int overNumber;
 }
 
+/// One innings of a match, as a team's record needs it: the score, and the
+/// balls its run rate counts.
+class InningsLine {
+  const InningsLine({
+    required this.battingTeamId,
+    required this.bowlingTeamId,
+    required this.runs,
+    required this.wickets,
+    required this.legalBalls,
+    required this.rateBalls,
+  });
+
+  final String battingTeamId;
+  final String bowlingTeamId;
+  final int runs;
+  final int wickets;
+  final int legalBalls;
+
+  /// The balls net run rate divides by: [legalBalls], or the full quota for
+  /// a side bowled out.
+  final int rateBalls;
+}
+
 /// One player's part in one match.
 class PlayerLine {
   const PlayerLine({
@@ -113,6 +136,7 @@ class MatchLines {
     required this.ballsPerOver,
     required this.resultKind,
     required this.players,
+    this.innings = const [],
     this.venue,
     this.winnerTeamId,
   });
@@ -131,6 +155,10 @@ class MatchLines {
 
   /// Everyone picked, home side first, in squad order.
   final List<PlayerLine> players;
+
+  /// Every innings, in order. Empty in lines stored before innings were
+  /// kept: those count for results but not for runs or run rates.
+  final List<InningsLine> innings;
 
   MatchFormat get format => formatOfOvers(oversPerInnings);
 
@@ -204,6 +232,17 @@ MatchLines? matchLinesOf(MatchState match) {
     ballsPerOver: setup.rules.ballsPerOver,
     resultKind: result.kind,
     winnerTeamId: result.winnerTeamId,
+    innings: [
+      for (final innings in match.innings)
+        InningsLine(
+          battingTeamId: innings.battingTeamId,
+          bowlingTeamId: innings.bowlingTeamId,
+          runs: innings.runs,
+          wickets: innings.wickets,
+          legalBalls: innings.legalBalls,
+          rateBalls: _allOut(setup, innings) ? innings.maxBalls : innings.legalBalls,
+        ),
+    ],
     players: [
       for (final team in [setup.teamA, setup.teamB])
         for (final player in team.players)
@@ -228,6 +267,9 @@ MatchLines? matchLinesOf(MatchState match) {
     ],
   );
 }
+
+bool _allOut(MatchSetup setup, InningsState innings) =>
+    innings.wickets >= setup.rules.maxWicketsFor(setup.teamById(innings.battingTeamId).players.length);
 
 /// One player's part in one finished match, with the match around it:
 /// enough for recent form, a debut and a last match. Dates are not here:

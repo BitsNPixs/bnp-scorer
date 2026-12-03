@@ -425,52 +425,42 @@ class FakeCloudMatches implements CloudMatches {
     ];
   }
 
+  /// Whether the published match [record] is [of] [id], as the server's
+  /// copies find it (`copiesOf` in `cloud/api`).
+  bool _isOf(MatchRecord record, MatchesOf of, String id) {
+    final setup = record.setup;
+    return switch (of) {
+      MatchesOf.team => setup.teamA.id == id || setup.teamB.id == id,
+      MatchesOf.ground => setup.groundId == id,
+      MatchesOf.scorer => owners[record.id]?.uid == id,
+      MatchesOf.umpire => setup.umpireIds.contains(id),
+    };
+  }
+
+  /// What [cardsWhere] was asked, in order.
+  final cardQueries = <(MatchesOf, String)>[];
+
   @override
-  Future<List<PublishedMatch>> byGround(String groundId, {int limit = 100}) async {
+  Future<List<PublishedCard>> cardsWhere(MatchesOf of, String id, {int limit = 100}) async {
     if (failReads) throw StateError('No connection');
-    return [
-      for (final record in published.values)
-        if (record.setup.groundId == groundId) _published(record.id),
-    ].take(limit).toList();
+    cardQueries.add((of, id));
+    final newest = published.values.where((r) => _isOf(r, of, id)).toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return [for (final r in newest.take(limit)) ?serverCardOf(_published(r.id))];
   }
 
   @override
-  Future<List<PublishedMatch>> byOwner(String uid, {int limit = 100}) async {
+  Future<int> countWhere(MatchesOf of, String id) async {
     if (failReads) throw StateError('No connection');
-    return [
-      for (final id in published.keys)
-        if (owners[id]?.uid == uid) _published(id),
-    ].take(limit).toList();
+    return published.values.where((r) => _isOf(r, of, id)).length;
   }
 
   @override
-  Future<int> countByOwner(String uid) async {
+  Future<List<PublishedLines>> teamLinesOf(String teamId, {int limit = 100}) async {
     if (failReads) throw StateError('No connection');
-    return owners.entries.where((e) => published.containsKey(e.key) && e.value.uid == uid).length;
-  }
-
-  @override
-  Future<List<PublishedMatch>> byUmpire(String uid, {int limit = 100}) async {
-    if (failReads) throw StateError('No connection');
-    return [
-      for (final record in published.values)
-        if (record.setup.umpireIds.contains(uid)) _published(record.id),
-    ].take(limit).toList();
-  }
-
-  @override
-  Future<int> countByUmpire(String uid) async {
-    if (failReads) throw StateError('No connection');
-    return published.values.where((r) => r.setup.umpireIds.contains(uid)).length;
-  }
-
-  @override
-  Future<List<PublishedMatch>> byTeam(String teamId, {int limit = 100}) async {
-    if (failReads) throw StateError('No connection');
-    return [
-      for (final record in published.values)
-        if (record.setup.teamA.id == teamId || record.setup.teamB.id == teamId) _published(record.id),
-    ].take(limit).toList();
+    final newest = published.values.where((r) => _isOf(r, MatchesOf.team, teamId)).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return [for (final r in newest) ?serverLinesOf(_published(r.id))].take(limit).toList();
   }
 
   @override

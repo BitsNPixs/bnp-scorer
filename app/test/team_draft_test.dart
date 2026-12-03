@@ -135,4 +135,62 @@ void main() {
       expect(draft.lastXiIn(history), {'a P1', 'a P3'});
     });
   });
+
+  group('what stops New match starting', () {
+    String? check({
+      String a = 'Lions',
+      String b = 'Tigers',
+      int playersA = 11,
+      int playersB = 11,
+      int overs = 20,
+      bool limit = false,
+    }) =>
+        startBlocker(
+          teamA: a,
+          teamB: b,
+          playersA: playersA,
+          playersB: playersB,
+          overs: overs,
+          limitBowlerOvers: limit,
+        );
+
+    test('nothing when both sides are ready', () {
+      expect(check(), isNull);
+      expect(check(limit: true), isNull);
+    });
+
+    test('a side not picked, or only spaces', () {
+      expect(check(a: ''), 'Pick both teams');
+      expect(check(b: '   '), 'Pick both teams');
+    });
+
+    test('the same name twice, whatever the case or spaces', () {
+      expect(check(b: ' lions '), 'Team names must be different');
+    });
+
+    test('fewer than two players on either side', () {
+      expect(check(playersA: 1), 'Add at least 2 players per team');
+      expect(check(playersB: 0), 'Add at least 2 players per team');
+      expect(check(playersA: 2, playersB: 2), isNull);
+    });
+
+    test('the names are checked before the players', () {
+      expect(check(a: '', playersA: 0), 'Pick both teams');
+    });
+
+    test('with the bowler limit, the smaller side needs enough bowlers', () {
+      // 20 overs, 4 each: five bowlers bowl them, four cannot.
+      expect(maxBowlerOversFor(20), 4);
+      expect(check(playersB: 5, limit: true), isNull);
+      expect(check(playersB: 4, limit: true), 'Too few bowlers for 4 overs each: add players or remove the limit');
+      expect(check(playersB: 4), isNull, reason: 'no limit, no check');
+      // 6 overs, 2 each (rounded up): three bowlers are enough.
+      expect(maxBowlerOversFor(6), 2);
+      expect(check(overs: 6, playersA: 3, playersB: 3, limit: true), isNull);
+      expect(
+        check(overs: 7, playersA: 3, playersB: 3, limit: true),
+        'Too few bowlers for 2 overs each: add players or remove the limit',
+      );
+    });
+  });
 }

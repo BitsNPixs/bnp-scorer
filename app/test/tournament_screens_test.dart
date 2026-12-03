@@ -460,6 +460,35 @@ void main() {
       expect(find.textContaining('Winner: Bravo'), findsOneWidget);
     });
 
+    testWidgets('a final corrected to a win marks its Super Over as not needed', (tester) async {
+      final t = threeTeams(hasFinal: true);
+      await tournaments.save(t);
+      for (final f in t.fixtures) {
+        await playFixture(t, f.id, f.teamAId == 'a' || f.teamBId == 'a' ? 'a' : 'b');
+      }
+      Map<String, MatchState> played() => {
+            for (final m in matches.records.values) m.id: ScoringEngine.replay(m.setup, m.events),
+          };
+      final league = tournaments.tournaments['t']!;
+      await tournaments.save(league.withFixtures(progressOf(league, played()).nextRound));
+      await playFixture(t, 'final', 'a', tied: true);
+      final tied = tournaments.tournaments['t']!;
+      await tournaments.save(tied.withFixtures(progressOf(tied, played()).nextRound));
+      // The scorer finds a mistake: Alpha won the final after all.
+      await playFixture(t, 'final', 'a');
+      await pump(tester, const TournamentScreen(tournamentId: 't'));
+
+      expect(find.text('CHAMPIONS'), findsOneWidget);
+      expect(find.text('Not needed: the result changed'), findsOneWidget);
+      expect(find.text('Tap to start'), findsNothing);
+      await tester.tap(find.text('Not needed: the result changed'));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsOneWidget);
+      await settle(tester);
+      expect(find.text('Start match'), findsNothing, reason: 'it does not open New match');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a knockout round is offered in one tap, and tables show groups', (tester) async {
       final list = [_squad('a', 'Alpha'), _squad('b', 'Bravo'), _squad('c', 'Charlie'), _squad('d', 'Delta')];
       final groups = splitIntoTwoGroups(list);

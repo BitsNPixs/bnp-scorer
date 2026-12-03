@@ -89,8 +89,13 @@ String matchStatus(MatchState state) {
       case ResultKind.wickets:
         final balls = result.ballsRemaining ?? 0;
         final spare = balls > 0 ? ' (${plural(balls, 'ball')} left)' : '';
+        // Under Last man stands an eleven has eleven wickets, but "won by
+        // 11 wickets" reads wrong to anyone who follows cricket: never more
+        // than ten (the owner's call, 2026-12-03). The margin itself stays
+        // the wickets in hand.
+        final wickets = result.margin > 10 ? 10 : result.margin;
         return '${setup.teamById(result.winnerTeamId!).name} won by '
-            '${plural(result.margin, 'wicket')}$spare';
+            '${plural(wickets, 'wicket')}$spare';
     }
   }
   final inn = state.current;

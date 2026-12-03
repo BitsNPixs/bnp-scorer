@@ -233,6 +233,7 @@ class _MatchesTab extends ConsumerWidget {
             item: item,
             tournament: tournament,
             watching: watching,
+            unneeded: progress.unneededDeciders.contains(item.fixture.id),
             onTap: () => _openFixture(context, ref, progress.tournament, item, watching: watching),
             // Time, ground and invite, until it starts.
             onLongPress: item.match == null && !watching
@@ -579,6 +580,9 @@ class _ChampionBanner extends StatelessWidget {
       );
 }
 
+/// Shown on a Super Over that no longer decides anything.
+const _unneededText = 'Not needed: the result changed';
+
 class _FixtureCard extends StatelessWidget {
   const _FixtureCard({
     required this.item,
@@ -586,9 +590,14 @@ class _FixtureCard extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     this.watching = false,
+    this.unneeded = false,
   });
 
   final bool watching;
+
+  /// A Super Over left over from a corrected result
+  /// ([TournamentProgress.unneededDeciders]).
+  final bool unneeded;
   final FixtureProgress item;
   final Tournament tournament;
   final VoidCallback onTap;
@@ -607,11 +616,13 @@ class _FixtureCard extends StatelessWidget {
     final date = fixture.scheduledAt;
     final when = [if (date != null) fixtureDate(date), ?fixture.venue].join(' · ');
 
+    // One never started is not offered: starting it would decide nothing.
+    final idle = unneeded && match == null;
     return SurfacePanel(
       padding: EdgeInsets.zero,
       child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
+        onTap: idle ? () => showMessage(context, _unneededText) : onTap,
+        onLongPress: idle ? null : onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -642,11 +653,15 @@ class _FixtureCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                match == null ? (watching ? 'Not started' : 'Tap to start') : matchStatus(match),
+                switch (match) {
+                  _ when unneeded => _unneededText,
+                  null => watching ? 'Not started' : 'Tap to start',
+                  _ => matchStatus(match),
+                },
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: text.bodySmall?.copyWith(
-                  color: item.isFinished ? scheme.primary : scheme.onSurfaceVariant,
+                  color: item.isFinished && !unneeded ? scheme.primary : scheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),

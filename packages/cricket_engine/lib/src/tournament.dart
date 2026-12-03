@@ -743,6 +743,7 @@ class TournamentProgress {
     required this.bracketTeams,
     required this.winners,
     required this.outdated,
+    this.unneededDeciders = const {},
     required this.championId,
   });
 
@@ -773,6 +774,11 @@ class TournamentProgress {
 
   /// Null until decided, including while a tied final awaits its Super Over.
   final String? championId;
+
+  /// Super Overs, by fixture id, that no longer decide anything: the game
+  /// they follow now has a winner (a corrected result), or an earlier Super
+  /// Over settled it, or that game is being played again.
+  final Set<String> unneededDeciders;
 
   int get finishedCount => fixtures.where((f) => f.isFinished).length;
 
@@ -862,6 +868,18 @@ TournamentProgress progressOf(Tournament tournament, Map<String, MatchState> mat
     nextRound.add(_superOver(fixture, tied.match!, deciders.length + 1));
   }
 
+  final unneededDeciders = <String>{};
+  for (final game in fixtures) {
+    final deciders = decidersOf(game.fixture.id);
+    // A Super Over counts while its game and every Super Over before it
+    // ended without a winner.
+    var stillTied = game.isFinished && game.match!.result?.winnerTeamId == null;
+    for (final decider in deciders) {
+      if (!stillTied) unneededDeciders.add(decider.fixture.id);
+      stillTied = stillTied && decider.isFinished && decider.match!.result?.winnerTeamId == null;
+    }
+  }
+
   final String? championId;
   if (tournament.bracket.isNotEmpty) {
     championId = winnerOf(finalFixtureId);
@@ -878,6 +896,7 @@ TournamentProgress progressOf(Tournament tournament, Map<String, MatchState> mat
     winners: winners,
     outdated: outdated,
     championId: championId,
+    unneededDeciders: unneededDeciders,
   );
 }
 

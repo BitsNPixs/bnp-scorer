@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Last man stands results:** a side that chases without losing a wicket
+  reads "won by 10 wickets", not "won by 11 wickets". Under Last man stands
+  an eleven has eleven wickets to lose, but no result reads above ten (the
+  owner's call). Only the words change: the stored margin is still the
+  wickets in hand.
+
+### Fixed
+- **A corrected final kept its old Super Over:** when a tied knockout game
+  was corrected to a win, its Super Over stayed in the fixture list as if
+  still to play ("Tap to start"). It now reads "Not needed: the result
+  changed" and tapping it only says so; one already played keeps its
+  scorecard. It never affected the champion.
+
+### Tests
+- New match's Start checks (both teams, different names, two players a
+  side, enough bowlers under the over limit) are now one function,
+  `startBlocker`, tested case by case; three of its four messages had no
+  test.
+
 ## 0.9.0-beta.14 (build 15), 2026-12-03
 
 ### Changed

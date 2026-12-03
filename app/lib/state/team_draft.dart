@@ -243,3 +243,32 @@ class TeamDraft {
     );
   }
 }
+
+/// The most overs one bowler may bowl when New match's limit is on: a fifth
+/// of the innings, rounded up.
+int maxBowlerOversFor(int overs) => (overs / 5).ceil();
+
+/// Why New match cannot start yet, in words for the Start button, or null
+/// when it can: both teams named, and differently; two players a side at
+/// least; and, with [limitBowlerOvers], enough bowlers in the smaller side
+/// to bowl the [overs] at [maxBowlerOversFor] each.
+String? startBlocker({
+  required String teamA,
+  required String teamB,
+  required int playersA,
+  required int playersB,
+  required int overs,
+  required bool limitBowlerOvers,
+}) {
+  final a = teamA.trim();
+  final b = teamB.trim();
+  if (a.isEmpty || b.isEmpty) return 'Pick both teams';
+  if (a.toLowerCase() == b.toLowerCase()) return 'Team names must be different';
+  if (playersA < 2 || playersB < 2) return 'Add at least 2 players per team';
+  if (limitBowlerOvers) {
+    final each = maxBowlerOversFor(overs);
+    final fewest = playersA < playersB ? playersA : playersB;
+    if (fewest * each < overs) return 'Too few bowlers for $each overs each: add players or remove the limit';
+  }
+  return null;
+}

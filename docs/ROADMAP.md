@@ -131,12 +131,12 @@ lapses after about 7 days; no push on iOS).
     `bnp-photos.quikfly-api.workers.dev` built in. Copy the bucket, deploy
     there, change the app's default address, keep the old one working until
     phones update. Before the Play Store.
-4. **Features, the owner picks the order:** team stats, and the ground,
-   scorer and umpire lists, from the server's stored copies (what is left
-   of website stage 5); reviews and ratings later; YouTube / Facebook
-   links on places once someone reviews links. Done since this list was
-   written: Pavilion Organisers, cup details, handing a match to another
-   scorer, the Everyone list and careers from the stored copies.
+4. **Features, the owner picks the order:** reviews and ratings later;
+   YouTube / Facebook links on places once someone reviews links. Done
+   since this list was written: Pavilion Organisers, cup details, handing a
+   match to another scorer, and website stage 5 (the Everyone list,
+   careers, team stats and the ground, scorer and umpire lists from the
+   stored copies; beta.14).
 4b. **A new look for the whole app: designed, on hold (2026-12-03).** The
    owner asked for a sportier, cricket-themed redesign and chose "G1 Night
    gold" from several rounds of mockups: the score on a glowing stadium
@@ -803,28 +803,27 @@ In priority order:
    installer was seen. The cause is unknown.
 3. **Tournament edge cases:**
    - changing a league result after knockouts are scheduled shows no notice until
-     that game is finished again;
-   - a corrected final leaves its old Super Over in the fixture list, though it no
-     longer affects the champion;
-   - fixture cards keep the name a team had when the tournament was created;
-   - groups are split by list order and cannot be arranged by hand.
+     that game is finished again (the table, and so who goes through, is not
+     known while it is being played again);
+   - fixture cards keep the name a team had when the tournament was created (a
+     tournament keeps its own copy of its teams, as a match does);
+   - groups are split by list order and cannot be arranged by hand (a feature,
+     not a fix).
+   Fixed 2026-12-03: a corrected final left its old Super Over in the list as
+   if still to play; it now reads "Not needed: the result changed" and cannot
+   be started (`TournamentProgress.unneededDeciders`).
 4. **Closing an innings early** still decides on runs. Use "Abandon match" for a
    game that should have no result. Rain rules such as DLS are not implemented.
 5. **Large text / long names.** The "Players · N" label is fixed. Other rows
    have not been checked at 200% text size.
-6. **Last man stands margin** reads "won by 11 wickets" for 11 players (it
-   counts the extra wicket). Decide the wording with the owner.
-7. **Untested:** the new-match "Start" blocker, including the new bowler-limit
-   check. Add a widget test or extract the validation into a pure function and
-   unit test it.
-8. **Cloud cups, known limits:** a fixture's match scored while signed out is
+6. **Cloud cups, known limits:** a fixture's match scored while signed out is
    never published, so a watched cup shows that fixture as not started;
    Everyone lists only the newest 20 cups; a friendly neither started nor
    cancelled stays in Firestore (it drops off the lists by time); a watched cup
    reads one document per played match.
-9. **Minor:** `LiveMatchNotifier.build` uses `ref.read` for the repository
+7. **Minor:** `LiveMatchNotifier.build` uses `ref.read` for the repository
     (`ref.watch` is more idiomatic); `useMaterial3: true` is redundant.
-10. **Two Flutter versions (2026-11-26):** the owner's Mac has Flutter 3.50,
+8. **Two Flutter versions (2026-11-26):** the owner's Mac has Flutter 3.50,
     newer than the Windows machine's. `flutter analyze` there shows infos
     asking to import `package:material_ui` instead of
     `package:flutter/material.dart`, one per file. AGP is now 9.1.1 (the

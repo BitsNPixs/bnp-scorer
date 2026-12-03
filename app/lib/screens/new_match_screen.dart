@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:cricket_engine/cricket_engine.dart';
 import 'package:flutter/material.dart';
@@ -171,24 +170,16 @@ class _NewMatchScreenState extends ConsumerState<NewMatchScreen> {
   bool _sidesChanged = false;
 
   /// Why the match cannot start yet, or null when it can.
-  String? get _blocker {
-    final a = _teamA.name.trim();
-    final b = _teamB.name.trim();
-    if (a.isEmpty || b.isEmpty) return 'Pick both teams';
-    if (a.toLowerCase() == b.toLowerCase()) return 'Team names must be different';
-    if (_teamA.players.length < 2 || _teamB.players.length < 2) {
-      return 'Add at least 2 players per team';
-    }
-    if (_limitBowlerOvers) {
-      final fewest = [_teamA.players.length, _teamB.players.length].reduce(min);
-      if (fewest * _maxBowlerOvers < _overs) {
-        return 'Too few bowlers for $_maxBowlerOvers overs each: add players or remove the limit';
-      }
-    }
-    return null;
-  }
+  String? get _blocker => startBlocker(
+        teamA: _teamA.name,
+        teamB: _teamB.name,
+        playersA: _teamA.players.length,
+        playersB: _teamB.players.length,
+        overs: _overs,
+        limitBowlerOvers: _limitBowlerOvers,
+      );
 
-  int get _maxBowlerOvers => (_overs / 5).ceil();
+  int get _maxBowlerOvers => maxBowlerOversFor(_overs);
 
   /// One over, and the fixture already says who bats first.
   bool get _isSuperOver => widget.fixture?.fixture.isDecider ?? false;

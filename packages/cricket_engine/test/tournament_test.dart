@@ -572,6 +572,39 @@ void main() {
       expect(progressOf(t, matches).championId, isNull);
     });
 
+    test('a Super Over is needed only while its game and those before it are tied', () {
+      var (t, matches) = atFinal();
+      (t, matches) = _record(t, matches, 'final', _tied(_team('a'), _team('b')));
+      final first = progressOf(t, matches).nextRound.single;
+      t = t.withFixtures([first]);
+      expect(progressOf(t, matches).unneededDeciders, isEmpty, reason: 'the final is tied');
+
+      (t, matches) = _record(t, matches, first.id, _tied(_team('b'), _team('a'), superOver: true));
+      final second = progressOf(t, matches).nextRound.single;
+      t = t.withFixtures([second]);
+      expect(progressOf(t, matches).unneededDeciders, isEmpty, reason: 'the first Super Over tied too');
+
+      // The final is corrected to a win: both Super Overs are left over.
+      (t, matches) = _record(t, matches, 'final', _won(_team('a'), _team('b')));
+      final p = progressOf(t, matches);
+      expect(p.unneededDeciders, {first.id, second.id});
+      expect(p.championId, 'a');
+      expect(p.nextRound, isEmpty);
+    });
+
+    test('a Super Over after one that was won is not needed', () {
+      var (t, matches) = atFinal();
+      (t, matches) = _record(t, matches, 'final', _tied(_team('a'), _team('b')));
+      final first = progressOf(t, matches).nextRound.single;
+      t = t.withFixtures([first]);
+      (t, matches) = _record(t, matches, first.id, _tied(_team('b'), _team('a'), superOver: true));
+      final second = progressOf(t, matches).nextRound.single;
+      t = t.withFixtures([second]);
+      // The first Super Over is corrected to a win.
+      (t, matches) = _record(t, matches, first.id, _won(_team('b'), _team('a')));
+      expect(progressOf(t, matches).unneededDeciders, {second.id});
+    });
+
     test('a tied semi-final is settled the same way, and sets up the final', () {
       final start = _tournament(['a', 'b', 'c', 'd'], hasFinal: true, hasSemiFinals: true);
       String better(Fixture f) => [f.teamAId, f.teamBId].reduce((x, y) => x.compareTo(y) < 0 ? x : y);

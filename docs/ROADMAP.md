@@ -37,15 +37,25 @@ the owner's Android phone. The sign-in SMS that "did not work" there was
 a number on Firebase's test list (no SMS is ever sent to one); a real
 number worked on the iPhone and on another Android phone. Before testers:
 take real numbers off the test list.
-**Report a match and notices for a match set for later (2026-12-02) are
-built, not deployed:** rules, Functions and `npx wrangler deploy` for the
-admin console, then a new build. The same build carries Everyone's
-matches read from the server's cards (website stage 5, first half; no
-deploy needed).
+**0.9.0-beta.13 (build 14) released 2026-12-02** (GitHub Release
+`v0.9.0-beta.13`; the website's download serves it) with four pieces, all
+deployed the same day (API server and its rebuild by the owner; rules,
+index, Functions and the admin console on the owner's word): report a
+match, notices for a match set for later, Everyone's matches read from
+the server's cards, and careers read from the server's stored lines
+(website stage 5, both halves). **Nothing in it has been tried on a
+phone;** the owner installs it from the website. To try: your own
+profile shows the same numbers as beta.12; Matches › Everyone looks
+unchanged; another scorer's match has Report this match in its menu; a
+match set for later reaches both squads (two phones); a reported match
+in the admin console in a browser.
 **Leave a team (2026-12-02) is built, deployed (rules, indexes,
 Functions) and released in beta.12 (build 13)** ("Notifications" step 7).
 The owner installed it on the Android phone from the website the same
 day. Still to do: a try with two phones.
+**Left from stage 5:** a team's page still downloads its matches for its
+stats, and so do a ground's, a scorer's and an umpire's lists (the
+stored lines would do for team stats, the cards for the lists).
 
 **0.9.0-beta.10 (build 11) released 2026-12-01** with items 2 to 2d and
 the iOS polish below; their rules, Functions and admin console are
@@ -82,10 +92,8 @@ lapses after about 7 days; no push on iOS).
    - the $25 account and a closed test with about 12 testers for 14 days.
 2. **Reports review, built 2026-12-01:** the admin console's Reports
    section (Dismiss or Take down, Function `reviewReport`). Checked in
-   tests, the emulators (14 end-to-end checks) and a local preview. **Owner
-   to deploy:** paste `firestore.rules` (admins read `reports`),
-   `firebase deploy --only functions`, and `npx wrangler deploy` in
-   `cloud/admin-worker`.
+   tests, the emulators (14 end-to-end checks) and a local preview.
+   Deployed 2026-12-01 (rules, Functions, the admin console).
 2d. **Hand a match to another scorer, built 2026-12-01:** Hand over to
    another scorer (scoring menu) shows an 8-character code good for 15
    minutes (`handovers/{code}`, readable only by whoever knows it); + ›
@@ -94,18 +102,18 @@ lapses after about 7 days; no push on iOS).
    first phone marks its copy handed over (`MatchRecord.handedOverTo`),
    stops publishing, opens it to watch, and keeps it in step for two days
    (`handoverMirrorProvider`) so cup tables stay right. Checked in tests
-   (12) and the rules emulator (18 cases). **Owner to paste the rules**;
-   needs a new app build; not yet tried with two phones.
+   (12) and the rules emulator (18 cases). Rules deployed, in beta.10;
+   not yet tried with two phones.
 2c. **Pavilion Organisers, built 2026-12-01:** a sixth Pavilion tile. Nobody
    lists themselves: organisers come from the latest 200 published cups
    (`organisersOf`), a deleted account's cups left out, each with their
    towns, cups run, teams and latest cup; an organiser's page reads all
    their cups (`CloudCups.tournamentsBy`, one equality filter, no index).
-   No rules change. Needs a new app build.
+   No rules change. In beta.10; not tried on a phone.
 2b. **Cup details, built 2026-12-01** ("Teams and cups" step 2): checked in
-   tests, the rules emulator (8 cases) and real-font renders; **owner to
-   paste `firestore.rules`** (it now checks a cup's town, logo and ball;
-   publishing works before that too). Needs a new app build to reach phones.
+   tests, the rules emulator (8 cases) and real-font renders. Rules
+   deployed (they check a cup's town, logo and ball), in beta.10; not
+   tried on a phone.
 3. **Two-phone tries still owed:** team search and linked copies across two
    accounts, team and tournament alerts, cups and schedules on the real
    Firestore, number sign-in, add by number, invites and joins.
@@ -114,11 +122,12 @@ lapses after about 7 days; no push on iOS).
     `bnp-photos.quikfly-api.workers.dev` built in. Copy the bucket, deploy
     there, change the app's default address, keep the old one working until
     phones update. Before the Play Store.
-4. **Features, the owner picks the order:** Pavilion Organisers (from
-   published cups); cup details after CricHeroes' form (logo, town, ball
-   type; "Teams and cups" step 2); website stage 5 (the app reads the stored
-   copies); handing a match to another scorer; reviews and ratings later;
-   YouTube / Facebook links on places once someone reviews links.
+4. **Features, the owner picks the order:** team stats, and the ground,
+   scorer and umpire lists, from the server's stored copies (what is left
+   of website stage 5); reviews and ratings later; YouTube / Facebook
+   links on places once someone reviews links. Done since this list was
+   written: Pavilion Organisers, cup details, handing a match to another
+   scorer, the Everyone list and careers from the stored copies.
 5. **iOS:** the paid Apple account (APNs push, TestFlight). The app icon
    and the Swift sides of the contact picker and join link are done
    (2026-12-01); try both on the iPhone.
@@ -361,9 +370,11 @@ matches), and team stats left for a separate piece. Built: the engine's
 `MatchLines` / `matchLinesOf` / `careerOf` with `computeStats` on the same
 lines, `matchLines` / `parseMatchLines` in `packages/match_view`, the
 projector writing and removing the record, rules and an index, and the
-profile on top. **To go live, in this order:** `sh cloud/api/deploy.sh`,
-`sh cloud/api/rebuild.sh` (old matches get their lines), deploy the rules
-and indexes, then a build. Left: a team's page still downloads its matches
+profile on top. **Live since 2026-12-02**, in this order (it matters:
+a build before the rebuild would show only the phone's own matches):
+`sh cloud/api/deploy.sh`, `sh cloud/api/rebuild.sh` (14 matches
+re-stored, the 4 finished ones got lines), the rules and the index, then
+beta.13. Left: a team's page still downloads its matches
 for its stats, and so do a ground's, a scorer's and an umpire's lists
 (cards would do for those).
 

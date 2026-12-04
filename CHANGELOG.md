@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+- **Tournaments on the website:** `site/tournaments.html` lists every
+  published tournament (being played, coming up, finished, with each
+  cup's town, ball, dates, progress and champions), and
+  `site/tournament.html?id=…` shows one: Matches (being played with the
+  live score, to come with the date, results newest first, each opening
+  its match page), Bracket, Table (with each team's form), Stats (most
+  runs, wickets, most valuable, boundaries, in the server's order) and
+  Prizes (prizes, entry fee, rules). Who has paid is never read. Laid out
+  by `site/tournaments.js`, which only displays the server's stored view
+  (`/v1/tournaments`) and reuses the match pages' pieces; the look is the
+  site's own night ground (the owner chose it over the light mockups on
+  2026-12-04). Every page of the site links to Cups; the home page lists
+  the feature and answers it in the FAQ; the privacy policy says
+  published tournaments are shown on the website. 29 new site tests (56
+  in all); seen with sample cups at 360 and 1280 px, every tab. **Not
+  seen with a real cup:** the live database has none until a phone with
+  the publishing fix saves one, so the list reads "No tournaments yet"
+  for now. `tool/sample_views.dart` (packages/match_view) now also writes
+  three sample cups for previews.
+
 ### Changed
 - **Last man stands results:** a side that chases without losing a wicket
   reads "won by 10 wickets", not "won by 11 wickets". Under Last man stands

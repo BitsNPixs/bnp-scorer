@@ -23,6 +23,20 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **Tournament view, slice 4 of 4 (2026-12-04): the web pages. Not
+  pushed.** The owner turned down the light mockups (direction A) and
+  asked for the current site's look; direction B, "the night ground"
+  (same canvas, claude.ai/artifact/AJgUhJqx3AdBw98DvzXLxw), got the go.
+  `site/tournaments.html` (list by stage) and `site/tournament.html?id=`
+  (Matches, Bracket, Table, Stats, Prizes; a live game's score from its
+  match), `site/tournaments.js` (helpers tested in
+  `site_tests/tournaments.test.js`), styles in `matches.css`;
+  `matches.js` now exports `BnpMatches.helpers` and `BnpMatches.ui`. Cups
+  link on every page, the home page's features and FAQ, the privacy
+  policy. 56 site tests; real-font renders with sample cups at 360 and
+  1280 px, every tab, no sideways scroll. **Not seen with a real cup**
+  (the live database has none yet) and not on a phone's browser. The
+  tournament plan's four slices are all built; next, players.
 - **Tournament view, slice 3 of 4 (2026-12-03): the app's watched cup
   reads the stored page. Not in a build.** `CupPage`, `PageFixture`,
   `PageGame`, `PageSide`, `parseCupPage` (`data/cup_page.dart`);
@@ -909,6 +923,7 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 | A published match on a list, from the server's card | `PublishedCard`, `parsePublishedCard`, `PublishedCard.ballsIn`, `CloudMatches.recentCards` (`data/cloud_matches.dart`); `MatchCardData`, `MatchCard.published` (`widgets/match_card.dart`); `publicMatchesProvider`; `serverCardOf` in tests |
 | A team's, ground's, scorer's or umpire's matches, and how many | `MatchesOf`, `CloudMatches.cardsWhere`, `countWhere` (`data/cloud_matches.dart`); `FoundCards`, `PlayerMatchCard`, `teamMatchesProvider`, `groundMatchesProvider`, `personMatchesProvider`, `matchesDoneProvider`; `FoundMatchCard` (`widgets/match_card.dart`); `FakeCloudMatches.cardQueries` in tests |
 | The server's stored copies of a match | `copiesOf`, `Projector`, `MatchStore`, `FirestoreMatchStore`, `projectorHandler`, `cardsCollection`, `viewsCollection` (`cloud/api/lib`); `FakeMatchStore`, `matchDoc` in its tests |
+| The website's tournament pages | `site/tournaments.js` (helpers `cupFacts`, `cupDates`, `cupShape`, `progressText`, `groupCups`, `fixtureKind`, `fixtureStatus`, `fixtureSides`, `fixtureGroups`, `liveMatchIds`, `tabsOfCup`, `bracketRounds`, `tableColumns`, `formLetters`, `leaderboards`, `rupees`, `cupRefreshMs`, `readable`; `BnpTournaments.initList`, `initCup`), built from `BnpMatches.ui` and `BnpMatches.helpers`; styles in `site/matches.css` |
 | The website's match pages | `site/matches.js` (helpers `sides`, `tabsOf`, `groupMatches`, `ago`, `trustedLogo`, `refreshMs`, `stateOf`, `viewFromCopy`, `mayReplace`; live updates `watchMatch`; `BnpMatches.initList`, `initMatch`), `site/matches.css`, `site/vendor/firebase` (never edit by hand beyond its README); sample API answers for previews: `dart run tool/sample_views.dart <folder>` in `packages/match_view` |
 | Hat-trick awards on the server: find, keep in step with undos, never touch the review | `Awards`, `AwardStore`, `StoredAward`, `FirestoreAwardStore`, `awardIdOf`, `awardsFromSetting`, `awardsCollection`, `reviewFields`, `pendingStatus` (`cloud/api/lib/awards.dart`, `store.dart`); `FakeAwardStore`, `hatTrickDoc` in its tests |
 | A tournament's stored copies on the server: build, keep in step, read | `cupCopiesOf`, `CupProjector` (`project`, `matchChanged`), `CupStore`, `CupSnapshot`, `CupCopyState`, `FirestoreCupStore`, `cupCardsCollection`, `cupViewsCollection`, `liveMatchState`, `cupIdOf`, `MatchReads.cupView` / `cupCards` (`cloud/api/lib`); `FakeCupStore`, `cupOf`, `cupDoc`, `cupMatchDoc`, `cupMatchId` in its tests |

@@ -662,7 +662,16 @@ from `site/vendor/firebase` (its README says how to update it). Test
 their logic with `node --test site_tests`. To look at them with live,
 finished and stopped matches, write sample answers with
 `dart run tool/sample_views.dart <folder>` in `packages/match_view` and
-serve them in place of the API. The app links to a match's page from its
+serve them in place of the API.
+
+`site/tournaments.html` and `site/tournament.html?id=<tournament id>` do
+the same for published tournaments (`/v1/tournaments`), laid out by
+`site/tournaments.js` with the match pages' pieces (`BnpMatches.ui`), so
+`matches.js` loads first. A tournament's page asks again every 30 s while
+one of its matches is being played (reading that match's score from
+`/v1/matches/{id}`), every 2 minutes otherwise, and not at all once the
+cup is finished. The sample tool writes three cups too (`tournaments.json`,
+`cup1.json` to `cup3.json`). The app links to a match's page from its
 share sheet (`matchPageLink` in `ui/format.dart`); the address is a
 contract with links already sent, so keep `match.html?id=` working.
 

@@ -269,7 +269,7 @@ test('the pages talk only to the BNP API over https, and load nothing from elsew
     'https://bnp-api-482745302753.asia-south1.run.app',
     'https://bnp-photos.quikfly-api.workers.dev/',
   ]);
-  for (const page of ['match.html', 'matches.html']) {
+  for (const page of ['match.html', 'matches.html', 'tournament.html', 'tournaments.html']) {
     const html = fs.readFileSync(path.join(site, page), 'utf8');
     const loaded = [...html.matchAll(/<(?:script|link|img)[^>]*?(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
     assert.ok(loaded.length >= 4, page);

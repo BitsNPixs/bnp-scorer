@@ -321,9 +321,10 @@
     });
   }
 
-  function notice(page, title, text) {
+  /** A page-wide message, with a way on: to all matches unless [href] says. */
+  function notice(page, title, text, href, linkText) {
     page.replaceChildren(el('section', 'notice', null, el('h1', null, title), el('p', null, text),
-      el('p', null, null, link('matches.html', 'See all matches'))));
+      el('p', null, null, link(href || 'matches.html', linkText || 'See all matches'))));
   }
 
   function link(href, text, className) {
@@ -650,5 +651,11 @@
     });
   }
 
-  root.BnpMatches = { initList: initList, initMatch: initMatch };
+  /* `helpers` and `ui` are for this site's other pages (tournaments.js), so
+     they lay things out with the same pieces. */
+  root.BnpMatches = {
+    initList: initList, initMatch: initMatch, helpers: helpers,
+    ui: { el: el, link: link, pill: pill, badge: badge, fetchJson: fetchJson,
+      keepFresh: keepFresh, notice: notice },
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

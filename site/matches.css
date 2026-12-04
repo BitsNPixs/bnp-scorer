@@ -72,6 +72,11 @@ a { color: var(--neon); }
 
 .brand img { width: 36px; height: 36px; }
 
+/* With three links the name gives way on a narrow phone; the ball stays. */
+@media (max-width: 430px) {
+  .brand span { display: none; }
+}
+
 .topbar nav { display: flex; align-items: center; gap: 14px; font-size: 15px; }
 .topbar nav a { color: var(--muted); text-decoration: none; font-weight: 600; }
 .topbar nav a:hover, .topbar nav a[aria-current] { color: var(--chalk); }
@@ -425,3 +430,136 @@ footer a { color: var(--muted); }
 .hall-card .who { font-weight: 700; }
 .hall-card .where { color: var(--muted); font-size: 13px; }
 .hall-card .won { color: #ffc53d; font-weight: 700; font-size: 13px; }
+
+/* ---- tournaments (tournaments.html, tournament.html) ---------------------- */
+
+.cup-head { display: flex; align-items: center; gap: 12px; }
+
+.cup-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--pitch), var(--pitch-deep));
+  border: 1px solid rgba(125, 196, 58, 0.3);
+  color: var(--neon);
+  font: 800 20px/1 var(--display);
+  object-fit: cover;
+}
+
+.cup-name { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cup-name strong { font-weight: 800; font-size: 17px; overflow-wrap: anywhere; }
+.cup-name .muted { font-size: 13px; }
+.cup-shape { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+
+.progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; }
+.progress .bar { flex: 1; display: flex; height: 6px; border-radius: 3px; background: var(--raised); }
+.progress .bar span { border-radius: 3px; background: var(--neon); }
+.progress .muted { white-space: nowrap; }
+
+.champion { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 12px 0 0; }
+.champion strong { color: #ffc53d; font: 800 24px/1.1 var(--display); }
+
+.cup-hero .cup-logo { width: 60px; height: 60px; border-radius: 18px; font-size: 26px; background: rgba(8, 16, 8, 0.45); }
+.cup-hero h1 { margin: 0; font: italic 800 clamp(34px, 8vw, 52px)/0.95 var(--display); overflow-wrap: anywhere; }
+.cup-hero .cup-name span { color: #d8e6cf; font-size: 14px; }
+.cup-hero .cup-shape { color: #d8e6cf; }
+.cup-hero .progress .bar { background: rgba(8, 16, 8, 0.5); }
+.cup-hero .champion strong { font-size: 30px; }
+.potm .muted { font-size: 14px; }
+
+/* A cup can have five tabs: they keep their width and the row scrolls. */
+.tabs.scroll { overflow-x: auto; scrollbar-width: none; }
+.tabs.scroll::-webkit-scrollbar { display: none; }
+.tabs.scroll button, .tabs.scroll button:last-child { flex: 1 0 auto; min-height: 44px; padding-inline: 16px; }
+
+.fixtures h3, .bracket h3 { margin: 22px 0 0; font: 800 26px/1.1 var(--display); }
+.fixtures h3:first-child { margin-top: 6px; }
+
+.fixture {
+  display: block;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+a.fixture:hover, a.game:hover { border-color: rgba(125, 196, 58, 0.55); transform: translateY(-2px); }
+.fixture .meta { margin-bottom: 8px; }
+.fixture .side .score { font-size: 26px; }
+.fixture .status { font-size: 15px; }
+.status.quiet { color: var(--muted); font-weight: 400; }
+
+.sheet.points td.pts { color: var(--chalk); font: 800 20px/1 var(--display); }
+.sheet.points td:nth-child(2) { color: inherit; font-weight: 600; }
+.form { display: flex; gap: 4px; margin-top: 4px; }
+.form span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--muted);
+  font: 800 10px/1 var(--text);
+}
+.form .f-W { background: var(--neon); color: var(--night); }
+.form .f-L { background: rgba(255, 77, 94, 0.22); color: #ff9aa5; }
+.small { font-size: 13px; }
+.panel > .small { margin: 12px 0 0; }
+.pad { margin: 14px 0 0; }
+
+.bracket { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 16px; align-items: start; }
+.round { display: grid; gap: 10px; }
+.round h3 { margin-bottom: 2px; }
+
+.game {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.game p { margin: 2px 0 0; }
+.slot { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--raised); color: var(--muted); }
+.slot .name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.slot.open .name { font-weight: 400; font-style: italic; }
+.slot.won { color: var(--chalk); box-shadow: inset 3px 0 0 var(--neon); }
+.slot .tick { color: var(--neon); font: 800 11px/1.3 var(--text); letter-spacing: 0.1em; text-transform: uppercase; }
+.slot .muted { font-size: 13px; }
+
+/* Two leaderboards a row on a wide screen, one on a phone. */
+.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.board { padding-bottom: 6px; }
+.board ol { margin: 4px 0 0; padding: 0; list-style: none; }
+.board li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.board li:last-child { border-bottom: 0; }
+.board .rank { flex: none; width: 22px; color: var(--muted); font: 800 18px/1 var(--display); text-align: center; }
+.board .who { flex: 1; min-width: 0; display: grid; }
+.board .who strong { font-weight: 600; overflow-wrap: anywhere; }
+.board .who .muted { font-size: 13px; }
+.board .num { flex: none; font: 800 28px/1 var(--display); font-variant-numeric: tabular-nums; }
+.board li.top .num { color: var(--neon); font-size: 36px; }
+.board li.top .rank { color: var(--neon); }
+
+.prizes ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.prizes li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.prizes li strong { text-align: right; overflow-wrap: anywhere; }
+.prizes .fee { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 0; }
+.prizes .fee strong { font: 800 30px/1 var(--display); color: var(--neon); }
+.prizes .rules { margin: 4px 0 0; white-space: pre-line; color: #d0dcc8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fixture, .game { transition: none; }
+  a.fixture:hover, a.game:hover { transform: none; }
+}

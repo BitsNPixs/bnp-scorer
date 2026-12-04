@@ -88,6 +88,7 @@ a { color: var(--neon); }
 .topbar nav a:hover { color: var(--chalk); }
 
 @media (max-width: 640px) {
+  .topbar nav { gap: 16px; }
   .topbar nav .optional { display: none; }
 }
 

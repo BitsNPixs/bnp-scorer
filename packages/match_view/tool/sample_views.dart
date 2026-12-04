@@ -1,5 +1,6 @@
-// Writes sample API answers for previewing the website's match pages
-// (site/match.html, site/matches.html) without real matches:
+// Writes sample API answers for previewing the website's match and
+// tournament pages (site/match.html, site/matches.html,
+// site/tournament.html, site/tournaments.html) without real ones:
 //   dart run tool/sample_views.dart <folder>
 // Every match is played through the real engine with a fixed seed, so the
 // samples are legal scorecards and the same on every run.
@@ -79,6 +80,96 @@ MatchState _play(MatchSetup setup, int seed, {bool Function(MatchState)? stopAt}
 Json _sent(Json copy, String state, String owner, String saved) =>
     {...copy, 'state': state, 'ownerName': owner, 'sourceUpdateTime': saved, 'seq': 0};
 
+const _squads = [
+  ['Arun Kumar', 'Bala S', 'Charles D', 'Dinesh R', 'Ezhil M', 'Farook A', 'Ganesh P', 'Hari V'],
+  ['Imran K', 'Jeeva T', 'Karthik N', 'Livin D', 'Mani S', 'Naveen J', 'Prabhu R', 'Subash A'],
+  ['Anto J', 'Benny R', 'Cyril M', 'David S', 'Edwin P', 'Felix A', 'George T', 'Henry L'],
+  ['Ilango V', 'Jothi K', 'Kumar S', 'Lenin R', 'Murugan P', 'Nithin A', 'Prakash D', 'Selvan M'],
+];
+
+/// A cup of four: [id] with the teams [names].
+Tournament _cup(String id, String name, List<String> names, {required bool knockout}) {
+  final teams = [for (final (i, team) in names.indexed) _team('$id${'abcd'[i]}', team, _squads[i])];
+  return Tournament(
+    id: id,
+    name: name,
+    oversPerInnings: 6,
+    hasFinal: true,
+    format: knockout ? TournamentFormat.knockout : TournamentFormat.league,
+    teams: teams,
+    fixtures: knockout ? knockoutFixtures([for (final t in teams) t.id]) : roundRobinFixtures(teams),
+    createdAt: DateTime.utc(2026, 11, 20),
+    venue: 'Panchayat Ground',
+    city: 'Marthandam',
+    ballType: BallType.tennis,
+    prizes: const [
+      Prize(title: 'Winner', reward: '₹25,000 + trophy'),
+      Prize(title: 'Runner-up', reward: '₹10,000'),
+      Prize(title: 'Player of the tournament', reward: 'A bat'),
+    ],
+    entryFee: 2000,
+    rules: 'Tennis ball. Six overs a side, two overs a bowler at most.\nNo lbw. A tied knockout game goes to a Super Over.',
+  );
+}
+
+/// [cup] with [play] of its games started: each to the end, except that
+/// [liveAt] (when given) stops after 20 balls. Knockout rounds are set up as
+/// they become known.
+(TournamentProgress, Map<String, MatchState>) _playCup(Tournament cup, int play, {int? liveAt}) {
+  final states = <String, MatchState>{};
+  var started = 0;
+  while (started < play) {
+    final open = cup.fixtures.where((f) => f.matchId == null).toList();
+    if (open.isEmpty) {
+      final next = progressOf(cup, states).nextRound;
+      if (next.isEmpty) break;
+      cup = cup.withFixtures(next);
+      continue;
+    }
+    final fixture = open.first;
+    final setup = MatchSetup(
+      id: '${cup.id}m$started',
+      teamA: cup.teamById(fixture.teamAId),
+      teamB: cup.teamById(fixture.teamBId),
+      rules: MatchRules(oversPerInnings: cup.oversPerInnings),
+      tossWinnerId: fixture.teamAId,
+      tossDecision: TossDecision.bat,
+      venue: cup.venue,
+    );
+    states[setup.id] = _play(setup, 20 + started, stopAt: started == liveAt ? (s) => s.current.legalBalls >= 20 : null);
+    cup = cup.withMatch(fixture.id, setup.id);
+    started++;
+  }
+  return (progressOf(cup, states), states);
+}
+
+/// Sample answers of `/v1/tournaments` and `/v1/tournaments/{id}`, with the
+/// match being played in the first cup as `/v1/matches/{id}` would send it.
+void _writeCups(Directory out, String saved) {
+  final at = DateTime.now().toUtc();
+  var league = _cup('cup1', 'Marthandam Night Cup', const ['Melpuram Kings', 'Marthandam Strikers', 'Kuzhithurai Lions', 'Eraniel Eagles'], knockout: false);
+  for (final (i, fixture) in league.fixtures.indexed) {
+    league = league.withFixtureDate(fixture.id, at.add(Duration(days: i - 4, hours: 2)));
+  }
+  final cups = [
+    _playCup(league, 5, liveAt: 4),
+    _playCup(_cup('cup2', 'Kuzhithurai Knockout', const ['Thuckalay Titans', 'Nagercoil Royals', 'Colachel Chargers', 'Karungal Warriors'], knockout: true), 9),
+    _playCup(_cup('cup3', 'Pongal Trophy', const ['Home Team', 'Trillers', 'Village Boys', 'Sunday XI'], knockout: false), 0),
+  ];
+  File('${out.path}/tournaments.json').writeAsStringSync(jsonEncode({
+    'tournaments': [for (final (progress, _) in cups) {...tournamentCard(progress), 'ownerName': 'Aswin'}],
+    'next': null,
+  }));
+  for (final (progress, states) in cups) {
+    final id = progress.tournament.id;
+    File('${out.path}/$id.json').writeAsStringSync(jsonEncode({...tournamentView(progress), 'ownerName': 'Aswin'}));
+    stdout.writeln('$id: ${tournamentStageOf(progress).name}, ${progress.finishedCount} of ${progress.totalCount}');
+    for (final state in states.values.where((s) => !s.isCompleted)) {
+      File('${out.path}/${state.setup.id}.json').writeAsStringSync(jsonEncode(_sent(matchView(state), 'live', 'Aswin', saved)));
+    }
+  }
+}
+
 void main(List<String> args) {
   final out = Directory(args.isEmpty ? 'build/sample_views' : args.first)..createSync(recursive: true);
   final now = DateTime.now().toUtc();
@@ -127,4 +218,5 @@ void main(List<String> args) {
         .writeAsStringSync(jsonEncode(_sent(matchView(m.state), m.now, m.owner, m.saved)));
     stdout.writeln('${m.state.setup.id}: ${matchStatus(m.state)}');
   }
+  _writeCups(out, ago(const Duration(seconds: 20)));
 }

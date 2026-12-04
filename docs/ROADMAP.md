@@ -27,15 +27,14 @@
 | Stats at scale | Postgres later, only if Firestore aggregates hurt | — | Keep the event log portable |
 
 ## Next, in order (as of 2026-12-02)
-**Pick up here (end of 2026-12-03).** The plan "One read side, and a
-website of its own" (below) is under way; tournaments are three slices of
-four in. Everything is pushed (`main` at the slice 3 commit, 1177ad2).
-Waiting on the owner, in this order:
+**Pick up here (2026-12-04).** Tournaments are done, all four slices
+(the web pages on 2026-12-04, committed, not pushed). The owner chose the
+current site's night-ground look for the new website (mockups direction
+B), so later pages follow `site/matches.css`. Next: players. Waiting on
+the owner, in this order:
 1. Run `sh cloud/api/deploy.sh` then `sh cloud/api/rebuild.sh`, so stored
    tournament pages carry the "bye" mark slice 3 reads.
-2. Look at the website mockups (design direction A, "the ground's
-   scoreboard": home, a match, a player) and say go, change or another
-   direction. Slice 4, the tournament web page, starts after that.
+2. Push, so GitHub Pages serves the tournament pages.
 3. Say whether to release 0.9.0-beta.15. It would carry the fix for
    published tournaments never arriving, the watched cup reading the
    stored page, and the three small fixes of 2026-12-03. Until a phone
@@ -607,7 +606,9 @@ API route, the app's screen reading it, the web page):
    `CloudCups.watchPage`; the organiser's own cup is drawn from the same
    view made on the phone. Still reading the source documents: the lists
    of cups on Everyone and Organisers, which can move to
-   `tournamentCards` with the leaderboards), the web page.
+   `tournamentCards` with the leaderboards), the web page (**built
+   2026-12-04:** `site/tournaments.html`, `site/tournament.html`,
+   `site/tournaments.js`; seen with sample cups only).
 2. Players (profile and career; lines are stored already).
 3. Teams.
 4. The Pavilion (grounds, scorers, umpires, academies, boxes,
@@ -616,8 +617,9 @@ API route, the app's screen reading it, the web page):
    match on every save) and search (Firestore matches the start of words
    only; a search service only if that proves too little).
 
-Alongside: the website's fresh design, as mockups (home, a live match, a
-player) for the owner to approve before any page is built; then the site
+Alongside: the website's design. The owner turned down a light design
+(direction A) on 2026-12-04 and chose the current site's night ground
+(direction B: mockups of home, a live match and a player); then the site
 on Cloudflare (BitsNPixs's account), page by page as each view lands.
 Each view carries over what is private exactly (hidden matches, payments
 never published, Show in search), with a test for each.

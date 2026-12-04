@@ -35,13 +35,10 @@ the owner, in this order:
 1. Run `sh cloud/api/deploy.sh` then `sh cloud/api/rebuild.sh`, so stored
    tournament pages carry the "bye" mark slice 3 reads.
 2. Push, so GitHub Pages serves the tournament pages.
-3. Say whether to release 0.9.0-beta.15. It would carry the fix for
-   published tournaments never arriving, the watched cup reading the
-   stored page, and the three small fixes of 2026-12-03. Until a phone
-   has it, the live database holds no tournament, so the tournament
-   trigger and the watched cup are proven only in the emulator and in
-   tests. A temporary test cup written to the live database would prove
-   them sooner; not done without the owner's word.
+3. 0.9.0-beta.15 was released on 2026-12-04. Install it, sign in and
+   open the app once (it sends your tournaments again by itself), or
+   create a cup: then the live tournament trigger, the watched cup and
+   the website's Cups page can be checked with a real tournament.
 4. Say when the trial Worker `bnp-web-trial` may be deleted, and whether
    its link showed the score in a WhatsApp preview.
 5. A kinder message than "no longer published" for a cup the server has

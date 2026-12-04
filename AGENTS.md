@@ -23,6 +23,14 @@ developer continuing **BNP Scorer**. Read this file fully before changing code.
 5. `CHANGELOG.md`: what changed and what is unverified.
 
 ## Current status (keep this section up to date)
+- **0.9.0-beta.15 (build 16) built 2026-12-04** on the Mac, upload-signed
+  (same key as beta.14; versionCode 16 read back from the APK), with the
+  fix for published tournaments, the watched cup from the stored page and
+  the three small fixes of 2026-12-03; notes in
+  `docs/releases/0.9.0-beta.15.md`. **Released 2026-12-04** as GitHub
+  Release `v0.9.0-beta.15` on the owner's word. **Not on a phone yet.**
+  The API server was not redeployed for it: only the "bye" mark in a
+  watched cup's bracket waits on `sh cloud/api/deploy.sh` and `rebuild.sh`.
 - **Tournament view, slice 4 of 4 (2026-12-04): the web pages. Not
   pushed.** The owner turned down the light mockups (direction A) and
   asked for the current site's look; direction B, "the night ground"

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0-beta.15 (build 16), 2026-12-04
 
 ### Added
 - **Tournaments on the website:** `site/tournaments.html` lists every
